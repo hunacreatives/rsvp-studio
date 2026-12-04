@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import GuestTable from "../../components/GuestTable";
 import GuestEditor from "../../components/GuestEditor";
@@ -15,7 +15,8 @@ import { useSitePlan } from "@/pages/wedding-sites/builder/SitePlan";
 import { supabase } from "@/lib/supabase";
 import DiyExtras from "../components/DiyExtras";
 import EventOverview from "../components/EventOverview";
-import SeatingPlanLink from "../components/SeatingPlanLink";
+import { useSeatingPlan } from "../components/SeatingPlanLink";
+import MoreMenu from "../components/MoreMenu";
 import DomainCard from "../components/DomainCard";
 import EventPeople from "../components/EventPeople";
 import SaveTheDateCard from "../components/SaveTheDateCard";
@@ -386,6 +387,9 @@ function GuestsTab({ project }: { project: Project }) {
   const { plan } = useSitePlan(diy && !demo ? project.id : undefined);
   const [smsOn, setSmsOn] = useState(false);
   const [messaging, setMessaging] = useState(false);
+  // the toolbar's ⋯ → Export CSV exports what the table shows (GuestTable fills this in)
+  const exportRef = useRef<(() => void) | null>(null);
+  const seating = useSeatingPlan(project.id, diy && !demo && canEdit(project));
   useEffect(() => {
     void api.smsEnabled().then(setSmsOn);
   }, []);
@@ -437,6 +441,7 @@ function GuestsTab({ project }: { project: Project }) {
     <GuestTable
       guests={guests}
       manage={manage}
+      exportRef={exportRef}
       onToggleWall={
         demo || !editable
           ? undefined
@@ -463,7 +468,8 @@ function GuestsTab({ project }: { project: Project }) {
   if (!diy) return replies;
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      {/* One toolbar: the two lists on the left; on the right one primary action and a ⋯ menu for the rest. */}
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <FilterTabs<"replies" | "invites">
           value={view}
           onChange={setView}
@@ -472,16 +478,20 @@ function GuestsTab({ project }: { project: Project }) {
             { value: "invites", label: "Invite list" },
           ]}
         />
-        {!demo && editable ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <SeatingPlanLink eventId={project.id} />
-            {plan?.premium || smsOn ? (
-              <PillButton onClick={() => setMessaging(true)}>
-                <i className="ri-send-plane-line" /> Message your guests
-              </PillButton>
-            ) : null}
-          </div>
-        ) : null}
+        <div className="flex items-center gap-2">
+          <MoreMenu
+            items={[
+              ...(view === "replies" && guests.length ? [{ label: "Export CSV", icon: "ri-download-2-line", note: "What’s shown, with your search and filter", onClick: () => exportRef.current?.() }] : []),
+              ...(!demo && editable && (plan?.premium || smsOn) ? [{ label: "Message your guests", icon: "ri-send-plane-line", onClick: () => setMessaging(true) }] : []),
+              ...(!demo && editable ? [{ label: seating.label, icon: "ri-layout-grid-line", note: seating.note, to: seating.to }] : []),
+            ]}
+          />
+          {view === "replies" && canManage && guests.length ? (
+            <PillButton tone="dark" onClick={() => setEditing("new")}>
+              <i className="ri-add-line" /> Add a reply
+            </PillButton>
+          ) : null}
+        </div>
       </div>
       {messaging ? <MessageGuests eventId={project.id} onClose={() => setMessaging(false)} /> : null}
       {view === "replies" ? (

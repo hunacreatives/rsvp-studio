@@ -7,7 +7,7 @@ import { Field } from "../shared/siteEdit";
 import { piece } from "./assets";
 import Wheel, { type WheelHandle } from "./Wheel";
 
-// The reply, under the wheel. Coming or not, name, email; then (coming) the wheel spins and lands on
+// The reply, under the wheel. Coming or not, name, email (no plus-ones: everyone replies for themselves); then (coming) the wheel spins and lands on
 // the team the server put them in (api/wedding-rsvp.ts keeps the two teams even; a guest replying
 // again keeps theirs), and the page says what colour to wear.
 
@@ -18,7 +18,6 @@ export default function RsvpCard({ content, teams, editorPreview, still }: { con
   const [phase, setPhase] = useState<"form" | "spinning" | "done">("form");
   const id = useId();
   const going = form.values.attending === "yes";
-  const seats = Number(form.values.guests ?? 1) || 1;
   const team = form.team ? teams.indexOf(form.team) : -1;
 
   // a reply went through: a yes spins the wheel (in view), a no just says thanks
@@ -35,11 +34,11 @@ export default function RsvpCard({ content, teams, editorPreview, still }: { con
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.state]);
 
+  // no plus-ones: everyone replies for themselves, so a yes is always one person
   const choose = (v: "yes" | "no") => {
     form.set("attending", v);
-    form.set("guests", v === "no" ? "0" : String(Math.max(1, seats)));
+    form.set("guests", v === "no" ? "0" : "1");
   };
-  const setSeats = (n: number) => form.set("guests", String(Math.min(form.maxGuests, Math.max(1, n))));
   const colour = team === 0 ? "var(--red)" : "var(--blue)";
 
   return (
@@ -105,21 +104,6 @@ export default function RsvpCard({ content, teams, editorPreview, still }: { con
                 <input id={`${id}-name`} className="ls-field" type="text" autoComplete="name" autoCapitalize="words" enterKeyHint="next" value={form.values.name ?? ""} onChange={(e) => form.set("name", e.target.value)} />
                 <label htmlFor={`${id}-contact`}>{form.contactMode === "mobile" ? "Mobile number" : "Email"}</label>
                 <input id={`${id}-contact`} className="ls-field" {...form.contactProps} autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="next" value={form.values.contact ?? ""} onChange={(e) => form.set("contact", e.target.value)} />
-                {going && form.maxGuests > 1 ? (
-                  <div className="ls-seats">
-                    <span>Coming, you included</span>
-                    <span className="ls-seats__ctrl">
-                      <button type="button" aria-label="One fewer" disabled={seats <= 1} onClick={() => setSeats(seats - 1)}>
-                        −
-                      </button>
-                      <output aria-live="polite">{seats}</output>
-                      <button type="button" aria-label="One more" disabled={seats >= form.maxGuests} onClick={() => setSeats(seats + 1)}>
-                        +
-                      </button>
-                    </span>
-                  </div>
-                ) : null}
-                {going && seats > 1 ? <p className="ls-small">Whoever you bring plays on your team.</p> : null}
                 {going ? <RsvpQuestions form={form} idPrefix={id} askPartyNames={content.askPartyNames} fieldClassName="ls-field" /> : null}
                 {form.error ? (
                   <p className="ls-error" role="alert">

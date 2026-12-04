@@ -1,5 +1,4 @@
-import { useMemo, useState } from "react";
-import { PillButton } from "../portal/ui";
+import { useMemo, useState, type MutableRefObject } from "react";
 
 export type Guest = {
   id: string;
@@ -72,7 +71,8 @@ function WallSwitch({ g, onToggle }: { g: Guest; onToggle?: (g: Guest) => void }
   );
 }
 
-export default function GuestTable({ guests, manage, onToggleWall }: { guests: Guest[]; manage?: GuestManage; onToggleWall?: (g: Guest) => void }) {
+/** `exportRef`: the Guests toolbar's ⋯ → Export CSV calls this, so the file is what's on screen (search and filter applied). */
+export default function GuestTable({ guests, manage, onToggleWall, exportRef }: { guests: Guest[]; manage?: GuestManage; onToggleWall?: (g: Guest) => void; exportRef?: MutableRefObject<(() => void) | null> }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "with" | "without" | "coming" | "declined">("all");
   // Only newer RSVP forms ask whether guests are coming; older event
@@ -99,6 +99,7 @@ export default function GuestTable({ guests, manage, onToggleWall }: { guests: G
   const dietaryNotes = coming.filter((g) => g.dietary).length;
 
   const exportCsv = () => downloadGuestCsv(filtered, hasDetails);
+  if (exportRef) exportRef.current = exportCsv;
   // A column nobody filled in is just a row of dashes.
   const anyDietary = guests.some((g) => g.dietary?.trim());
   // "Oct 24" this year, "Oct 24, 2025" before.
@@ -113,7 +114,8 @@ export default function GuestTable({ guests, manage, onToggleWall }: { guests: G
       if (g.attending === false) continue;
       for (const [q, a] of Object.entries(g.answers ?? {})) {
         if (q === "Party") continue;
-        (by[q] ??= {})[a] = (by[q][a] ?? 0) + 1;
+        // the team draw balances by people (a reply's whole party), so its totals count people too
+        (by[q] ??= {})[a] = (by[q][a] ?? 0) + (q === "Team" ? Math.max(1, g.guest_count ?? 1) : 1);
       }
     }
     return Object.entries(by).filter(([, counts]) => Object.keys(counts).length <= 8);
@@ -121,42 +123,43 @@ export default function GuestTable({ guests, manage, onToggleWall }: { guests: G
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-3 mb-6">
+      {/* Search, then the filters as one line of counts (they replace the old summary line). */}
+      <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-3">
         <input
-          type="text"
+          type="search"
           placeholder="Search guests…"
+          aria-label="Search guests"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="w-full flex-1 rounded-xl px-4 py-3 text-[16px] outline-none sm:w-auto sm:min-w-[170px] md:text-[15px]"
+          className="w-full rounded-xl px-4 py-2.5 text-[16px] outline-none sm:w-[260px] md:text-[15px]"
           style={{ background: "#fff", border: "1px solid rgba(0,7,39,0.16)" }}
         />
-        {/* Phones: the filters share one full-width row (no buttons cut off at the edge). */}
-        <div
-          className="grid w-full overflow-hidden rounded-xl sm:flex sm:w-auto"
-          style={{ border: "1px solid var(--line)", gridTemplateColumns: `repeat(${hasDetails ? 4 : 3}, minmax(0, 1fr))` }}
-        >
-          {(hasDetails ? (["all", "coming", "declined", "with"] as const) : (["all", "with", "without"] as const)).map((f) => (
+        <div className="flex flex-wrap items-center gap-x-1 gap-y-1" role="group" aria-label="Show">
+          {(hasDetails
+            ? ([
+                ["all", "All", guests.length],
+                ["coming", "Coming", coming.length],
+                ["declined", "Declined", declined],
+                ["with", "With a message", withMessage],
+              ] as const)
+            : ([
+                ["all", "All", guests.length],
+                ["with", "With a message", withMessage],
+                ["without", "No message", guests.length - withMessage],
+              ] as const)
+          ).map(([f, label, n]) => (
             <button
               key={f}
+              type="button"
               onClick={() => setFilter(f)}
-              className="min-h-[48px] px-2 py-2 text-[13px] font-medium leading-tight transition-colors sm:px-4 sm:py-3"
-              style={{
-                background: filter === f ? "var(--ink)" : "transparent",
-                color: filter === f ? "#fff" : "var(--slate)",
-              }}
+              aria-pressed={filter === f}
+              className="min-h-[40px] rounded-full px-3 text-[14px] font-medium transition-colors"
+              style={{ background: filter === f ? "rgba(0,7,39,0.07)" : "transparent", color: filter === f ? "var(--ink)" : "var(--slate)" }}
             >
-              {f === "all" ? "All" : f === "with" ? "With a message" : f === "without" ? "No message" : f === "coming" ? "Coming" : "Declined"}
+              {label} <span className="tabular-nums" style={{ color: filter === f ? "var(--ink)" : "var(--slate)", fontWeight: 600 }}>{n}</span>
             </button>
           ))}
         </div>
-        <PillButton onClick={exportCsv}>
-          <i className="ri-download-2-line" /> Export CSV
-        </PillButton>
-        {manage ? (
-          <PillButton tone="dark" onClick={manage.onAdd}>
-            <i className="ri-add-line" /> Add a reply
-          </PillButton>
-        ) : null}
       </div>
 
       {tallies.length ? (
@@ -167,9 +170,14 @@ export default function GuestTable({ guests, manage, onToggleWall }: { guests: G
               <p className="mt-1 text-[14px]" style={{ color: "var(--slate)" }}>
                 {Object.entries(counts)
                   .sort((x, y) => y[1] - x[1])
-                  .map(([a, n]) => `${n} ${a}`)
+                  .map(([a, n]) => (q === "Team" ? `${a} ${n} ${n === 1 ? "person" : "people"}` : `${n} ${a}`))
                   .join(" · ")}
               </p>
+              {q === "Team" ? (
+                <p className="mt-1 text-[12.5px]" style={{ color: "var(--slate)" }}>
+                  Each new yes joins the team with fewer people, so the teams stay even.
+                </p>
+              ) : null}
             </div>
           ))}
         </div>
@@ -284,9 +292,9 @@ export default function GuestTable({ guests, manage, onToggleWall }: { guests: G
                     {anyDietary ? <td className="px-4 py-3" style={{ color: "var(--slate)" }}>{g.dietary || "—"}</td> : null}
                   </>
                 ) : null}
-                <td className="px-4 py-3" style={{ color: "var(--slate)" }}>
+                <td className="min-w-[220px] px-4 py-3" style={{ color: "var(--slate)" }}>
                   {Object.entries(g.answers ?? {}).map(([q, ans]) => (
-                    <span key={q} className="block not-italic">
+                    <span key={q} className={`block not-italic${`${q}${ans}`.length <= 32 ? " whitespace-nowrap" : ""}`}>
                       {q}: <span style={{ color: "var(--ink)" }}>{ans}</span>
                     </span>
                   ))}
@@ -319,11 +327,18 @@ export default function GuestTable({ guests, manage, onToggleWall }: { guests: G
         </table>
       </div>
 
-      <p className="mt-3 text-[13px]" style={{ color: "var(--slate)" }}>
-        {hasDetails
-          ? `${coming.length} coming (${headcount} ${headcount === 1 ? "person" : "people"} in total${kidcount ? `, ${kidcount} ${kidcount === 1 ? "kid" : "kids"}` : ""}) · ${declined} can’t make it${dietaryNotes ? ` · ${dietaryNotes} with dietary needs` : ""} · ${withMessage} left a message.`
-          : `${withMessage} of ${guests.length} left a message.`}
-      </p>
+      {/* What the counts above don't say: how many people that is, kids, dietary needs. */}
+      {hasDetails && (headcount !== coming.length || kidcount || dietaryNotes) ? (
+        <p className="mt-3 text-[13px]" style={{ color: "var(--slate)" }}>
+          {[
+            `${headcount} ${headcount === 1 ? "person" : "people"} coming in total`,
+            kidcount ? `${kidcount} ${kidcount === 1 ? "kid" : "kids"}` : "",
+            dietaryNotes ? `${dietaryNotes} with dietary needs` : "",
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      ) : null}
     </div>
   );
 }

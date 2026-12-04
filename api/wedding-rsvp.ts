@@ -270,6 +270,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // people coming (counting each reply's whole party), a coin toss when they're level, so the teams
   // stay even. A decline gives the place back.
   let team: string | null = null;
+  // a team night has no plus-ones: each guest replies for themselves, so the teams balance by person
+  if (teamNames && attending !== false) guestCount = 1;
   if (teamNames && attending !== false) {
     const kept = prior?.answers?.Team;
     if (kept && teamNames.includes(kept)) team = kept;

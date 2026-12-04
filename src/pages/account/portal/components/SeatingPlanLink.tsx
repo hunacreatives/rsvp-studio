@@ -36,3 +36,25 @@ export default function SeatingPlanLink({ eventId, className = "" }: { eventId: 
     </span>
   );
 }
+
+/** For a menu: the seating plan's label, link, and a note when someone else on the event has one. */
+export function useSeatingPlan(eventId: string, enabled = true) {
+  const [has, setHas] = useState<boolean | null>(null);
+  const [theirs, setTheirs] = useState<{ owner_name: string; updated_at: string } | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    planForEvent(eventId)
+      .then((p) => alive && setHas(!!p))
+      .catch(() => alive && setHas(false));
+    otherPlans(eventId).then((o) => alive && setTheirs(o[0] ?? null));
+    return () => {
+      alive = false;
+    };
+  }, [eventId, enabled]);
+  return {
+    label: has ? "Open seating plan" : theirs ? "Make my own seating plan" : "Make a seating plan",
+    to: `/tools/seating-chart-maker?event=${eventId}`,
+    note: theirs ? `${theirs.owner_name} has one (edited ${new Date(theirs.updated_at).toLocaleDateString("en-PH", { month: "short", day: "numeric" })})` : undefined,
+  };
+}
