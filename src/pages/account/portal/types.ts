@@ -40,6 +40,11 @@ export type Project = {
   next_step_owner?: "client" | "studio" | null;
   /** A project the studio runs (vs a DIY website the customer built). */
   managed_by_studio?: boolean;
+  /** Studio → "Set up a client" (client-invite.sql): who the project is for, before they have an
+   *  account, and when "Send their invite" went out. */
+  client_name?: string | null;
+  client_email?: string | null;
+  client_invited_at?: string | null;
   cover_image_url: string | null;
   site_url: string | null;
   completed_at: string | null;

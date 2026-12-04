@@ -292,6 +292,17 @@ export function templateFitsEvent(template: Pick<TemplateDefinition, "occasions"
  *  already made with them. */
 export const isOffered = (id: string | undefined) => !!id && listTemplateDefinitions().some((d) => d.id === id);
 
+/** Studio's design picker: every design in the catalog that still renders (listed first, then
+ *  hidden ones such as bespoke designs made for one event), never retired ones. */
+export function listAllDesigns(): { id: string; label: string; hidden: boolean }[] {
+  const entries = catalog ? Object.values(catalog) : Object.values(templateRegistry).map((d) => ({ id: d.id, label: d.label, status: "listed" as const, sort: 0 }));
+  return entries
+    .filter((e) => e.status === "listed" || e.status === "hidden")
+    .filter((e) => getTemplateDefinition(e.id))
+    .sort((a, b) => Number(a.status === "hidden") - Number(b.status === "hidden") || a.label.localeCompare(b.label))
+    .map((e) => ({ id: e.id, label: e.label, hidden: e.status === "hidden" }));
+}
+
 /** Templates offered in the gallery: listed ones, Premium first, then in catalog order. Before
  *  the catalog loads (or if it can't), the hand-coded templates. */
 const premiumFirst = (a: { tier?: string }, b: { tier?: string }) => Number(b.tier === "premium") - Number(a.tier === "premium");

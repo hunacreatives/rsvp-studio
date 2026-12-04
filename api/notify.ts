@@ -116,6 +116,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const origin = "https://thersvpstudio.com";
   const body = req.body as { kind: string; role?: string; chartId?: string; partnerId?: string; note?: string | null; code?: string; email?: string; messageId?: string; eventId?: string; title?: string; detail?: string | null; invoiceId?: string; inviteId?: string; profileId?: string; threadId?: string; audience?: string; channel?: string; message?: string; preview?: boolean; enquiryId?: string; subject?: string };
   const sends: Promise<unknown>[] = [];
+  // Extra fields some kinds report back (client_invite: whether it made a new account).
+  const extra: Record<string, unknown> = {};
 
   try {
     // Mesa → Day-of check-in → "Email it to your coordinator". Only the plan's owner, only while
@@ -361,6 +363,61 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           replyTo: STUDIO_INBOX,
         }),
       );
+    } else if (body.kind === "client_invite" && body.eventId && caller.is_staff) {
+      // Studio → "Send their invite" (client-invite.sql): the studio has finished the client's
+      // site. Their account: made now if they have none (already confirmed: we know this email),
+      // then they become the project's owner, and the email's button signs them in. A new account
+      // gets a one-time link that asks only for a password (ProjectDetailPage ?setup=1); if it has
+      // expired, "Forgot password" with their email works, because the account exists.
+      const { data: ev } = await supabaseAdmin.from("events").select("id, name, owner_id, client_name, client_email, deleted_at").eq("id", body.eventId).maybeSingle();
+      if (!ev || ev.deleted_at) return res.status(404).json({ error: "That project isn’t there any more." });
+      const email = String(ev.client_email ?? "").trim().toLowerCase();
+      if (!isEmail(email)) return res.status(400).json({ error: "Add the client’s email first." });
+      const { data: existing } = await supabaseAdmin.from("profiles").select("id").ilike("email", email).maybeSingle();
+      let userId = existing?.id as string | undefined;
+      let created = false;
+      if (!userId) {
+        const made = await supabaseAdmin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: ev.client_name ?? "", welcomed: true } });
+        if (made.error && !/already|registered|exists/i.test(made.error.message)) return res.status(500).json({ error: "Couldn’t create their account. Please try again." });
+        userId = made.data?.user?.id;
+        created = !!made.data?.user;
+        if (!userId) userId = ((await supabaseAdmin.from("profiles").select("id").ilike("email", email).maybeSingle()).data?.id as string | undefined) ?? undefined;
+      }
+      if (!userId) return res.status(500).json({ error: "Couldn’t find their account. Please try again." });
+      if (ev.owner_id && ev.owner_id !== userId) return res.status(409).json({ error: "This project already belongs to another account. Check Client access before sending." });
+      if (!ev.owner_id) {
+        const up = await supabaseAdmin.from("events").update({ owner_id: userId, updated_at: new Date().toISOString() }).eq("id", ev.id);
+        if (up.error) return res.status(500).json({ error: "Couldn’t link the project to their account. Please try again." });
+      }
+      const where = `/account/projects/${ev.id}`;
+      let link = `${origin}/?auth=signin&email=${encodeURIComponent(email)}&next=${encodeURIComponent(where)}`;
+      if (created) {
+        const { data: gl, error: linkError } = await supabaseAdmin.auth.admin.generateLink({ type: "recovery", email, options: { redirectTo: `${origin}${where}?setup=1` } });
+        if (linkError || !gl?.properties?.action_link) return res.status(500).json({ error: "Their account is ready, but the sign-in link failed. Send the invite again." });
+        link = gl.properties.action_link;
+      }
+      const { data: site } = await supabaseAdmin.from("wedding_sites").select("slug, published_at").eq("event_id", ev.id).maybeSingle();
+      const live = site?.published_at && site.slug ? `${origin}/invite/${site.slug}` : "";
+      const who = firstName(ev.client_name || "") || "there";
+      sends.push(
+        sendMail({
+          from: FROM,
+          to: email,
+          subject: `Your site for ${ev.name} is ready`,
+          html: partnerLayout(
+            origin,
+            `It’s ready, ${esc(who)}.`,
+            `We’ve finished <strong>${esc(ev.name)}</strong>${live ? `. It’s live at <a href="${live}" style="color:#2f61d5;">${esc(live.replace(/^https:\/\//, ""))}</a>` : ""}.<br><br>
+            Your account keeps everything in one place: every RSVP as it comes in (we email you each one too), your guest list, and a direct line to us.<br><br>
+            ${created ? "Your account is ready: the button below signs you in and asks you to choose a password. The link works once." : `Log in with <strong>${esc(email)}</strong>, or “Sign in with Google” using that address.`}`,
+            { label: created ? "Set up your account" : "Open your event", url: link },
+            "You’re receiving this because The RSVP Studio made your event website. Questions? Just reply to this email.",
+          ),
+          replyTo: STUDIO_INBOX,
+        }),
+      );
+      await supabaseAdmin.from("events").update({ client_invited_at: new Date().toISOString() }).eq("id", ev.id);
+      extra.created = created;
     } else if (body.kind === "partner_welcome" && body.partnerId && caller.is_staff) {
       // Studio → Partners: "You're an RSVP Studio partner" — code, link, tiers, how to log in.
       const { data: pa } = await supabaseAdmin.from("partners").select("id, code, kind, name, email, discount, rate_mode, rate, active").eq("id", body.partnerId).maybeSingle();
@@ -569,7 +626,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const results = await Promise.allSettled(sends);
     const failed = results.filter((r) => r.status === "rejected").length;
     if (failed) console.error("notify: some emails failed", results);
-    return res.status(200).json({ sent: results.length - failed, failed });
+    return res.status(200).json({ sent: results.length - failed, failed, ...extra });
   } catch (err) {
     console.error("notify error", err);
     await captureError(err, "notify", { kind: (req.body as { kind?: string } | undefined)?.kind });

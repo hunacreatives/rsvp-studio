@@ -16,6 +16,7 @@ import { supabase } from "@/lib/supabase";
 import DiyExtras from "../components/DiyExtras";
 import EventOverview from "../components/EventOverview";
 import { useSeatingPlan } from "../components/SeatingPlanLink";
+import { PasswordModal } from "./AccountPage";
 import MoreMenu from "../components/MoreMenu";
 import DomainCard from "../components/DomainCard";
 import EventPeople from "../components/EventPeople";
@@ -41,6 +42,9 @@ export default function ProjectDetailPage() {
     return t === "website" || t === "guests" ? t : "overview";
   });
   const project = projects.find((p) => p.id === projectId);
+  // From the studio's invite email (?setup=1): we made their account; they only choose a password.
+  const { demo } = usePortal();
+  const [setup, setSetup] = useState(() => new URLSearchParams(window.location.search).get("setup") === "1");
   // Overview → "Invite list →" / "All replies →": the Guests tab, on that list (GuestsTab reads ?list).
   const openGuests = (list: "replies" | "invites") => {
     const q = new URLSearchParams(window.location.search);
@@ -63,6 +67,12 @@ export default function ProjectDetailPage() {
 
   return (
     <>
+      <PasswordModal
+        open={setup && !demo}
+        onClose={() => setSetup(false)}
+        title="Set your password"
+        intro={`Welcome. ${project.name} is in your account now. Choose a password so you can log in with your email from now on.`}
+      />
       <Link to={isClientEvent(project) ? "/account/clients" : "/account/projects"} className="mb-3 inline-flex min-h-[44px] items-center gap-1 text-[13px] font-medium uppercase tracking-[0.1em] text-[var(--slate)] hover:text-[var(--ink)]">
         <i className="ri-arrow-left-line" /> {isClientEvent(project) ? "All clients" : "All events"}
       </Link>

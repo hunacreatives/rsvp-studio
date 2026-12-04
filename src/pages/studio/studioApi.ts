@@ -24,7 +24,7 @@ export async function updateProject(id: string, patch: ProjectPatch, announce?: 
   }
 }
 
-export async function createProject(input: { name: string; event_type: string; event_date: string | null; services: string[]; partner_code?: string | null }) {
+export async function createProject(input: { name: string; event_type: string; event_date: string | null; services: string[]; partner_code?: string | null; client_name?: string | null; client_email?: string | null }) {
   const row = must(
     await supabase
       .from("events")
@@ -108,6 +108,36 @@ export async function sendInvoiceReminder(id: string) {
 
 export async function setInvoicePaymentUrl(id: string, url: string | null) {
   must(await supabase.from("invoices").update({ payment_url: url }).eq("id", id));
+}
+
+/** Who a studio project is for (before they have an account). */
+export async function setProjectClient(eventId: string, client: { client_name: string | null; client_email: string | null }) {
+  must(await supabase.from("events").update(client).eq("id", eventId));
+}
+
+/** "Send their invite": makes the client's account if needed, makes them the owner, and emails a
+ *  link that signs them in (api/notify.ts, kind client_invite). Resolves to what happened. */
+export async function sendClientInvite(eventId: string) {
+  const { data } = await supabase.auth.getSession();
+  const res = await fetch("/api/notify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token ?? ""}` },
+    body: JSON.stringify({ kind: "client_invite", eventId }),
+  });
+  const out = (await res.json().catch(() => ({}))) as { error?: string; created?: boolean };
+  if (!res.ok) throw new Error(out.error ?? "Couldn’t send the invite.");
+  return { created: !!out.created };
+}
+
+/** Put a studio project's site on a design (hidden bespoke ones included): the draft only. */
+export async function setSiteDesign(eventId: string, templateId: string, defaults: Record<string, unknown>) {
+  const { data, error } = await supabase.from("wedding_sites").select("draft_presentation").eq("event_id", eventId).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("Open the builder once first, so the site exists.");
+  const pres = (data.draft_presentation ?? {}) as { activeTemplateId?: string; byTemplate?: Record<string, unknown> };
+  const byTemplate = { ...(pres.byTemplate ?? {}) };
+  if (!byTemplate[templateId]) byTemplate[templateId] = defaults;
+  must(await supabase.from("wedding_sites").update({ draft_presentation: { ...pres, activeTemplateId: templateId, byTemplate }, updated_at: new Date().toISOString() }).eq("event_id", eventId));
 }
 
 /** Email a client their invite code with step-by-step instructions. */

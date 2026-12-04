@@ -9,6 +9,9 @@ import { Cover, ErrorText, Field, Input, OutlineCard, PillButton, Select, Textar
 import * as studio from "./studioApi";
 import { deleteProject } from "@/pages/account/portal/api";
 import SaveTheDateEditor from "./SaveTheDateEditor";
+import { supabase } from "@/lib/supabase";
+import { getTemplateDefinition, listAllDesigns } from "@/pages/wedding-sites/engine/registry";
+import { useTemplateCatalog } from "@/pages/wedding-sites/engine/catalog";
 
 const SERVICE_PRESETS = ["Wedding Website", "Event Website", "Digital Invitations", "Digital Save the Date", "Monogram Design", "Stationery Design", "RSVP Management"];
 const EVENT_TYPES = [
@@ -89,6 +92,9 @@ export function NewProjectForm({
   const [date, setDate] = useState(prefill?.date ?? "");
   const [services, setServices] = useState<string[]>(prefill?.services ?? []);
   const [partner, setPartner] = useState(prefill?.partnerCode ?? "");
+  const [clientName, setClientName] = useState("");
+  const [clientEmail, setClientEmail] = useState("");
+  const emailOk = !clientEmail.trim() || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(clientEmail.trim());
   const { busy, error, run } = useAction();
 
   return (
@@ -108,21 +114,27 @@ export function NewProjectForm({
         <Field label="Referred by (partner code)" hint="Their commission and the client’s discount">
           <Input value={partner} onChange={(e) => setPartner(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} placeholder="None" />
         </Field>
+        <Field label="Client’s name" hint="Used in their invite email">
+          <Input value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Nikki Santos" />
+        </Field>
+        <Field label="Client’s email" hint={emailOk ? "Nothing is sent yet" : "That email doesn’t look right"}>
+          <Input type="email" value={clientEmail} onChange={(e) => setClientEmail(e.target.value)} placeholder="client@email.com" />
+        </Field>
       </div>
       <div className="mt-4">
         <p className="mb-2 text-[14px] font-medium text-[var(--ink)]">Services</p>
         <ServicesPicker value={services} onChange={setServices} />
       </div>
-      <p className="mt-4 text-[13px] text-[var(--slate)]">After creating it, generate an invite code and send it to the client so they can link the project to their account.</p>
+      <p className="mt-4 text-[13px] text-[var(--slate)]">Build their site first. When it’s done, press “Send their invite” under Client access: it makes their account if they don’t have one and emails them a link straight into it.</p>
       <ErrorText>{error}</ErrorText>
       <PillButton
         tone="primary"
         className="mt-5"
-        disabled={busy || !name.trim()}
+        disabled={busy || !name.trim() || !emailOk}
         onClick={async () => {
           let id = "";
           const ok = await run(async () => {
-            id = await studio.createProject({ name: name.trim(), event_type: type, event_date: date || null, services });
+            id = await studio.createProject({ name: name.trim(), event_type: type, event_date: date || null, services, client_name: clientName.trim() || null, client_email: clientEmail.trim().toLowerCase() || null });
             if (partner) await studio.setProjectPartner(id, partner);
             if (leadId) await studio.setLeadStatus(leadId, "converted", id);
           });
@@ -154,6 +166,7 @@ export default function ProjectEditor({
   return (
     <div className="space-y-5">
       <DetailsCard project={project} site={project.managed_by_studio ? undefined : sites[project.id]} />
+      {project.managed_by_studio !== false ? <StudioSiteCard project={project} site={sites[project.id]} /> : null}
       <ProgressCard project={project} />
       {std ? <SaveTheDateEditor project={project} /> : null}
       <ClientCard project={project} owner={owner} members={members} onOpenInbox={onOpenInbox} />
@@ -417,8 +430,13 @@ function ClientCard({ project, owner, members, onOpenInbox }: { project: Project
             ) : null}
           </>
         ) : (
-          <p className="text-[var(--slate)]">Not linked to a client yet — generate a code and send it to them.</p>
+          <ClientInvite project={project} />
         )}
+        {owner && project.client_invited_at ? (
+          <p className="text-[13px] text-[var(--slate)]">
+            Invite sent {formatDate(project.client_invited_at)}. <ResendInvite project={project} />
+          </p>
+        ) : null}
         {members.map((m) => (
           <p key={m.id} className="break-words text-[var(--ink)] [overflow-wrap:anywhere]"><span className="text-[var(--slate)]">{ROLE_LABEL[m.role ?? ""] ?? "Member"}:</span> {m.full_name || "—"} · {m.email}</p>
         ))}
@@ -481,6 +499,175 @@ function ClientCard({ project, owner, members, onOpenInbox }: { project: Project
       {toast ? <p className="mt-2 text-[13px] font-medium text-[#2f6b2f]">{toast}</p> : null}
       <p className="mt-2 text-[12px] text-[var(--slate)]">Each code works once. A couple’s code makes them the main client (or a co-host if there already is one). A coordinator can edit and publish, but can’t pay or see invoices.</p>
     </Card>
+  );
+}
+
+/** A studio project's website: build it in the builder, and pick its design here, including
+ *  hidden bespoke designs made for one event (never shown in the gallery). */
+function StudioSiteCard({ project, site }: { project: Project; site?: { slug: string; publishedAt: string | null } }) {
+  const { ready } = useTemplateCatalog();
+  const [design, setDesign] = useState<string | null | undefined>(undefined);
+  const [hasSite, setHasSite] = useState<boolean>(!!site);
+  const { busy, error, run } = useAction();
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    let live = true;
+    supabase
+      .from("wedding_sites")
+      .select("draft_presentation")
+      .eq("event_id", project.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!live) return;
+        setHasSite(!!data);
+        setDesign(((data?.draft_presentation as { activeTemplateId?: string } | null)?.activeTemplateId as string | undefined) ?? null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [project.id]);
+  const designs = ready ? listAllDesigns() : [];
+  const builder = `/account/events/${project.id}/site-builder${hasSite ? "/edit" : ""}`;
+  return (
+    <Card title="Website">
+      <div className="space-y-3 text-[14px]">
+        {site?.slug ? (
+          <p>
+            <a href={`/invite/${site.slug}`} target="_blank" rel="noreferrer" className="break-all text-[var(--acc-blue)] hover:underline">
+              thersvpstudio.com/invite/{site.slug}
+            </a>
+            <span className="text-[var(--slate)]">{site.publishedAt ? " · live" : " · draft"}</span>
+          </p>
+        ) : (
+          <p className="text-[var(--slate)]">No site yet. Open the builder to start one.</p>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <a href={builder} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[var(--ink)] px-4 text-[14px] font-medium text-white md:min-h-[38px]">
+            <i className="ri-edit-2-line" aria-hidden /> {hasSite ? "Open the builder" : "Start the site"}
+          </a>
+        </div>
+        {hasSite ? (
+          <div className="grid gap-2 sm:max-w-[420px]">
+            <span className="text-[14px] font-medium text-[var(--ink)]">Design</span>
+            <Select
+              aria-label="Design"
+              value={design ?? ""}
+              disabled={busy || !ready}
+              onChange={(e) => {
+                const id = e.target.value;
+                const def = getTemplateDefinition(id);
+                if (!id || !def) return;
+                setSaved(false);
+                void run(async () => {
+                  await studio.setSiteDesign(project.id, id, def.defaultSettings as unknown as Record<string, unknown>);
+                  setDesign(id);
+                  setSaved(true);
+                });
+              }}
+            >
+              {design && !designs.some((d) => d.id === design) ? <option value={design}>{design}</option> : null}
+              {!design ? <option value="">Pick a design</option> : null}
+              {designs.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.hidden ? `${d.label} · hidden` : d.label}
+                </option>
+              ))}
+            </Select>
+            <span className="text-[12.5px] text-[var(--slate)]">{saved ? "Saved to the draft. Publish from the builder." : "Hidden designs (bespoke ones) only appear here, never in the gallery."}</span>
+            <ErrorText>{error}</ErrorText>
+          </div>
+        ) : null}
+      </div>
+    </Card>
+  );
+}
+
+/** No account on the project yet: who it's for, and "Send their invite" once the site is done. */
+function ClientInvite({ project }: { project: Project }) {
+  const [name, setName] = useState(project.client_name ?? "");
+  const [email, setEmail] = useState(project.client_email ?? "");
+  const [saved, setSaved] = useState({ name: project.client_name ?? "", email: project.client_email ?? "" });
+  const [confirming, setConfirming] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const { busy, error, run } = useAction();
+  const clean = email.trim().toLowerCase();
+  const valid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(clean);
+  const changed = name.trim() !== saved.name || clean !== saved.email;
+  const save = () =>
+    run(async () => {
+      await studio.setProjectClient(project.id, { client_name: name.trim() || null, client_email: clean || null });
+      setSaved({ name: name.trim(), email: clean });
+    });
+  if (done) return <p className="text-[14px] font-medium text-[#2f6b2f]">{done}</p>;
+  return (
+    <div className="space-y-3">
+      <p className="text-[var(--slate)]">Who it’s for. Nothing is sent until you press “Send their invite”, so finish their site first.</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Client’s name" aria-label="Client’s name" />
+        <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="client@email.com" aria-label="Client’s email" />
+      </div>
+      <ErrorText>{error}</ErrorText>
+      {confirming ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[14px] text-[var(--ink)]">Send the invite to {clean}?</span>
+          <PillButton
+            tone="dark"
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                if (changed) {
+                  await studio.setProjectClient(project.id, { client_name: name.trim() || null, client_email: clean });
+                  setSaved({ name: name.trim(), email: clean });
+                }
+                const r = await studio.sendClientInvite(project.id);
+                setDone(r.created ? `Invite sent to ${clean}. We made their account; the email signs them in.` : `Invite sent to ${clean}. They already had an account, so the project is in it now.`);
+              })
+            }
+          >
+            Yes, send it
+          </PillButton>
+          <PillButton disabled={busy} onClick={() => setConfirming(false)}>
+            Not yet
+          </PillButton>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <PillButton tone="dark" disabled={busy || !valid} onClick={() => setConfirming(true)}>
+            <i className="ri-mail-send-line" /> Send their invite
+          </PillButton>
+          {changed ? (
+            <PillButton disabled={busy || (!!clean && !valid)} onClick={save}>
+              Save
+            </PillButton>
+          ) : null}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** After the invite: send it again (it signs them in; a new account's first link works once). */
+function ResendInvite({ project }: { project: Project }) {
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  if (!project.client_email) return null;
+  if (state === "sent") return <span className="font-medium text-[#2f6b2f]">Sent again.</span>;
+  return (
+    <button
+      type="button"
+      className="font-medium text-[var(--acc-blue)] hover:underline disabled:opacity-50"
+      disabled={state === "sending"}
+      onClick={async () => {
+        setState("sending");
+        try {
+          await studio.sendClientInvite(project.id);
+          setState("sent");
+        } catch {
+          setState("error");
+        }
+      }}
+    >
+      {state === "error" ? "Couldn’t send. Try again" : "Send it again"}
+    </button>
   );
 }
 
