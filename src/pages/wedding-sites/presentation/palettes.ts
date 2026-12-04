@@ -150,6 +150,12 @@ export const palettes: PaletteOption[] = [
     swatches: ["#0b4a72", "#ffffff", "#bcd7e6"],
   },
   {
+    // Last Save (bespoke, Francis at 29): off-white words on a walnut table at night.
+    id: "lastsave",
+    label: "Walnut Night",
+    swatches: ["#140e0b", "#f1ebe1", "#c43a43"],
+  },
+  {
     // Level Up: a game's HUD on the island (the world and the HUD are the design's own).
     id: "levelup",
     label: "Island HUD",

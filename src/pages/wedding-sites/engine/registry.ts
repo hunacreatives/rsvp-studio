@@ -20,6 +20,7 @@ import { freediveTemplateDefinition } from "../templates/freedive";
 import { summitTemplateDefinition } from "../templates/summit";
 import { safariTemplateDefinition } from "../templates/safari";
 import { levelUpTemplateDefinition } from "../templates/levelup";
+import { lastSaveTemplateDefinition } from "../templates/lastsave";
 import { pixelQuestTemplateDefinition } from "../templates/pixel-quest";
 import { rallyTemplateDefinition } from "../templates/rally";
 import { paddlecaseTemplateDefinition } from "../templates/paddlecase";
@@ -207,6 +208,8 @@ export const templateRegistry: Record<string, TemplateDefinition<any>> = {
   summit: summitTemplateDefinition,
   safari: safariTemplateDefinition,
   levelup: levelUpTemplateDefinition,
+  // bespoke (Francis at 29): hidden, one event only
+  lastsave: lastSaveTemplateDefinition,
   "pixel-quest": pixelQuestTemplateDefinition,
   rally: rallyTemplateDefinition,
   paddlecase: paddlecaseTemplateDefinition,

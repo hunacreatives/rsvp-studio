@@ -14,10 +14,10 @@ export const RsvpSampleContext = createContext(false);
  * A design's own RSVP form (website section or traced canvas): the values
  * guests type, and the POST to /api/wedding-rsvp. `website` is the hidden
  * spam trap — real guests never fill it.
- * `closed` / `closedText`: past the hosts' "reply by" date (forms show closedText
+ * `closed` / `closedText`: the event has passed, or so has the hosts' "reply by" date (forms show closedText
  * instead of their fields); `replyBy`: the line to show above an open form.
  */
-export function useRsvpForm(content: EventContent, editorPreview: boolean | undefined, opts: { asksAttending: boolean }) {
+export function useRsvpForm(content: EventContent, editorPreview: boolean | undefined, opts: { asksAttending: boolean; /** A team draw (Last Save): the two teams, for the sample's pretend draw. */ teams?: string[] }) {
   // A personal link: their name already in, and (Premium) their seats as the most they can bring.
   const invitee = useInvitee();
   const sample = useContext(RsvpSampleContext);
@@ -31,6 +31,8 @@ export function useRsvpForm(content: EventContent, editorPreview: boolean | unde
   // True only when the server actually sent the guest a confirmation email (or, with texting on, a text).
   const [emailed, setEmailed] = useState(false);
   const [texted, setTexted] = useState(false);
+  // A team draw (Last Save): the team the server put this guest in (api/wedding-rsvp.ts).
+  const [team, setTeam] = useState<string | null>(null);
   // The server didn't send a copy because the address can't receive mail (the thank-you asks them to check it).
   const [badEmail, setBadEmail] = useState(false);
   // An address we questioned ("Did you mean …?") and the guest sent again unchanged: they're sure, so it goes.
@@ -43,7 +45,10 @@ export function useRsvpForm(content: EventContent, editorPreview: boolean | unde
     setState((s) => (s === "success" || s === "error" ? "idle" : s));
   };
   const attending = values.attending === "yes" ? "yes" : values.attending === "no" ? "no" : null;
-  const { closed, replyBy, closedText } = rsvpWindow(content);
+  // A design's sample in the gallery never closes, even once its demo date has passed.
+  const replyWindow = rsvpWindow(content);
+  const closed = replyWindow.closed && !sample;
+  const { replyBy, closedText } = replyWindow;
   // "Email or mobile": one field, but the right keyboard. Phones open a number pad for a
   // mobile number (lolos and lolas without email) and an email keyboard otherwise.
   // Email only for now: texting guests isn't on yet (the toggle comes back with it; the server still accepts a number)
@@ -95,6 +100,8 @@ export function useRsvpForm(content: EventContent, editorPreview: boolean | unde
     if (sample) {
       setState("submitting");
       setError(null);
+      const teams = opts.teams ?? [];
+      setTeam(attending !== "no" && teams.length ? teams[Math.floor(Math.random() * teams.length)] : null);
       setTimeout(() => setState("success"), 450);
       return;
     }
@@ -135,7 +142,7 @@ export function useRsvpForm(content: EventContent, editorPreview: boolean | unde
         }),
       });
       let res = await post();
-      let data = (await res.json().catch(() => ({}))) as { error?: string; emailed?: boolean; texted?: boolean; badEmail?: boolean; retry?: boolean };
+      let data = (await res.json().catch(() => ({}))) as { error?: string; emailed?: boolean; texted?: boolean; badEmail?: boolean; retry?: boolean; team?: string };
       for (let attempt = 0; res.status === 429 && data.retry && attempt < 3; attempt++) {
         await new Promise((r) => setTimeout(r, 4000 + attempt * 3000));
         res = await post();
@@ -145,6 +152,7 @@ export function useRsvpForm(content: EventContent, editorPreview: boolean | unde
       setEmailed(data.emailed === true);
       setTexted(data.texted === true);
       setBadEmail(data.badEmail === true);
+      setTeam(typeof data.team === "string" && data.team ? data.team : null);
       setState("success");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong — please try again.");
@@ -154,5 +162,5 @@ export function useRsvpForm(content: EventContent, editorPreview: boolean | unde
 
   // The line every design shows under "you're on the list", when a copy really went out.
   const copyNote = sample ? "This is a sample. On your site, replies come to you." : emailed ? "A copy is on its way to your email." : badEmail ? "We couldn’t send you a copy. Please check the spelling of your email." : texted ? "A copy is on its way to your phone." : null;
-  return { values, set, state, error, website, setWebsite, attending, submit, emailed, copyNote, closed: closed && !editorPreview, replyBy, closedText, contactMode, contactProps, toggleContact, contactToggleLabel, invitee, maxGuests, questions };
+  return { values, set, state, error, website, setWebsite, attending, submit, emailed, copyNote, closed: closed && !editorPreview, replyBy, closedText, contactMode, contactProps, toggleContact, contactToggleLabel, invitee, maxGuests, questions, team };
 }

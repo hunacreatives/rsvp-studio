@@ -138,6 +138,8 @@ type Common = {
   eventDate?: string | null; // events.event_date (YYYY-MM-DD), when the content has none
   slug: string;
   guestName: string;
+  /** Put before the hosts' dress code (Last Save: the guest's team colour). */
+  dress?: string;
 };
 
 function basics(o: Common) {
@@ -147,7 +149,8 @@ function basics(o: Common) {
   const address = o.content.primaryLocation?.addressLine?.trim() ?? "";
   const where = [venue, address].filter(Boolean).join(", ");
   const map = safeMapUrl(o.content.primaryLocation?.mapUrl) || (where ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where)}` : "");
-  const dress = typeof o.content.custom?.dressCode === "string" ? o.content.custom.dressCode.trim() : "";
+  const dressCode = typeof o.content.custom?.dressCode === "string" ? o.content.custom.dressCode.trim() : "";
+  const dress = [o.dress?.trim() ?? "", dressCode].filter(Boolean).join(" ");
   const when = eventWhen(o.content.eventDate || o.eventDate);
   const first = esc(o.guestName.trim().split(/\s+/)[0] || "there");
   const link = `${SITE}/invite/${o.slug}`;

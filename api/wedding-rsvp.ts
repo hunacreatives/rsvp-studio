@@ -128,17 +128,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.status(403).json({ error: "This invitation is private. Please open it again with the password from the hosts." });
     return;
   }
-  // Past the hosts' "reply by" date (content.rsvpDeadline, YYYY-MM-DD, Manila).
-  const deadline = (site.published_content as { rsvpDeadline?: unknown }).rsvpDeadline;
-  const manilaToday = new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);
-  if (typeof deadline === "string" && /^\d{4}-\d{2}-\d{2}$/.test(deadline) && deadline < manilaToday) {
-    res.status(410).json({ error: "RSVPs for this event have closed. If you still need to reply, please contact the hosts." });
-    return;
-  }
-
   const { data: event } = await supabaseAdmin.from("events").select("name, event_date, table_name, deleted_at, owner_id").eq("id", site.event_id).maybeSingle();
   if (!event || event.deleted_at) {
     res.status(404).json({ error: "This invitation is no longer available." });
+    return;
+  }
+  // RSVPs close the day after the event, or the day after the hosts' "reply by" date (Manila).
+  // Same rules and wording as rsvpWindow() in src/pages/wedding-sites/content/rsvpDeadline.ts.
+  const closedBecause = rsvpClosed(site.published_content as Record<string, unknown>, event.event_date as string | null);
+  if (closedBecause) {
+    res.status(410).json({ error: closedBecause });
     return;
   }
   // DIY sites go offline after their event (supabase/project-lifecycle.sql): RSVPs close with them.
@@ -198,7 +197,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const party = clean(rawAnswers._party, 400);
     if (party && (site.published_content as { askPartyNames?: boolean }).askPartyNames) answers["Party"] = party;
   }
-  const hasAnswers = Object.keys(answers).length > 0;
+  let hasAnswers = Object.keys(answers).length > 0;
+  // A team game night (Last Save): each guest who's coming is drawn into a team, kept as the "Team" answer.
+  const teamNames = !legacy && TEAM_DRAW.has((site.published_presentation as { activeTemplateId?: string } | null)?.activeTemplateId ?? "") ? teamsOf(site.published_content as Record<string, unknown>) : null;
 
   // Burst cap per event (new replies, and changed ones on the shared table).
   const since = new Date(Date.now() - BURST_WINDOW_MIN * 60_000).toISOString();
@@ -212,8 +213,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   // One response per guest per event: a repeat (same email, or same mobile) updates the existing row.
-  type Prior = { id: string; name?: string | null; update_count?: number; updated_at?: string };
-  const cols = legacy ? "id, name" : "id, name, update_count, updated_at";
+  type Prior = { id: string; name?: string | null; update_count?: number; updated_at?: string; answers?: Record<string, string> | null };
+  const cols = legacy ? "id, name" : teamNames ? "id, name, update_count, updated_at, answers" : "id, name, update_count, updated_at";
   // Families share a phone or an email: a reply only replaces an earlier one from the same
   // person (same first name, or one name contains the other). Anyone else is a new reply.
   const nameKey = (s: string | null | undefined) => (s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
@@ -265,6 +266,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
 
+  // The team draw: a guest replying again keeps their team; anyone new joins the team with fewer
+  // people coming (counting each reply's whole party), a coin toss when they're level, so the teams
+  // stay even. A decline gives the place back.
+  let team: string | null = null;
+  if (teamNames && attending !== false) {
+    const kept = prior?.answers?.Team;
+    if (kept && teamNames.includes(kept)) team = kept;
+    else {
+      const { data: going } = await supabaseAdmin.from("rsvps").select("id, guest_count, answers").eq("event_id", eventId!).or("attending.is.null,attending.eq.true").limit(2000);
+      const heads = teamNames.map((t) => ((going ?? []) as { id: string; guest_count: number | null; answers: Record<string, string> | null }[]).filter((r) => r.id !== prior?.id && r.answers?.Team === t).reduce((n, r) => n + Math.max(1, r.guest_count ?? 1), 0));
+      team = heads[0] < heads[1] ? teamNames[0] : heads[1] < heads[0] ? teamNames[1] : teamNames[Math.random() < 0.5 ? 0 : 1];
+    }
+    answers.Team = team;
+    hasAnswers = true;
+  }
+  const clearTeam = !!teamNames && attending === false && !!prior?.answers?.Team;
+
   // The shared table stores the details in their own columns. Legacy
   // per-event tables don't have them, so the details ride along in message.
   const details = [
@@ -286,7 +304,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         updated_at: new Date().toISOString(),
         ...(prior ? { update_count: recentChange ? (prior.update_count ?? 0) + 1 : 1 } : {}),
         ...(invitee ? { invitee_id: invitee.id } : {}),
-        ...(hasAnswers ? { answers } : {}),
+        ...(hasAnswers ? { answers } : clearTeam ? { answers: null } : {}),
         ...(!prior && ipHash ? { ip_hash: ipHash } : {}),
       };
   const legacyMessage = [details, message].filter(Boolean).join(" — ") || null;
@@ -413,6 +431,8 @@ ${[
       guestCount,
       dietary,
       message,
+      // Last Save: the dress code is the guest's team colour.
+      ...(team ? { dress: `Team ${team}. Wear ${team.toLowerCase()}.` } : {}),
       premium,
       // Premium sites remind guests 2 days before, unless the hosts switched it off.
       remindsLater: premium && !legacy && site.guest_reminders !== false,
@@ -440,5 +460,35 @@ ${[
   const textResult = textSend ? results[sends.indexOf(textSend)] : null;
   const texted = textResult?.status === "fulfilled" && (textResult.value as { status: string }).status === "sent";
 
-  res.status(200).json({ ok: true, updated: !!prior, emailed, texted, badEmail });
+  res.status(200).json({ ok: true, updated: !!prior, emailed, texted, badEmail, ...(team ? { team } : {}) });
+}
+
+// --- When RSVPs close (mirrors src/pages/wedding-sites/content/rsvpDeadline.ts) -------------------
+const RSVP_DAY = /^\d{4}-\d{2}-\d{2}/;
+const longRsvpDay = (iso: string, withYear = false) =>
+  new Date(`${iso}T12:00:00+08:00`).toLocaleDateString("en-PH", { weekday: "long", month: "long", day: "numeric", ...(withYear ? { year: "numeric" } : {}), timeZone: "Asia/Manila" });
+
+/** The message for a closed form, or null while it's open. */
+function rsvpClosed(content: Record<string, unknown>, eventDate: string | null): string | null {
+  const today = new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);
+  const day = (v: unknown) => (typeof v === "string" && RSVP_DAY.test(v) ? v.slice(0, 10) : null);
+  const eventDay = day(content.eventDate) ?? day(eventDate);
+  if (eventDay && eventDay < today) {
+    const noun = content.occasion === "wedding" ? "wedding" : content.occasion === "birthday" ? "party" : content.occasion === "engagement" ? "engagement" : "celebration";
+    return `The ${noun} was on ${longRsvpDay(eventDay, eventDay.slice(0, 4) !== today.slice(0, 4))}, so RSVPs are closed. Thank you to everyone who celebrated with us.`;
+  }
+  const deadline = day(content.rsvpDeadline);
+  if (deadline && deadline < today) return `RSVPs closed on ${longRsvpDay(deadline)}. If you still need to reply, please contact the hosts.`;
+  return null;
+}
+
+// --- Team draw (designs that split guests into two teams) -----------------------------------------
+const TEAM_DRAW = new Set(["lastsave"]);
+/** The two team names: the hosts' own (Last Save's teamA / teamB), else Red and Blue. */
+function teamsOf(content: Record<string, unknown>): [string, string] {
+  const custom = (content.custom ?? {}) as Record<string, unknown>;
+  const name = (v: unknown, d: string) => (typeof v === "string" && v.trim() ? v.trim().slice(0, 24) : d);
+  const a = name(custom.teamA, "Red");
+  const b = name(custom.teamB, "Blue");
+  return [a, b.toLowerCase() === a.toLowerCase() ? `${b} 2` : b];
 }
