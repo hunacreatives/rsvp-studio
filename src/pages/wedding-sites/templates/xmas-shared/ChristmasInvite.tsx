@@ -253,7 +253,7 @@ function Exchange({ b, className }: { b: Bits; className: string }) {
     return E ? (
       <section className={className} {...ed.section("exchange")}>
         <p className="xv-tag__k">The exchange</p>
-        <p className="xv-tag__p">Doing a monito monita? Set it up in Bunot and link it to this invite: guests who RSVP yes join the draw, and its budget and weeks show here.</p>
+        <p className="xv-tag__p">Doing a monito monita? On this event’s page in your account, tap “Add a monito monita”. Guests who RSVP yes join the draw, and its budget and weeks show here.</p>
       </section>
     ) : null;
   const draw = x.kind === "weekly" || x.kind === "once";
@@ -276,7 +276,13 @@ function Exchange({ b, className }: { b: Bits; className: string }) {
           ))}
         </ul>
       ) : null}
-      <p className="xv-tag__p">{draw ? `RSVP yes and you’re in the draw${x.draw_on && !x.drawn ? `, names drawn ${niceDate(x.draw_on, true)}` : ""}.` : "Bring one wrapped gift. We draw at the party."}</p>
+      <p className="xv-tag__p">
+        {!draw
+          ? "Bring one wrapped gift. We draw at the party."
+          : x.join_mode === "list"
+            ? "The names are in. Your link to see who you drew is in the group chat."
+            : `RSVP yes and you’re in the draw${x.draw_on && !x.drawn ? `, names drawn ${niceDate(x.draw_on, true)}` : ""}.`}
+      </p>
     </section>
   );
 }
@@ -559,7 +565,7 @@ function Reply({ content, editorPreview, exchange, variant }: { content: EventCo
           <RsvpQuestions form={form} idPrefix={id} askPartyNames={content.askPartyNames} fieldClassName="xv-line" />
         </div>
       ) : null}
-      {going && exchange ? (
+      {going && exchange && exchange.join_mode === "rsvp" ? (
         <label className="xv-count">
           <input type="checkbox" checked={form.values.bunot !== "no"} onChange={(e) => form.set("bunot", e.target.checked ? "yes" : "no")} />
           <span>

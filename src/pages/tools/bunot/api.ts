@@ -201,6 +201,7 @@ const ERRORS: Record<string, string> = {
   BUNOT_NEEDS_REDRAW: "Removing them leaves a couple drawing each other. Redraw everyone instead.",
   BUNOT_NOT_YOURS: "This exchange belongs to another account.",
   BUNOT_NOT_A_DRAW: "This exchange doesn’t draw names ahead.",
+  BUNOT_EVENT_TAKEN: "That invite already has an exchange. Open it from the invite’s page in your account.",
 };
 export function errorText(e: unknown): string {
   const msg = e instanceof Error ? e.message : typeof e === "object" && e && "message" in e ? String((e as { message: unknown }).message) : String(e);
@@ -274,6 +275,51 @@ export const renamePerson = (person: string, name: string) => call<null>("bunot_
 export const resetPerson = (person: string, swap = false) => call<{ swapped: boolean; other_changed: boolean }>("bunot_reset", { p_person: person, p_swap: swap });
 export const clearFlag = (person: string) => call<null>("bunot_clear_flag", { p_person: person });
 export const setEvent = (group: string, event: string | null) => call<null>("bunot_set_event", { p_group: group, p_event: event });
+
+/** The Christmas designs: the only invites that show an exchange and ask "Count me in". */
+export const isChristmasDesign = (templateId: string | null | undefined) => !!templateId && templateId.startsWith("xmas-");
+
+/** A Christmas invite the signed-in host owns, and the exchange already linked to it (if any). */
+export interface MyInvite {
+  eventId: string;
+  name: string;
+  date: string | null;
+  venue: string | null;
+  slug: string;
+  live: boolean;
+  templateId: string;
+  groupId: string | null;
+}
+/** The host's own invites on a Christmas design (the one guests see once it's live), newest first,
+ *  so an exchange can be linked to an invite they made before they found Bunot. */
+export async function myChristmasInvites(): Promise<MyInvite[]> {
+  const { data: auth } = await supabase.auth.getUser();
+  const me = auth.user?.id;
+  if (!me) return [];
+  const { data: events } = await supabase.from("events").select("id, name, event_date, updated_at").eq("owner_id", me).is("deleted_at", null).order("updated_at", { ascending: false });
+  const evs = (events ?? []) as { id: string; name: string; event_date: string | null }[];
+  if (!evs.length) return [];
+  const ids = evs.map((e) => e.id);
+  const [{ data: sites }, { data: groups }] = await Promise.all([
+    supabase.from("wedding_sites").select("event_id, slug, published_at, live:published_presentation->>activeTemplateId, draft:draft_presentation->>activeTemplateId, venue:draft_content->primaryLocation->>name").in("event_id", ids),
+    supabase.from("bunot_groups").select("id, event_id").in("event_id", ids),
+  ]);
+  type Site = { event_id: string; slug: string; published_at: string | null; live: string | null; draft: string | null; venue: string | null };
+  const byEvent = new Map(((sites ?? []) as Site[]).map((s) => [s.event_id, s]));
+  const linked = new Map(((groups ?? []) as { id: string; event_id: string }[]).map((g) => [g.event_id, g.id]));
+  return evs.flatMap((e) => {
+    const s = byEvent.get(e.id);
+    const templateId = s ? (s.published_at ? s.live : s.draft) : null;
+    if (!s || !isChristmasDesign(templateId)) return [];
+    return [{ eventId: e.id, name: e.name, date: e.event_date, venue: s.venue?.trim() || null, slug: s.slug, live: !!s.published_at, templateId: templateId!, groupId: linked.get(e.id) ?? null }];
+  });
+}
+
+/** The exchange linked to this event, for the event's page in the account (only the host's own). */
+export async function exchangeForEvent(eventId: string): Promise<{ id: string; kind: Kind } | null> {
+  const { data } = await supabase.from("bunot_groups").select("id, kind").eq("event_id", eventId).limit(1).maybeSingle();
+  return (data as { id: string; kind: Kind } | null) ?? null;
+}
 
 export interface ChainLink {
   giver: string;

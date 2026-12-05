@@ -21,6 +21,7 @@ import MoreMenu from "../components/MoreMenu";
 import DomainCard from "../components/DomainCard";
 import EventPeople from "../components/EventPeople";
 import SaveTheDateCard from "../components/SaveTheDateCard";
+import BunotLink from "../components/BunotLink";
 import { ActivityList, CopyLink, DiySiteSummary, InvoiceTable, ProjectStatusPill, TaskList, isDiy, useProjectCover, nextStepLabel } from "../components/blocks";
 import { countdown, formatDate, formatLongDate, servicesLabel } from "../format";
 import { canBill, canEdit, isClientEvent, type Project } from "../types";
@@ -127,6 +128,9 @@ export default function ProjectDetailPage() {
           // Only when there's something to say that the header doesn't (an ended site's guest list).
           site?.ended ? (
             <DiySiteSummary project={project} />
+          ) : site && !demo && canEdit(project) ? (
+            // a Christmas invite: its monito monita in Bunot
+            <BunotLink eventId={project.id} templateId={site.templateId} />
           ) : null
         ) : (
           <>

@@ -1,4 +1,4 @@
-import type { ChainLink, Group, Mine, Opened, Status } from "./api";
+import type { ChainLink, Group, Mine, MyInvite, Opened, Status } from "./api";
 
 // Dev-only sample data: /bunot/preview, /tools/monito-monita/preview (and /party, ?kind=…),
 // /tools/monito-monita/new?preview. Lets the screens be checked without the database.
@@ -73,3 +73,9 @@ export const demoChains = (): ChainLink[][] => {
   const order = [...NAMES];
   return [order.map((giver, i) => ({ giver, receiver: order[(i + 1) % order.length], wishes: [] }))];
 };
+
+/** Invites the host already made (the picker's "Your invites"). */
+export const demoInvites = (): MyInvite[] => [
+  { eventId: "preview-1", name: "Acme Year-End Party", date: day(14), venue: "Function Room B", slug: "acme-year-end", live: true, templateId: "xmas-raffle", groupId: null },
+  { eventId: "preview-2", name: "Reyes Family Noche Buena", date: day(18), venue: null, slug: "reyes-noche-buena", live: false, templateId: "xmas-table", groupId: null },
+];

@@ -3,8 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import { useSignedIn } from "../seating/cloud";
 import { useCreateEvent } from "@/pages/account/useCreateEvent";
-import { templateRegistry } from "@/pages/wedding-sites/engine/registry";
-import { CHRISTMAS_INVITES } from "./invites";
+import InvitePicker, { type InvitePick } from "./InvitePicker";
 import {
   addPerson,
   clearFlag,
@@ -14,7 +13,9 @@ import {
   errorText,
   getGroup,
   groupLink,
+  isChristmasDesign,
   isDraw,
+  myChristmasInvites,
   niceDate,
   parseNames,
   personalLink,
@@ -28,9 +29,10 @@ import {
   updateGroup,
   type Group,
   type Member,
+  type MyInvite,
   type Status,
 } from "./api";
-import { previewing } from "./demo";
+import { demoInvites, previewing } from "./demo";
 import { OutlineCard, PillButton, ProgressBar } from "@/pages/account/portal/ui";
 import "./bunot.css";
 
@@ -47,7 +49,9 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const [group, setGroup] = useState<Group | null | undefined>(undefined);
   const [st, setSt] = useState<Status | null>(null);
-  const [site, setSite] = useState<{ slug: string; live: boolean } | null>(null);
+  const [site, setSite] = useState<{ slug: string; live: boolean; templateId: string | null } | null>(null);
+  // a pasted-names exchange adding a party invite (the picker opens from the links at the bottom)
+  const [addingInvite, setAddingInvite] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -66,9 +70,14 @@ export default function Dashboard() {
       setGroup(g);
       setSt(s);
       if (g?.event_id) {
-        const { data } = await supabase.from("wedding_sites").select("slug, published_at").eq("event_id", g.event_id).maybeSingle();
-        const row = data as { slug: string; published_at: string | null } | null;
-        setSite(row ? { slug: row.slug, live: !!row.published_at } : null);
+        const { data } = await supabase
+          .from("wedding_sites")
+          .select("slug, published_at, live:published_presentation->>activeTemplateId, draft:draft_presentation->>activeTemplateId")
+          .eq("event_id", g.event_id)
+          .maybeSingle();
+        const row = data as { slug: string; published_at: string | null; live: string | null; draft: string | null } | null;
+        // the design guests see: the published one once it's live
+        setSite(row ? { slug: row.slug, live: !!row.published_at, templateId: row.published_at ? row.live : row.draft } : null);
       } else setSite(null);
     } catch {
       setGroup(null);
@@ -145,6 +154,7 @@ export default function Dashboard() {
           group.budget ? `${peso(group.budget)} budget${group.kind === "weekly" && group.weekly_budget ? `, ${peso(group.weekly_budget)} each week` : ""}.` : "",
           group.kind === "weekly" && group.themes.length ? `Weekly themes: ${group.themes.map((t) => `${t.theme}${t.date ? ` (${niceDate(t.date)})` : ""}`).join(", ")}.` : "",
           `Open this, tap your name and set a 4-digit PIN${drawKind ? " to see your monito/monita" : ""}: ${groupLink(group.code)}`,
+          inviteUrl && site?.live ? `Party details and RSVP: ${inviteUrl}` : "",
         ]
           .filter(Boolean)
           .join(" ")
@@ -192,6 +202,17 @@ export default function Dashboard() {
         {group.join_mode === "rsvp" && !site ? (
           <OutlineCard className="mt-8 p-5 md:p-6">
             <NoInvite group={group} onMade={reload} />
+          </OutlineCard>
+        ) : group.join_mode === "rsvp" && site && !isChristmasDesign(site.templateId) ? (
+          // only the Christmas designs ask "Count me in" (supabase/bunot-invite-link.sql), so on any
+          // other design nobody new joins
+          <OutlineCard className="mt-8 flex flex-wrap items-center justify-between gap-3 p-5 md:p-6">
+            <p className="min-w-0 flex-1 basis-[280px] text-[15px] text-[var(--ink)]">
+              Your invite isn’t on a Christmas design{site.live ? "" : " yet"}, so RSVPs don’t join the exchange. Switch it to Office desk, The gift table or Raffle night.
+            </p>
+            <Link className="inline-flex min-h-10 items-center rounded-full bg-[var(--acc-blue)] px-4 text-[14px] font-medium text-white" to={`/account/events/${group.event_id}/site-builder`}>
+              Change the design
+            </Link>
           </OutlineCard>
         ) : group.join_mode === "rsvp" && site && !site.live ? (
           <OutlineCard className="mt-8 flex flex-wrap items-center justify-between gap-3 p-5 md:p-6">
@@ -342,7 +363,24 @@ export default function Dashboard() {
 
         {group.join_mode === "list" && drawKind ? <p className="mt-4 text-[14px] text-[var(--slate)]">In the draw too? Open the link and tap your name like everyone else. This page never shows your pick.</p> : null}
 
+        {addingInvite && !site ? (
+          <OutlineCard className="mt-14 p-5 md:p-6">
+            <NoInvite group={group} onMade={reload} />
+          </OutlineCard>
+        ) : null}
+
         <div className="mt-14 flex flex-wrap gap-x-6 gap-y-2 border-t border-[var(--line)] pt-6 text-[14px]">
+          {group.join_mode === "list" ? (
+            site ? (
+              <Link className="text-[var(--slate)] underline underline-offset-4 hover:text-[var(--ink)]" to={`/account/events/${group.event_id}/site-builder/edit`}>
+                Edit the party invite
+              </Link>
+            ) : (
+              <button className="text-[var(--slate)] underline underline-offset-4 hover:text-[var(--ink)]" onClick={() => setAddingInvite((v) => !v)}>
+                {addingInvite ? "Not now" : "Add a party invite"}
+              </button>
+            )
+          ) : null}
           {drawKind && st.drawn ? (
             <button
               className="text-[var(--slate)] underline underline-offset-4 hover:text-[var(--ink)]"
@@ -495,36 +533,46 @@ function NoInvite({ group, onMade }: { group: Group; onMade: () => Promise<void>
   const { createEvent, errorDetail } = useCreateEvent();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
-  const choices = CHRISTMAS_INVITES.filter((c) => templateRegistry[c.id]);
+  const [err, setErr] = useState<string | null>(null);
+  // invites they already made on a Christmas design, not linked to another exchange
+  const [mine, setMine] = useState<MyInvite[]>([]);
+  useEffect(() => {
+    if (previewing()) return void setMine(demoInvites());
+    let alive = true;
+    void myChristmasInvites().then((all) => alive && setMine(all.filter((m) => !m.groupId)));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const choose = async (p: InvitePick) => {
+    setBusy(true);
+    setErr(null);
+    try {
+      if ("event" in p) {
+        await setEvent(group.id, p.event);
+        await onMade();
+        return;
+      }
+      const eventId = await createEvent({ eventType: "other", hostNames: [], name: group.name, eventDate: group.party_date ?? undefined, venueName: group.venue ?? undefined, templateId: p.template });
+      if (eventId) {
+        await setEvent(group.id, eventId);
+        await onMade();
+        navigate(`/account/events/${eventId}/site-builder/edit`);
+      }
+    } catch (e) {
+      setErr(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <>
-      <p className="bn-muted">People join this exchange by RSVPing on the party invite. Pick one to make it.</p>
-      <div className="bn-invites" style={{ marginTop: 12 }}>
-        {choices.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            className="bn-invite"
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              const eventId = await createEvent({ eventType: "other", hostNames: [], name: group.name, eventDate: group.party_date ?? undefined, venueName: group.venue ?? undefined, templateId: c.id });
-              if (eventId) {
-                await setEvent(group.id, eventId);
-                await onMade();
-                navigate(`/account/events/${eventId}/site-builder/edit`);
-              }
-              setBusy(false);
-            }}
-          >
-            <div className="bn-invite-pic" style={{ backgroundImage: `url(/event-templates/cards/${c.id}.webp)` }} />
-            <div className="t">
-              <b>{c.label}</b>
-            </div>
-          </button>
-        ))}
-      </div>
-      {errorDetail ? <p className="bn-alert">{errorDetail}</p> : null}
+      <p className="bn-muted">
+        {group.join_mode === "rsvp" ? "People join this exchange by RSVPing on the party invite. " : "Guests RSVP there for the party. The names stay as you pasted them. "}
+        {mine.length ? "Use one you already made, or start a free one." : "Pick one to make it. Free."}
+      </p>
+      <InvitePicker mine={mine} pick={null} onPick={(p) => void choose(p)} disabled={busy} />
+      {err || errorDetail ? <p className="bn-alert">{err ?? errorDetail}</p> : null}
     </>
   );
 }

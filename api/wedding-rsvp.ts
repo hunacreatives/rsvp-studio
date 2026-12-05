@@ -325,7 +325,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   // A Christmas exchange on this invite (Bunot, supabase/bunot.sql): coming = in it, unless the guest
   // opted out; not coming = out. Their personal link comes back to the form and goes in the email.
-  // No exchange on this event (or the SQL not run yet): nothing happens.
+  // Nothing happens when there's no exchange on this event, when it joins by pasted names, or when
+  // the live invite isn't a Christmas design (supabase/bunot-invite-link.sql).
   let exchange: { kind: string; url: string } | null = null;
   const rsvpRowId = prior?.id ?? ((write.data as { id?: string } | null)?.id ?? null);
   if (!legacy && rsvpRowId) {

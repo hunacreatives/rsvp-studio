@@ -159,6 +159,17 @@
 .bn-invite div.t { padding: 12px 14px 14px; }
 .bn-invite b { font-family: var(--font-display, Lora, Georgia, serif); font-size: 18px; font-weight: 600; }
 .bn-invite p { margin: 3px 0 0; font-size: 13.5px; color: var(--slate); }
+.bn-invite:disabled, .bn-mine-row:disabled { opacity: 0.6; cursor: default; }
+/* invites the host already made: rows above the three new designs (InvitePicker) */
+.bn-mine { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.bn-mine-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 16px 10px 10px; border-radius: 16px; border: 1.5px solid rgba(0, 7, 39, 0.12); background: #fff; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.bn-mine-row.on { border-color: var(--bn-red); box-shadow: 0 0 0 3px rgba(163, 34, 58, 0.12); }
+.bn-mine-pic { flex: none; width: 48px; height: 60px; border-radius: 10px; background: #efe9df center / cover no-repeat; }
+.bn-mine-text { flex: 1; min-width: 0; }
+.bn-mine-text b { display: block; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bn-mine-text span { display: block; margin-top: 2px; font-size: 13.5px; color: var(--slate); }
+.bn-mine-row .dot { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(0, 7, 39, 0.25); }
+.bn-mine-row.on .dot { border: 6px solid var(--bn-red); }
 
 /* dashboard */
 .bn-dash-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-end; flex-wrap: wrap; }

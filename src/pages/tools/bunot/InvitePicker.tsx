@@ -1,0 +1,56 @@
+import { templateRegistry } from "@/pages/wedding-sites/engine/registry";
+import { CHRISTMAS_INVITES } from "./invites";
+import { niceDate, type MyInvite } from "./api";
+
+// The party invite for an exchange: one the host already made on a Christmas design (listed
+// first, as rows), or a new one from the three designs. Used when setting up an exchange
+// (NewExchange) and on an exchange that has no invite yet (Dashboard).
+
+export type InvitePick = { event: string } | { template: string };
+
+export const samePick = (a: InvitePick | null, b: InvitePick) => !!a && ("event" in a ? "event" in b && a.event === b.event : "template" in b && a.template === b.template);
+
+export default function InvitePicker({ mine, pick, onPick, disabled = false }: { mine: MyInvite[]; pick: InvitePick | null; onPick: (p: InvitePick) => void; disabled?: boolean }) {
+  const designs = CHRISTMAS_INVITES.filter((c) => templateRegistry[c.id]);
+  return (
+    <>
+      {mine.length ? (
+        <>
+          <p className="bn-label">Your invites</p>
+          <div className="bn-mine">
+            {mine.map((m) => {
+              const p = { event: m.eventId };
+              return (
+                <button key={m.eventId} type="button" disabled={disabled} className={`bn-mine-row${samePick(pick, p) ? " on" : ""}`} onClick={() => onPick(p)}>
+                  <span className="bn-mine-pic" style={{ backgroundImage: `url(/event-templates/cards/${m.templateId}.webp)` }} aria-hidden />
+                  <span className="bn-mine-text">
+                    <b>{m.name}</b>
+                    <span>{[m.date ? niceDate(m.date, true) : "", m.live ? "Live" : "Not published yet"].filter(Boolean).join(" · ")}</span>
+                  </span>
+                  <span className="dot" aria-hidden />
+                </button>
+              );
+            })}
+          </div>
+          <p className="bn-label" style={{ marginTop: 22 }}>
+            Or a new one
+          </p>
+        </>
+      ) : null}
+      <div className="bn-invites" style={mine.length ? { marginTop: 6 } : undefined}>
+        {designs.map((c) => {
+          const p = { template: c.id };
+          return (
+            <button key={c.id} type="button" disabled={disabled} className={`bn-invite${samePick(pick, p) ? " on" : ""}`} onClick={() => onPick(p)}>
+              <div className="bn-invite-pic" style={{ backgroundImage: `url(/event-templates/cards/${c.id}.webp)` }} />
+              <div className="t">
+                <b>{c.label}</b>
+                <p>{c.line}</p>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}

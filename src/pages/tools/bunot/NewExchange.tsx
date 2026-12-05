@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useSignedIn } from "../seating/cloud";
 import { useCreateEvent } from "@/pages/account/useCreateEvent";
 import { templateRegistry } from "@/pages/wedding-sites/engine/registry";
@@ -7,8 +7,9 @@ import { trackEvent } from "@/lib/analytics";
 import { BUNOT_THEMES } from "../../../../api/_lib/bunot-copy";
 import { CHRISTMAS_INVITES } from "./invites";
 import KindArt from "./KindArt";
-import { clearDraft, createGroup, emptyDraft, errorText, iso, isDraw, loadDraft, niceDate, parseNames, saveDraft, setEvent, suggestThemes, type Draft, type Kind } from "./api";
-import { previewing } from "./demo";
+import { clearDraft, createGroup, emptyDraft, errorText, iso, isDraw, loadDraft, myChristmasInvites, niceDate, parseNames, saveDraft, setEvent, suggestThemes, type Draft, type Kind, type MyInvite } from "./api";
+import InvitePicker, { type InvitePick } from "./InvitePicker";
+import { demoInvites, previewing } from "./demo";
 import "./bunot.css";
 
 const AuthModal = lazy(() => import("@/pages/home/components/AuthModal"));
@@ -17,7 +18,9 @@ const AuthModal = lazy(() => import("@/pages/home/components/AuthModal"));
 //   1 What's your exchange? (the 4 kinds the research found, plus "just the party")
 //   2 The details (date, place, budget; weekly themes; steals)
 //   3 How will people join? (RSVP on the invite, or paste the names) and when to draw
-//   4 Pick your invite (the 3 Christmas designs), or skip
+//   4 Pick your invite: one they already made on a Christmas design, or a new one (3 designs), or skip
+// ?event=<id> (from an invite's page in the account, "Add a monito monita") starts a fresh
+// exchange with that invite's name, date and venue, and that invite already picked.
 // A free account comes first (Francis: account → type → details → invite). The answers are
 // kept in this browser as they go, so a refresh or the sign-in round trip loses nothing.
 
@@ -35,19 +38,40 @@ export default function NewExchange() {
   const signed = useSignedIn();
   const { userId, ready } = previewing() ? { userId: "preview", ready: true } : signed;
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const fromEvent = params.get("event");
   const [d, setD] = useState<Draft>(() => {
-    const draft = loadDraft() ?? emptyDraft();
+    const draft = fromEvent ? emptyDraft() : (loadDraft() ?? emptyDraft());
     // joining by RSVP needs a Christmas invite; until one is live, it's pasted names
     return CHRISTMAS_INVITES.some((c) => templateRegistry[c.id]) ? draft : { ...draft, joinMode: "list", drawWhen: draft.joinMode === "list" ? draft.drawWhen : "now" };
   });
-  const [step, setStep] = useState(() => (loadDraft()?.kind ? 1 : 0));
-  const [invite, setInvite] = useState<string | null>(null);
+  const [step, setStep] = useState(() => (!fromEvent && loadDraft()?.kind ? 1 : 0));
+  const [pick, setPick] = useState<InvitePick | null>(fromEvent ? { event: fromEvent } : null);
+  // the host's own Christmas invites that don't have an exchange yet
+  const [mine, setMine] = useState<MyInvite[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const { createEvent } = useCreateEvent();
   const set = (patch: Partial<Draft>) => setD((cur) => ({ ...cur, ...patch }));
   useEffect(() => saveDraft(d), [d]);
+  useEffect(() => {
+    if (!userId) return;
+    if (previewing()) return void setMine(demoInvites());
+    let alive = true;
+    void myChristmasInvites().then((all) => {
+      if (!alive) return;
+      const from = fromEvent ? all.find((m) => m.eventId === fromEvent) : undefined;
+      // this invite already has an exchange: open that one instead of starting a second
+      if (from?.groupId) return navigate(`/tools/monito-monita/${from.groupId}`, { replace: true });
+      if (from) setD((cur) => ({ ...cur, name: cur.name || from.name, partyDate: cur.partyDate || from.date || "", venue: cur.venue || from.venue || "" }));
+      else if (fromEvent) setPick(null);
+      setMine(all.filter((m) => !m.groupId));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [userId, fromEvent, navigate]);
   useEffect(() => {
     document.title = "Start an exchange · Bunot";
     window.scrollTo(0, 0);
@@ -75,7 +99,7 @@ export default function NewExchange() {
         </main>
         {authOpen ? (
           <Suspense fallback={null}>
-            <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} initialMode="signup" next="/tools/monito-monita/new" />
+            <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} initialMode="signup" next={`/tools/monito-monita/new${fromEvent ? `?event=${encodeURIComponent(fromEvent)}` : ""}`} />
           </Suspense>
         ) : null}
       </div>
@@ -84,13 +108,22 @@ export default function NewExchange() {
   const canNext =
     step === 0 ? !!d.kind : step === 1 ? d.name.trim().length > 0 : step === 2 ? (d.joinMode === "rsvp" ? true : parsed.people.length >= (draw ? 3 : 2)) : true;
 
-  const finish = async (withInvite: string | null) => {
+  const finish = async (chosen: InvitePick | null) => {
     if (busy) return;
     setBusy(true);
     setError(null);
     try {
-      const g = await createGroup(d);
-      trackEvent("bunot_create", { kind: d.kind, join: d.joinMode, invite: withInvite ?? "none" });
+      const existing = chosen && "event" in chosen ? mine.find((m) => m.eventId === chosen.event) : undefined;
+      const withInvite = chosen && "template" in chosen ? chosen.template : null;
+      // an invite they already made: its date and venue fill any the exchange left empty
+      const g = await createGroup(existing ? { ...d, partyDate: d.partyDate || existing.date || "", venue: d.venue || existing.venue || "" } : d);
+      trackEvent("bunot_create", { kind: d.kind, join: d.joinMode, invite: existing ? "existing" : (withInvite ?? "none") });
+      if (existing) {
+        await setEvent(g.id, existing.eventId);
+        clearDraft();
+        navigate(`/tools/monito-monita/${g.id}`);
+        return;
+      }
       if (withInvite) {
         const eventId = await createEvent({
           eventType: "other",
@@ -308,21 +341,12 @@ export default function NewExchange() {
           <>
             <h1 className="bn-q">Pick your party invite</h1>
             <p className="bn-muted">
-              Free. {d.joinMode === "rsvp" ? "Guests RSVP on it and join the exchange in the same step. " : ""}Your date{d.venue ? ", venue" : ""} and budget are already in.
+              {mine.length ? "Use one you already made, or start a free one. " : "Free. "}
+              {d.joinMode === "rsvp" ? "Guests RSVP on it and join the exchange in the same step." : "Guests RSVP there for the party. The names stay as you pasted them."}
             </p>
-            <div className="bn-invites">
-              {invites.map((c) => (
-                <button key={c.id} type="button" className={`bn-invite${invite === c.id ? " on" : ""}`} onClick={() => setInvite(c.id)}>
-                  <div className="bn-invite-pic" style={{ backgroundImage: `url(/event-templates/cards/${c.id}.webp)` }} />
-                  <div className="t">
-                    <b>{c.label}</b>
-                    <p>{c.line}</p>
-                  </div>
-                </button>
-              ))}
-            </div>
-            {!invites.length ? <p className="bn-note">The Christmas invites are almost ready. Set up your exchange now, and add the invite from your dashboard once they’re out.</p> : null}
-            {d.joinMode === "rsvp" && invites.length ? <p className="bn-hint">People join by RSVPing, so this exchange needs an invite.</p> : null}
+            <InvitePicker mine={mine} pick={pick} onPick={setPick} disabled={busy} />
+            {!invites.length && !mine.length ? <p className="bn-note">The Christmas invites are almost ready. Set up your exchange now, and add the invite from your dashboard once they’re out.</p> : null}
+            {d.joinMode === "rsvp" && (invites.length || mine.length) ? <p className="bn-hint">People join by RSVPing, so this exchange needs an invite.</p> : null}
           </>
         ) : null}
 
@@ -339,12 +363,12 @@ export default function NewExchange() {
               </button>
             ) : (
               <span style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                {d.joinMode === "list" && invites.length ? (
+                {d.joinMode === "list" && (invites.length || mine.length) ? (
                   <button className="bn-link" disabled={busy} onClick={() => finish(null)}>
                     Skip the invite
                   </button>
                 ) : null}
-                <button className="bn-btn primary" disabled={(!invite && invites.length > 0) || busy} onClick={() => finish(invites.length ? invite : null)}>
+                <button className="bn-btn primary" disabled={(!pick && (invites.length > 0 || mine.length > 0)) || busy} onClick={() => finish(pick)}>
                   {busy ? "Setting up…" : draw && d.drawWhen === "now" ? "Draw names" : "Done"}
                 </button>
               </span>
