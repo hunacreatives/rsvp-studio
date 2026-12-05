@@ -34,12 +34,14 @@ export default function ProjectDetailPage() {
   const navigate = useNavigate();
   const cover = useProjectCover();
   // ?tab=guests opens straight on the guest list (the daily RSVP summary email links here).
-  const [tab, setTab] = useState<Tab>(() => {
+  // No tab asked for: a live site opens on its guests (Dec 5: "most people go to their event to find
+  // the guests who rsvpd"), anything else on the overview. Decided per render, so it's right once sites load.
+  const [picked, setTab] = useState<Tab | null>(() => {
     const q = new URLSearchParams(window.location.search);
     const t = q.get("tab");
     // Back from a domain renewal payment → the Website tab, where the domain lives.
     if (q.has("renewed") || q.has("domain_cancelled")) return "website";
-    return t === "website" || t === "guests" ? t : "overview";
+    return t === "website" || t === "guests" || t === "overview" ? t : null;
   });
   const project = projects.find((p) => p.id === projectId);
   // From the studio's invite email (?setup=1): we made their account; they only choose a password.
@@ -61,6 +63,8 @@ export default function ProjectDetailPage() {
   const done = project.project_status === "completed";
   const diy = isDiy(project);
   const site = sites[project.id];
+  const live = !!site?.publishedAt;
+  const tab: Tab = picked ?? (live ? "guests" : "overview");
   const projectTasks = tasks.filter((t) => t.event_id === project.id).sort((a, b) => Number(!!a.done_at) - Number(!!b.done_at) || (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999"));
   const projectActivity = activity.filter((a) => a.event_id === project.id).slice(0, 8);
   const projectInvoices = invoices.filter((i) => i.event_id === project.id && i.status !== "void");
@@ -152,11 +156,19 @@ export default function ProjectDetailPage() {
           fill
           value={tab}
           onChange={setTab}
-          options={[
-            { value: "overview", label: "Overview" },
-            { value: "website", label: "Website" },
-            { value: "guests", label: "Guests" },
-          ]}
+          options={
+            live
+              ? [
+                  { value: "guests", label: "Guests" },
+                  { value: "overview", label: "Overview" },
+                  { value: "website", label: "Website" },
+                ]
+              : [
+                  { value: "overview", label: "Overview" },
+                  { value: "website", label: "Website" },
+                  { value: "guests", label: "Guests" },
+                ]
+          }
         />
       </div>
 
@@ -399,6 +411,9 @@ function GuestsTab({ project }: { project: Project }) {
   const [messaging, setMessaging] = useState(false);
   // the toolbar's ⋯ → Export CSV exports what the table shows (GuestTable fills this in)
   const exportRef = useRef<(() => void) | null>(null);
+  // sites that sort replies by an answer (content.guestGroupBy, e.g. JCI's "LO Chapter"): per-group counts + an Excel file
+  const [groupBy, setGroupBy] = useState<string[]>([]);
+  const excelRef = useRef<(() => void) | null>(null);
   const seating = useSeatingPlan(project.id, diy && !demo && canEdit(project));
   useEffect(() => {
     void api.smsEnabled().then(setSmsOn);
@@ -411,10 +426,15 @@ function GuestsTab({ project }: { project: Project }) {
     if (!demo && diy)
       supabase
         .from("wedding_sites")
-        .select("deadline:published_content->>rsvpDeadline")
+        .select("deadline:published_content->>rsvpDeadline, groupBy:published_content->guestGroupBy")
         .eq("event_id", project.id)
         .maybeSingle()
-        .then(({ data }) => live && setDeadline(((data as { deadline?: string | null } | null)?.deadline as string | null) ?? null));
+        .then(({ data }) => {
+          if (!live) return;
+          const d = data as { deadline?: string | null; groupBy?: unknown } | null;
+          setDeadline(d?.deadline ?? null);
+          setGroupBy(Array.isArray(d?.groupBy) ? d.groupBy.filter((q): q is string => typeof q === "string" && !!q.trim()).slice(0, 3) : []);
+        });
     return () => {
       live = false;
     };
@@ -452,6 +472,9 @@ function GuestsTab({ project }: { project: Project }) {
       guests={guests}
       manage={manage}
       exportRef={exportRef}
+      groupBy={groupBy}
+      excelRef={excelRef}
+      fileBase={`${project.name.replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "") || "rsvps"}-rsvps`}
       onToggleWall={
         demo || !editable
           ? undefined
@@ -496,6 +519,11 @@ function GuestsTab({ project }: { project: Project }) {
               ...(!demo && editable ? [{ label: seating.label, icon: "ri-layout-grid-line", note: seating.note, to: seating.to }] : []),
             ]}
           />
+          {view === "replies" && groupBy.length && guests.length ? (
+            <PillButton onClick={() => excelRef.current?.()}>
+              <i className="ri-file-excel-2-line" /> Download Excel
+            </PillButton>
+          ) : null}
           {view === "replies" && canManage && guests.length ? (
             <PillButton tone="dark" onClick={() => setEditing("new")}>
               <i className="ri-add-line" /> Add a reply

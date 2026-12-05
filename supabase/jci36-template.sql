@@ -124,5 +124,16 @@ select jsonb_array_length(published_content->'rsvpQuestions') as n,
 from wedding_sites where slug = 'jci36';
 
 
+-- PART 2d — Dec 5: the Guests tab sorts replies by LO Chapter (counts per chapter to tap through, a
+--   Chapter Position dropdown, and Download Excel = a Summary sheet + one sheet per chapter). Safe to re-run.
+update wedding_sites
+set published_content = published_content || '{"guestGroupBy":["LO Chapter","Chapter Position"]}'::jsonb,
+    draft_content = draft_content || '{"guestGroupBy":["LO Chapter","Chapter Position"]}'::jsonb,
+    updated_at = now()
+where slug = 'jci36';
+-- Check: ["LO Chapter", "Chapter Position"]
+select published_content->'guestGroupBy' as group_by from wedding_sites where slug = 'jci36';
+
+
 -- PART 3 — LATER, once the client has an account (don't run now): ask Claude for the hand-over SQL
 --   (moves the event to their account and keeps the link, design and replies as they are).

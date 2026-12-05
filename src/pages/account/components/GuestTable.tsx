@@ -22,16 +22,16 @@ export type Guest = {
   invitee_id?: string | null;
 };
 
-/** Save a guest list as a CSV (opens in Excel/Sheets). Also used before deleting a project. */
-export function downloadGuestCsv(rows: Guest[], hasDetails = rows.some((g) => g.attending !== undefined && g.attending !== null), fileName = "rsvps.csv") {
-  const questions = [...new Set(rows.flatMap((g) => Object.keys(g.answers ?? {})))];
+/** The guest list as spreadsheet rows (the CSV and the Excel file share it). `first`: answer columns to put right after the name. */
+export function guestSheet(rows: Guest[], hasDetails = rows.some((g) => g.attending !== undefined && g.attending !== null), first: string[] = []) {
+  const asked = [...new Set(rows.flatMap((g) => Object.keys(g.answers ?? {})))];
+  const lead = first.filter((q) => asked.includes(q));
+  const questions = asked.filter((q) => !lead.includes(q));
   const kids = rows.some((g) => g.kid_count != null);
-  const header = ["Name", "Email", "Mobile", ...(hasDetails ? ["Coming", "Party size", ...(kids ? ["Kids"] : []), "Dietary"] : []), ...questions, "Bringing", "Message", "Submitted"];
-  // Every cell quoted with its quotes doubled; a leading = + - @ is neutralised so a
-  // name can't run as a spreadsheet formula.
-  const cell = (v: string) => `"${(/^[=+\-@]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
+  const header = ["Name", ...lead, "Email", "Mobile", ...(hasDetails ? ["Coming", "Party size", ...(kids ? ["Kids"] : []), "Dietary"] : []), ...questions, "Bringing", "Message", "Submitted"];
   const lines = rows.map((g) => [
     g.name ?? "",
+    ...lead.map((q) => g.answers?.[q] ?? ""),
     g.email ?? "",
     g.phone ?? "",
     ...(hasDetails
@@ -42,6 +42,15 @@ export function downloadGuestCsv(rows: Guest[], hasDetails = rows.some((g) => g.
     g.message ?? "",
     g.created_at ? new Date(g.created_at).toLocaleDateString("en-PH") : "",
   ]);
+  return { header, lines };
+}
+
+/** Save a guest list as a CSV (opens in Excel/Sheets). Also used before deleting a project. */
+export function downloadGuestCsv(rows: Guest[], hasDetails = rows.some((g) => g.attending !== undefined && g.attending !== null), fileName = "rsvps.csv") {
+  const { header, lines } = guestSheet(rows, hasDetails);
+  // Every cell quoted with its quotes doubled; a leading = + - @ is neutralised so a
+  // name can't run as a spreadsheet formula.
+  const cell = (v: string) => `"${(/^[=+\-@]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
   const csv = [header, ...lines].map((r) => r.map(cell).join(",")).join("\n");
   // The BOM tells Excel it's UTF-8, so names like "Ñ" come through intact.
   const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
@@ -51,6 +60,37 @@ export function downloadGuestCsv(rows: Guest[], hasDetails = rows.some((g) => g.
   a.download = fileName;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+/** An Excel workbook for sites that group replies (content.guestGroupBy, e.g. JCI's "LO Chapter"):
+ *  a Summary sheet (replies per group), every reply sorted by group, then one sheet per group. */
+export function downloadGuestXlsx(rows: Guest[], groupBy: string[], fileName: string) {
+  const key = groupBy[0];
+  const hasDetails = rows.some((g) => g.attending !== undefined && g.attending !== null);
+  const val = (g: Guest) => g.answers?.[key]?.trim() || "Not given";
+  const byName = (a: Guest, b: Guest) => (a.name ?? "").localeCompare(b.name ?? "");
+  const groups = new Map<string, Guest[]>();
+  for (const g of [...rows].sort(byName)) groups.set(val(g), [...(groups.get(val(g)) ?? []), g]);
+  const order = [...groups.keys()].sort((a, b) => (a === "Not given" ? 1 : b === "Not given" ? -1 : a.localeCompare(b)));
+  const people = (gs: Guest[]) => gs.reduce((n, g) => n + (g.attending === false ? 0 : g.guest_count ?? 1), 0);
+  const showPeople = rows.some((g) => (g.guest_count ?? 1) > 1);
+  const all = guestSheet(order.flatMap((k) => groups.get(k)!), hasDetails, groupBy);
+  void import("@/lib/xlsx").then(({ downloadXlsx }) =>
+    downloadXlsx(fileName, [
+      {
+        name: "Summary",
+        header: [key, "Replies", ...(showPeople ? ["People"] : [])],
+        rows: [...order.map((k) => [k, groups.get(k)!.length, ...(showPeople ? [people(groups.get(k)!)] : [])]), ["Total", rows.length, ...(showPeople ? [people(rows)] : [])]],
+      },
+      { name: "All replies", header: all.header, rows: all.lines },
+      ...order.map((k) => {
+        const sh = guestSheet(groups.get(k)!, hasDetails, groupBy.slice(1));
+        // the group's own column is the sheet's name, so it's left out of its rows
+        const drop = sh.header.indexOf(key);
+        return { name: k, header: sh.header.filter((_, i) => i !== drop), rows: sh.lines.map((r) => r.filter((_, i) => i !== drop)) };
+      }),
+    ]),
+  );
 }
 
 /** `manage`: DIY projects — add a reply by hand, edit or remove one (supabase/host-rsvps.sql). */
@@ -71,9 +111,29 @@ function WallSwitch({ g, onToggle }: { g: Guest; onToggle?: (g: Guest) => void }
   );
 }
 
-/** `exportRef`: the Guests toolbar's ⋯ → Export CSV calls this, so the file is what's on screen (search and filter applied). */
-export default function GuestTable({ guests, manage, onToggleWall, exportRef }: { guests: Guest[]; manage?: GuestManage; onToggleWall?: (g: Guest) => void; exportRef?: MutableRefObject<(() => void) | null> }) {
+/** `exportRef`: the Guests toolbar's ⋯ → Export CSV calls this, so the file is what's on screen (search and filter applied).
+ *  `groupBy`: answer labels the hosts sort replies by (content.guestGroupBy, e.g. JCI's "LO Chapter"): the
+ *  first gets a count per group to tap through, the rest a dropdown each; `excelRef` then saves a workbook with a sheet per group. */
+export default function GuestTable({
+  guests,
+  manage,
+  onToggleWall,
+  exportRef,
+  groupBy = [],
+  excelRef,
+  fileBase = "rsvps",
+}: {
+  guests: Guest[];
+  manage?: GuestManage;
+  onToggleWall?: (g: Guest) => void;
+  exportRef?: MutableRefObject<(() => void) | null>;
+  groupBy?: string[];
+  excelRef?: MutableRefObject<(() => void) | null>;
+  fileBase?: string;
+}) {
   const [query, setQuery] = useState("");
+  // the chosen group per groupBy label ("" = all)
+  const [pick, setPick] = useState<Record<string, string>>({});
   const [filter, setFilter] = useState<"all" | "with" | "without" | "coming" | "declined">("all");
   // Only newer RSVP forms ask whether guests are coming; older event
   // tables don't have these answers, so the columns appear only when used.
@@ -87,9 +147,23 @@ export default function GuestTable({ guests, manage, onToggleWall, exportRef }: 
       if (filter === "without" && g.message) return false;
       if (filter === "coming" && g.attending !== true) return false;
       if (filter === "declined" && g.attending !== false) return false;
+      for (const [q, v] of Object.entries(pick)) if (v && (g.answers?.[q]?.trim() || "Not given") !== v) return false;
       return true;
     });
-  }, [guests, query, filter]);
+  }, [guests, query, filter, pick]);
+  // each groupBy label's groups with their reply counts, biggest first
+  const groupCounts = useMemo(
+    () =>
+      groupBy.map((q) => {
+        const counts = new Map<string, number>();
+        for (const g of guests) {
+          const v = g.answers?.[q]?.trim() || "Not given";
+          counts.set(v, (counts.get(v) ?? 0) + 1);
+        }
+        return [q, [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))] as const;
+      }),
+    [guests, groupBy],
+  );
 
   const withMessage = guests.filter((g) => g.message).length;
   const coming = guests.filter((g) => g.attending === true);
@@ -98,8 +172,11 @@ export default function GuestTable({ guests, manage, onToggleWall, exportRef }: 
   const kidcount = coming.reduce((n, g) => n + (g.kid_count ?? 0), 0);
   const dietaryNotes = coming.filter((g) => g.dietary).length;
 
-  const exportCsv = () => downloadGuestCsv(filtered, hasDetails);
+  // the grouped answers (e.g. LO Chapter) get their own column, so they're left out of the answers list
+  const rest = (g: Guest) => Object.entries(g.answers ?? {}).filter(([q]) => !groupBy.includes(q));
+  const exportCsv = () => downloadGuestCsv(filtered, hasDetails, `${fileBase}.csv`);
   if (exportRef) exportRef.current = exportCsv;
+  if (excelRef) excelRef.current = groupBy.length ? () => downloadGuestXlsx(guests, groupBy, `${fileBase}.xlsx`) : null;
   // A column nobody filled in is just a row of dashes.
   const anyDietary = guests.some((g) => g.dietary?.trim());
   // "Oct 24" this year, "Oct 24, 2025" before.
@@ -113,13 +190,13 @@ export default function GuestTable({ guests, manage, onToggleWall, exportRef }: 
     for (const g of guests) {
       if (g.attending === false) continue;
       for (const [q, a] of Object.entries(g.answers ?? {})) {
-        if (q === "Party") continue;
+        if (q === "Party" || groupBy.includes(q)) continue;
         // the team draw balances by people (a reply's whole party), so its totals count people too
         (by[q] ??= {})[a] = (by[q][a] ?? 0) + (q === "Team" ? Math.max(1, g.guest_count ?? 1) : 1);
       }
     }
     return Object.entries(by).filter(([, counts]) => Object.keys(counts).length <= 8);
-  }, [guests]);
+  }, [guests, groupBy]);
 
   return (
     <div>
@@ -162,6 +239,49 @@ export default function GuestTable({ guests, manage, onToggleWall, exportRef }: 
         </div>
       </div>
 
+      {groupCounts.length ? (
+        <div className="mb-5 rounded-2xl bg-white px-4 py-4" style={{ border: "1px solid var(--line)" }}>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+            <p className="text-[13px] font-semibold" style={{ color: "var(--ink)" }}>
+              By {groupCounts[0][0]} <span className="font-normal" style={{ color: "var(--slate)" }}>· {groupCounts[0][1].length}</span>
+            </p>
+            {groupCounts.slice(1).map(([q, counts]) => (
+              <select
+                key={q}
+                aria-label={q}
+                value={pick[q] ?? ""}
+                onChange={(e) => setPick((p) => ({ ...p, [q]: e.target.value }))}
+                className="min-h-[40px] w-full rounded-xl bg-white px-3 text-[16px] sm:w-auto md:text-[14px]"
+                style={{ border: "1px solid rgba(0,7,39,0.16)", color: "var(--ink)" }}
+              >
+                <option value="">Every {q.toLowerCase()}</option>
+                {counts.map(([v, n]) => (
+                  <option key={v} value={v}>{`${v} (${n})`}</option>
+                ))}
+              </select>
+            ))}
+          </div>
+          {/* one chip per group (a row you swipe on phones); tap again to show everyone */}
+          <div className="-mx-1 mt-3 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible" role="group" aria-label={`Show one ${groupCounts[0][0]}`}>
+            {[["", guests.length] as const, ...groupCounts[0][1]].map(([v, n]) => {
+              const on = (pick[groupCounts[0][0]] ?? "") === v;
+              return (
+                <button
+                  key={v || "all"}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setPick((p) => ({ ...p, [groupCounts[0][0]]: on && v ? "" : v }))}
+                  className="min-h-[36px] shrink-0 whitespace-nowrap rounded-full px-3 text-[13.5px] font-medium transition-colors"
+                  style={{ background: on ? "var(--ink)" : "rgba(0,7,39,0.05)", color: on ? "#fff" : "var(--ink)" }}
+                >
+                  {v || "All"} <span className="tabular-nums" style={{ opacity: 0.6, fontWeight: 600 }}>{n}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
       {tallies.length ? (
         <div className="mb-5 grid gap-3 sm:grid-cols-2">
           {tallies.map(([q, counts]) => (
@@ -198,6 +318,11 @@ export default function GuestTable({ guests, manage, onToggleWall, exportRef }: 
                 <span className="shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold" style={{ background: "#ececec", color: "#55556a" }}>Not coming</span>
               ) : null}
             </div>
+            {groupBy.some((q) => g.answers?.[q]) ? (
+              <p className="mt-0.5 text-[14px] font-medium" style={{ color: "var(--ink)" }}>
+                {groupBy.map((q) => g.answers?.[q]).filter(Boolean).join(" · ")}
+              </p>
+            ) : null}
             {g.email || g.phone ? (
               <p className="mt-0.5 break-all text-[14px]" style={{ color: "var(--slate)" }}>
                 {[g.email, g.phone].filter(Boolean).join(" · ")}
@@ -209,7 +334,7 @@ export default function GuestTable({ guests, manage, onToggleWall, exportRef }: 
                 {g.dietary}
               </p>
             ) : null}
-            {Object.entries(g.answers ?? {}).map(([q, ans]) => (
+            {rest(g).map(([q, ans]) => (
               <p key={q} className="mt-2 text-[14px]" style={{ color: "var(--ink)" }}>
                 <span style={{ color: "var(--slate)" }}>{q}: </span>
                 {ans}
@@ -252,6 +377,9 @@ export default function GuestTable({ guests, manage, onToggleWall, exportRef }: 
           <thead>
             <tr style={{ background: "var(--paper)", color: "var(--slate)" }}>
               <th className="px-4 py-3 font-medium text-[12px] uppercase tracking-wide">Name</th>
+              {groupBy.map((q) => (
+                <th key={q} className="px-4 py-3 font-medium text-[12px] uppercase tracking-wide">{q}</th>
+              ))}
               <th className="px-4 py-3 font-medium text-[12px] uppercase tracking-wide">Contact</th>
               {hasDetails ? (
                 <>
@@ -269,6 +397,9 @@ export default function GuestTable({ guests, manage, onToggleWall, exportRef }: 
             {filtered.map((g) => (
               <tr key={g.id} style={{ borderTop: "1px solid var(--line)" }}>
                 <td className="min-w-[170px] px-4 py-3 font-medium">{g.name}</td>
+                {groupBy.map((q) => (
+                  <td key={q} className="min-w-[130px] px-4 py-3">{g.answers?.[q] || "—"}</td>
+                ))}
                 <td className="whitespace-nowrap px-4 py-3" style={{ color: "var(--slate)" }}>
                   {g.email}
                   {g.email && g.phone ? <br /> : null}
@@ -293,12 +424,12 @@ export default function GuestTable({ guests, manage, onToggleWall, exportRef }: 
                   </>
                 ) : null}
                 <td className="min-w-[220px] px-4 py-3" style={{ color: "var(--slate)" }}>
-                  {Object.entries(g.answers ?? {}).map(([q, ans]) => (
+                  {rest(g).map(([q, ans]) => (
                     <span key={q} className={`block not-italic${`${q}${ans}`.length <= 32 ? " whitespace-nowrap" : ""}`}>
                       {q}: <span style={{ color: "var(--ink)" }}>{ans}</span>
                     </span>
                   ))}
-                  <span className="italic">{g.message || (g.answers && Object.keys(g.answers).length ? "" : "—")}</span>
+                  <span className="italic">{g.message || (rest(g).length ? "" : "—")}</span>
                   <WallSwitch g={g} onToggle={onToggleWall} />
                 </td>
                 <td className="whitespace-nowrap px-4 py-3" style={{ color: "var(--slate)" }}>
@@ -318,7 +449,7 @@ export default function GuestTable({ guests, manage, onToggleWall, exportRef }: 
             ))}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={(hasDetails ? (anyDietary ? 7 : 6) : 4) + (manage ? 1 : 0)} className="px-5 py-8 text-center" style={{ color: "var(--slate)" }}>
+                <td colSpan={(hasDetails ? (anyDietary ? 7 : 6) : 4) + (manage ? 1 : 0) + groupBy.length} className="px-5 py-8 text-center" style={{ color: "var(--slate)" }}>
                   No RSVPs match.
                 </td>
               </tr>
