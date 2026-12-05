@@ -51,7 +51,8 @@ export const NAV_ITEMS: NavItem[] = [
       ],
     },
   },
-  { label: "Mesa", to: "/tools/seating-chart-maker", badge: "Free" },
+  // Christmas: Bunot takes Mesa's place in the menu (Mesa stays under Build Your Website).
+  { label: "Bunot", to: "/tools/monito-monita", badge: "Free" },
   {
     label: "Services",
     to: "/services",

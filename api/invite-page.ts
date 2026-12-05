@@ -9,6 +9,7 @@ import { META, metaFor } from "./_lib/page-meta.js";
 import { BRAND_LINE, HOME_H1, HOME_SUB, SITE_URL, brandLd } from "./_lib/brand.js";
 import { LANDINGS, PRICING, type Faq } from "./_lib/landing-copy.js";
 import { tagInvitePage } from "./_lib/link-preview.js";
+import { BUNOT_DESCRIPTION, BUNOT_FACTS, BUNOT_FAQ, BUNOT_H1, BUNOT_NAME, BUNOT_PATH, BUNOT_STEPS, BUNOT_SUB, BUNOT_THEMES, BUNOT_TITLE } from "./_lib/bunot-copy.js";
 import { SEATING_NAME, SEATING_DESCRIPTION, SEATING_FACTS, SEATING_FAQ, SEATING_H1, SEATING_LAYOUT, SEATING_PATH, SEATING_STEPS, SEATING_SUB, SEATING_TITLE } from "./_lib/seating-copy.js";
 
 // /invite/:slug, served with the event's own title, description and photo in the
@@ -256,6 +257,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 function toolPage(req: VercelRequest, res: VercelResponse, shellHtml: string, origin: string) {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   if (req.query.path === "creators") return creatorsPage(req, res, shellHtml, origin);
+  if (req.query.path === "bunot") return bunotPage(res, shellHtml);
   if (req.query.path === "view") {
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
     res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=3600");
@@ -301,6 +303,49 @@ function toolPage(req: VercelRequest, res: VercelResponse, shellHtml: string, or
   return res.status(200).send(html);
 }
 
+/** /tools/monito-monita: Bunot's head tags, structured data, and its words as plain HTML in #root
+ *  (the app replaces it on load with the same words, api/_lib/bunot-copy.ts). */
+function bunotPage(res: VercelResponse, shellHtml: string) {
+  const url = `${SITE_URL}${BUNOT_PATH}`;
+  const ld = {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "WebApplication", name: `${BUNOT_NAME} by The RSVP Studio`, alternateName: ["Monito monita name draw", "Kris Kringle name picker"], url, applicationCategory: "LifestyleApplication", operatingSystem: "Any (web browser)", description: BUNOT_DESCRIPTION, offers: { "@type": "Offer", price: "0", priceCurrency: "PHP" } },
+      { "@type": "FAQPage", mainEntity: BUNOT_FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
+    ],
+  };
+  const tags = [
+    `<title>${esc(BUNOT_TITLE)}</title>`,
+    `<meta name="description" content="${esc(BUNOT_DESCRIPTION)}" />`,
+    `<link rel="canonical" href="${esc(url)}" />`,
+    `<meta property="og:title" content="${esc(BUNOT_TITLE)}" />`,
+    `<meta property="og:description" content="${esc(BUNOT_DESCRIPTION)}" />`,
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:site_name" content="The RSVP Studio" />`,
+    `<meta property="og:url" content="${esc(url)}" />`,
+    `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
+  ].join("\n    ");
+  const body = [
+    `<main>`,
+    `<h1>${esc(BUNOT_H1)}</h1>`,
+    `<p>${esc(BUNOT_SUB.replace("\n", " "))}</p>`,
+    `<p>${esc(BUNOT_FACTS)}</p>`,
+    `<h2>How it works</h2><ol>${BUNOT_STEPS.map(([h, p]) => `<li><h3>${esc(h)}</h3><p>${esc(p.replace("\n", " "))}</p></li>`).join("")}</ol>`,
+    `<h2>Kris Kringle week themes</h2><dl>${BUNOT_THEMES.map(([h, p]) => `<dt>${esc(h)}</dt><dd>${esc(p)}</dd>`).join("")}</dl>`,
+    `<h2>Questions</h2>${BUNOT_FAQ.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("")}`,
+    `<p><a href="/build">Make your party invite</a> · <a href="/tools/seating-chart-maker">Mesa seating chart maker</a></p>`,
+    `</main>`,
+  ].join("");
+  const html = shellHtml
+    .replace(/<title>[\s\S]*?<\/title>/, "")
+    .replace(/<meta\s+name="description"[\s\S]*?\/>/, "")
+    .replace(/<meta\s+property="og:(title|description|type|url|site_name)"[\s\S]*?\/>/g, "")
+    .replace("</head>", `    ${tags}\n  </head>`)
+    .replace('<div id="root"></div>', `<div id="root">${body}</div>`);
+  res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=3600");
+  return res.status(200).send(html);
+}
+
 // The visible heading of each main page (the page itself shows the same words), for the HTML.
 const H1S: [RegExp, string][] = [
   [/^\/$/, HOME_H1],
@@ -322,6 +367,7 @@ const NAV: [string, string][] = [
   ["/collections", "Designs"],
   ["/build", "Make your own, free"],
   ["/tools/seating-chart-maker", "Mesa seating chart maker"],
+  ["/tools/monito-monita", "Bunot monito monita draw"],
   ["/portfolio", "Our work"],
   ["/faqs", "FAQ"],
   ["/blog", "The Journal"],

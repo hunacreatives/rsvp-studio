@@ -14,6 +14,9 @@ import { underGlassDemo } from "../content/fixtures/under-glass-demo";
 import { debutDemo } from "../content/fixtures/debut-demo";
 import { loveLetterDemo } from "../content/fixtures/love-letter-demo";
 import { promenadeDemo } from "../content/fixtures/promenade-demo";
+import { xmasDeskDemo } from "../content/fixtures/xmas-desk-demo";
+import { xmasTableDemo } from "../content/fixtures/xmas-table-demo";
+import { xmasRaffleDemo } from "../content/fixtures/xmas-raffle-demo";
 import { getTemplateDefinition, listTemplateDefinitions } from "../engine/registry";
 import { resolveTemplate } from "../engine/render";
 import type { PresentationState } from "../presentation/types";
@@ -57,6 +60,9 @@ const fixtures: Record<string, unknown> = {
   "debut-demo": debutDemo,
   "love-letter-demo": loveLetterDemo,
   "promenade-demo": promenadeDemo,
+  "xmas-desk-demo": xmasDeskDemo,
+  "xmas-table-demo": xmasTableDemo,
+  "xmas-raffle-demo": xmasRaffleDemo,
   "isabella-and-mateo": isabellaAndMateo,
   "the-smiths": theSmiths,
   "sparse-draft": sparseDraft,

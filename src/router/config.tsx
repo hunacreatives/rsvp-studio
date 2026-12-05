@@ -73,6 +73,11 @@ const ChristeningPage = lazy(() => import("../pages/landing/LandingPages").then(
 const PricingPage = lazy(() => import("../pages/landing/LandingPages").then((m) => ({ default: m.PricingPage })));
 const TemplatePreviewPage = lazy(() => import("../pages/wedding-sites/public/TemplatePreviewPage"));
 const SeatPlannerPage = lazy(() => import("../pages/tools/seating/SeatPlannerPage"));
+const BunotPage = lazy(() => import("../pages/tools/bunot/BunotPage"));
+const BunotNew = lazy(() => import("../pages/tools/bunot/NewExchange"));
+const BunotDashboard = lazy(() => import("../pages/tools/bunot/Dashboard"));
+const BunotParty = lazy(() => import("../pages/tools/bunot/PartyScreen"));
+const BunotJoin = lazy(() => import("../pages/tools/bunot/JoinPage"));
 const SeatPlanView = lazy(() => import("../pages/tools/seating/ViewPage"));
 const SeatDayPage = lazy(() => import("../pages/tools/seating/DayOfPage"));
 
@@ -153,6 +158,12 @@ const routes: RouteObject[] = [
   { path: "/invite/:slug/table", element: <FindTablePage /> },
   { path: "/build", element: <BuildLandingPage /> },
   { path: "/pickleball", element: <BuildLandingPage key="pickleball" theme="pickleball" /> },
+  { path: "/tools/monito-monita", element: <BunotPage /> },
+  { path: "/tools/monito-monita/new", element: <BunotNew /> },
+  { path: "/tools/monito-monita/:id", element: <BunotDashboard /> },
+  { path: "/tools/monito-monita/:id/party", element: <BunotParty /> },
+  { path: "/bunot/p/:token", element: <BunotJoin /> },
+  { path: "/bunot/:code", element: <BunotJoin /> },
   { path: "/tools/seating-chart-maker", element: <SeatPlannerPage /> },
   { path: "/tools/seating-chart-maker/view/:token", element: <SeatPlanView /> },
   { path: "/tools/seating-chart-maker/day/:token", element: <SeatDayPage /> },

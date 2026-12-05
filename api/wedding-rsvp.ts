@@ -323,6 +323,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
 
+  // A Christmas exchange on this invite (Bunot, supabase/bunot.sql): coming = in it, unless the guest
+  // opted out; not coming = out. Their personal link comes back to the form and goes in the email.
+  // No exchange on this event (or the SQL not run yet): nothing happens.
+  let exchange: { kind: string; url: string } | null = null;
+  const rsvpRowId = prior?.id ?? ((write.data as { id?: string } | null)?.id ?? null);
+  if (!legacy && rsvpRowId) {
+    const join = attending !== false && body.bunot !== false;
+    const { data: bx, error: bxError } = await supabaseAdmin.rpc("bunot_rsvp", { p_event: site.event_id, p_rsvp: rsvpRowId, p_name: name, p_join: join });
+    const joined = bx as { token?: string; kind?: string } | null;
+    if (!bxError && joined?.token) exchange = { kind: joined.kind ?? "weekly", url: `https://thersvpstudio.com/bunot/p/${joined.token}` };
+  }
+
   const content = site.published_content as PublishedContentForEmail;
   const hostNames = esc(formatHostNames(content, (event.name as string | null) || "your event"));
   const safeName = esc(name);
@@ -437,6 +449,7 @@ ${[
       message,
       // Last Save: the dress code is the guest's team colour.
       ...(team ? { dress: `Team ${team}. Wear ${team.toLowerCase()}.` } : {}),
+      ...(exchange ? { exchange } : {}),
       premium,
       // Premium sites remind guests 2 days before, unless the hosts switched it off.
       remindsLater: premium && !legacy && site.guest_reminders !== false,
@@ -464,7 +477,7 @@ ${[
   const textResult = textSend ? results[sends.indexOf(textSend)] : null;
   const texted = textResult?.status === "fulfilled" && (textResult.value as { status: string }).status === "sent";
 
-  res.status(200).json({ ok: true, updated: !!prior, emailed, texted, badEmail, ...(team ? { team } : {}) });
+  res.status(200).json({ ok: true, updated: !!prior, emailed, texted, badEmail, ...(team ? { team } : {}), ...(exchange ? { exchange } : {}) });
 }
 
 // --- When RSVPs close (mirrors src/pages/wedding-sites/content/rsvpDeadline.ts) -------------------

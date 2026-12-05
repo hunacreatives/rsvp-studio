@@ -1,0 +1,413 @@
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useSignedIn } from "../seating/cloud";
+import { useCreateEvent } from "@/pages/account/useCreateEvent";
+import { templateRegistry } from "@/pages/wedding-sites/engine/registry";
+import { trackEvent } from "@/lib/analytics";
+import { BUNOT_THEMES } from "../../../../api/_lib/bunot-copy";
+import { CHRISTMAS_INVITES } from "./invites";
+import KindArt from "./KindArt";
+import { clearDraft, createGroup, emptyDraft, errorText, iso, isDraw, loadDraft, niceDate, parseNames, saveDraft, setEvent, suggestThemes, type Draft, type Kind } from "./api";
+import { previewing } from "./demo";
+import "./bunot.css";
+
+const AuthModal = lazy(() => import("@/pages/home/components/AuthModal"));
+
+// /tools/monito-monita/new — setting up an exchange, one question per screen:
+//   1 What's your exchange? (the 4 kinds the research found, plus "just the party")
+//   2 The details (date, place, budget; weekly themes; steals)
+//   3 How will people join? (RSVP on the invite, or paste the names) and when to draw
+//   4 Pick your invite (the 3 Christmas designs), or skip
+// A free account comes first (Francis: account → type → details → invite). The answers are
+// kept in this browser as they go, so a refresh or the sign-in round trip loses nothing.
+
+// Short, two rows at most; the picture does the explaining (KindArt).
+const KINDS: { id: Kind; title: string; line: string; tint: string }[] = [
+  { id: "weekly", title: "Monito monita with themes", line: "Small gifts on themed weeks,\nthe big one at the party.", tint: "t-pink" },
+  { id: "once", title: "Monito monita", line: "Draw names now,\none gift at the party.", tint: "t-sky" },
+  { id: "numbers", title: "Bring a gift, draw a number", line: "Everyone brings one.\nYour number is your gift.", tint: "t-butter" },
+  { id: "steal", title: "White elephant", line: "Open a gift or steal one.\nThree steals and it’s safe.", tint: "t-mint" },
+];
+
+const THEME_PICKS = BUNOT_THEMES.map(([t]) => t);
+
+export default function NewExchange() {
+  const signed = useSignedIn();
+  const { userId, ready } = previewing() ? { userId: "preview", ready: true } : signed;
+  const navigate = useNavigate();
+  const [d, setD] = useState<Draft>(() => {
+    const draft = loadDraft() ?? emptyDraft();
+    // joining by RSVP needs a Christmas invite; until one is live, it's pasted names
+    return CHRISTMAS_INVITES.some((c) => templateRegistry[c.id]) ? draft : { ...draft, joinMode: "list", drawWhen: draft.joinMode === "list" ? draft.drawWhen : "now" };
+  });
+  const [step, setStep] = useState(() => (loadDraft()?.kind ? 1 : 0));
+  const [invite, setInvite] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [authOpen, setAuthOpen] = useState(false);
+  const { createEvent } = useCreateEvent();
+  const set = (patch: Partial<Draft>) => setD((cur) => ({ ...cur, ...patch }));
+  useEffect(() => saveDraft(d), [d]);
+  useEffect(() => {
+    document.title = "Start an exchange · Bunot";
+    window.scrollTo(0, 0);
+  }, [step]);
+
+  const draw = d.kind ? isDraw(d.kind) : false;
+  // the Christmas invite designs that are live (registered) right now
+  const invites = CHRISTMAS_INVITES.filter((c) => templateRegistry[c.id]);
+  const parsed = useMemo(() => parseNames(d.names), [d.names]);
+  const today = iso(new Date());
+
+  if (!ready) return <div className="bn-app" />;
+  if (!userId)
+    return (
+      <div className="bn-app">
+        <TopBar />
+        <main className="bn-app-main">
+          <div className="bn-card bn-center" style={{ marginTop: 30 }}>
+            <h1 className="bn-h1">Start with a free account</h1>
+            <p className="bn-muted">It keeps your exchange safe and lets you manage it from any phone. Takes a few seconds with Google.</p>
+            <button className="bn-btn primary wide" onClick={() => setAuthOpen(true)}>
+              Create a free account
+            </button>
+          </div>
+        </main>
+        {authOpen ? (
+          <Suspense fallback={null}>
+            <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} initialMode="signup" next="/tools/monito-monita/new" />
+          </Suspense>
+        ) : null}
+      </div>
+    );
+
+  const canNext =
+    step === 0 ? !!d.kind : step === 1 ? d.name.trim().length > 0 : step === 2 ? (d.joinMode === "rsvp" ? true : parsed.people.length >= (draw ? 3 : 2)) : true;
+
+  const finish = async (withInvite: string | null) => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const g = await createGroup(d);
+      trackEvent("bunot_create", { kind: d.kind, join: d.joinMode, invite: withInvite ?? "none" });
+      if (withInvite) {
+        const eventId = await createEvent({
+          eventType: "other",
+          hostNames: [],
+          name: d.name.trim(),
+          eventDate: d.partyDate || undefined,
+          venueName: d.venue.trim() || undefined,
+          templateId: withInvite,
+        });
+        if (eventId) {
+          await setEvent(g.id, eventId);
+          clearDraft();
+          navigate(`/account/events/${eventId}/site-builder/edit`);
+          return;
+        }
+      }
+      clearDraft();
+      navigate(`/tools/monito-monita/${g.id}`);
+    } catch (e) {
+      setError(errorText(e));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="bn-app">
+      <TopBar />
+      <main className={`bn-app-main${step === 3 ? " wide" : ""}`}>
+        <div className="bn-steps" aria-hidden>
+          {[0, 1, 2, 3].map((i) => (
+            <span key={i} className={i <= step ? "on" : undefined} />
+          ))}
+        </div>
+
+        {step === 0 ? (
+          <>
+            <h1 className="bn-q">What’s your exchange?</h1>
+            <p className="bn-muted">Pick the one your party is doing.</p>
+            <div className="bn-kinds">
+              {KINDS.map((k) => (
+                <button
+                  key={k.id}
+                  type="button"
+                  className={`bn-kind${d.kind === k.id ? " on" : ""}`}
+                  onClick={() => {
+                    set({ kind: k.id, drawWhen: d.joinMode === "list" ? "now" : "date" });
+                    setStep(1);
+                  }}
+                >
+                  <span className={`bn-kind-pic ${k.tint}`}>
+                    <KindArt kind={k.id} />
+                  </span>
+                  <span className="bn-kind-text">
+                    <b>{k.title}</b>
+                    <span className="bn-kind-line">
+                      {k.line.split("\n").map((l) => (
+                        <span key={l}>{l}</span>
+                      ))}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+            <p className="bn-muted" style={{ marginTop: 18 }}>
+              No exchange this year?{" "}
+              <Link to="/build?occasion=christmas" className="bn-link">
+                Just make the party invite
+              </Link>
+            </p>
+          </>
+        ) : null}
+
+        {step === 1 ? (
+          <>
+            <h1 className="bn-q">The party</h1>
+            <label className="bn-label" htmlFor="bn-name">
+              Name
+            </label>
+            <input id="bn-name" className="bn-input" value={d.name} maxLength={80} onChange={(e) => set({ name: e.target.value })} placeholder="Acme Marketing Christmas Party" autoFocus />
+            <div className="bn-pair">
+              <div>
+                <label className="bn-label" htmlFor="bn-date">
+                  Party date
+                </label>
+                <input
+                  id="bn-date"
+                  type="date"
+                  min={today}
+                  className="bn-input"
+                  value={d.partyDate}
+                  onChange={(e) => {
+                    const partyDate = e.target.value;
+                    // weekly themes follow the party date when they still carry the suggested dates
+                    set({ partyDate, ...(d.themes.length ? { themes: suggestThemes(partyDate, d.themes.map((t) => t.theme)) } : {}) });
+                  }}
+                />
+              </div>
+              <div>
+                <label className="bn-label" htmlFor="bn-venue">
+                  Venue <small>optional</small>
+                </label>
+                <input id="bn-venue" className="bn-input" value={d.venue} maxLength={120} onChange={(e) => set({ venue: e.target.value })} placeholder="The office, 12th floor" />
+              </div>
+            </div>
+            <div className="bn-pair">
+              <div>
+                <label className="bn-label" htmlFor="bn-budget">
+                  {d.kind === "weekly" ? "Final gift budget" : "Gift budget"}
+                </label>
+                <input id="bn-budget" className="bn-input" inputMode="numeric" value={d.budget} onChange={(e) => set({ budget: e.target.value.replace(/[^\d]/g, "").slice(0, 7) })} placeholder="₱500" />
+              </div>
+              {d.kind === "weekly" ? (
+                <div>
+                  <label className="bn-label" htmlFor="bn-weekly">
+                    Each week <small>optional</small>
+                  </label>
+                  <input id="bn-weekly" className="bn-input" inputMode="numeric" value={d.weeklyBudget} onChange={(e) => set({ weeklyBudget: e.target.value.replace(/[^\d]/g, "").slice(0, 7) })} placeholder="₱100" />
+                </div>
+              ) : null}
+              {d.kind === "steal" ? (
+                <div>
+                  <label className="bn-label" htmlFor="bn-steals">
+                    Steals per gift
+                  </label>
+                  <select id="bn-steals" className="bn-select" value={d.stealsMax} onChange={(e) => set({ stealsMax: Number(e.target.value) })}>
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <option key={n} value={n}>
+                        {n === 3 ? "3 (usual)" : n}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
+            </div>
+            {d.kind === "weekly" ? <Themes d={d} set={set} /> : null}
+            <label className="bn-label" htmlFor="bn-note">
+              A note for everyone <small>optional</small>
+            </label>
+            <input id="bn-note" className="bn-input" value={d.note} maxLength={400} onChange={(e) => set({ note: e.target.value })} placeholder="Wrap it, label it, no regifting from last year" />
+          </>
+        ) : null}
+
+        {step === 2 ? (
+          <>
+            <h1 className="bn-q">How will people join?</h1>
+            <button type="button" disabled={!invites.length} className={`bn-choice${d.joinMode === "rsvp" ? " on" : ""}`} onClick={() => set({ joinMode: "rsvp", drawWhen: "date" })}>
+              <span className="dot" />
+              <span>
+                <b>They RSVP on the party invite</b>
+                <span className="sub">{invites.length ? "Coming = in the exchange. Each person gets their own link and sets a PIN. Best when you don’t have the final list yet." : "Coming soon, with the Christmas invites."}</span>
+              </span>
+            </button>
+            <button type="button" className={`bn-choice${d.joinMode === "list" ? " on" : ""}`} onClick={() => set({ joinMode: "list", drawWhen: "now" })}>
+              <span className="dot" />
+              <span>
+                <b>I’ll paste the names</b>
+                <span className="sub">One link for the group chat. Everyone taps their name and sets a PIN.</span>
+              </span>
+            </button>
+            {d.joinMode === "list" ? (
+              <>
+                <label className="bn-label" htmlFor="bn-names">
+                  Names
+                </label>
+                <textarea
+                  id="bn-names"
+                  className="bn-textarea"
+                  value={d.names}
+                  onChange={(e) => set({ names: e.target.value })}
+                  placeholder={"Paste from the group chat or a spreadsheet, one per line.\n\nAna Reyes & Ben Cruz\nCris Santos\nDina Lim"}
+                />
+                <p className="bn-hint">Put couples on one line, “Ana & Ben”, and they won’t draw each other.</p>
+                {d.names.trim() ? (
+                  <p className="bn-read">
+                    <b>{parsed.people.length}</b> {parsed.people.length === 1 ? "person" : "people"}
+                    {(() => {
+                      const couples = new Set(parsed.people.filter((p) => p.pair).map((p) => p.pair)).size;
+                      return couples ? ` · ${couples} ${couples === 1 ? "couple" : "couples"} kept apart` : "";
+                    })()}
+                    {parsed.repeats.length ? ` · listed twice: ${parsed.repeats.join(", ")}. If that’s two people, add a last initial.` : ""}
+                  </p>
+                ) : null}
+              </>
+            ) : null}
+            {draw ? (
+              <>
+                <label className="bn-label">When should we draw?</label>
+                {d.joinMode === "list" ? (
+                  <button type="button" className={`bn-choice${d.drawWhen === "now" ? " on" : ""}`} onClick={() => set({ drawWhen: "now" })}>
+                    <span className="dot" />
+                    <span>
+                      <b>Right away</b>
+                      <span className="sub">Everyone can open their paper as soon as you post the link.</span>
+                    </span>
+                  </button>
+                ) : null}
+                <button type="button" className={`bn-choice${d.drawWhen === "date" ? " on" : ""}`} onClick={() => set({ drawWhen: "date" })}>
+                  <span className="dot" />
+                  <span>
+                    <b>On a date</b>
+                    <span className="sub">
+                      {d.joinMode === "rsvp" ? "Make it the day RSVPs close. Anyone who replies after still gets slotted in." : "Gives everyone time to be added first."} You can also draw early from your dashboard.
+                    </span>
+                  </span>
+                </button>
+                {d.drawWhen === "date" ? (
+                  <input type="date" className="bn-input" style={{ marginTop: 10 }} min={today} max={d.partyDate || undefined} value={d.drawOn} onChange={(e) => set({ drawOn: e.target.value })} aria-label="Draw date" />
+                ) : null}
+              </>
+            ) : null}
+          </>
+        ) : null}
+
+        {step === 3 ? (
+          <>
+            <h1 className="bn-q">Pick your party invite</h1>
+            <p className="bn-muted">
+              Free. {d.joinMode === "rsvp" ? "Guests RSVP on it and join the exchange in the same step. " : ""}Your date{d.venue ? ", venue" : ""} and budget are already in.
+            </p>
+            <div className="bn-invites">
+              {invites.map((c) => (
+                <button key={c.id} type="button" className={`bn-invite${invite === c.id ? " on" : ""}`} onClick={() => setInvite(c.id)}>
+                  <div className="bn-invite-pic" style={{ backgroundImage: `url(/event-templates/cards/${c.id}.webp)` }} />
+                  <div className="t">
+                    <b>{c.label}</b>
+                    <p>{c.line}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+            {!invites.length ? <p className="bn-note">The Christmas invites are almost ready. Set up your exchange now, and add the invite from your dashboard once they’re out.</p> : null}
+            {d.joinMode === "rsvp" && invites.length ? <p className="bn-hint">People join by RSVPing, so this exchange needs an invite.</p> : null}
+          </>
+        ) : null}
+
+        {error ? <p className="bn-alert">{error}</p> : null}
+
+        {step > 0 ? (
+          <div className="bn-foot">
+            <button className="bn-btn" onClick={() => setStep((s) => s - 1)} disabled={busy}>
+              Back
+            </button>
+            {step < 3 ? (
+              <button className="bn-btn primary" disabled={!canNext} onClick={() => setStep((s) => s + 1)}>
+                Next
+              </button>
+            ) : (
+              <span style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                {d.joinMode === "list" && invites.length ? (
+                  <button className="bn-link" disabled={busy} onClick={() => finish(null)}>
+                    Skip the invite
+                  </button>
+                ) : null}
+                <button className="bn-btn primary" disabled={(!invite && invites.length > 0) || busy} onClick={() => finish(invites.length ? invite : null)}>
+                  {busy ? "Setting up…" : draw && d.drawWhen === "now" ? "Draw names" : "Done"}
+                </button>
+              </span>
+            )}
+          </div>
+        ) : null}
+        {step === 3 && d.partyDate ? <p className="bn-hint bn-center">Party on {niceDate(d.partyDate, true)}</p> : null}
+      </main>
+    </div>
+  );
+}
+
+function TopBar() {
+  // the account dashboard's header (src/pages/account/portal/PortalLayout.tsx)
+  return (
+    <header className="sticky top-0 z-30 border-b border-[var(--line)] bg-white/95 backdrop-blur">
+      <div className="container-x flex h-16 items-center gap-3">
+        <Link to="/tools/monito-monita" className="flex min-h-11 shrink-0 items-center" aria-label="Bunot">
+          <img src="/brand/logotype-dark.webp" alt="The RSVP Studio" className="h-8 w-auto md:h-9" />
+        </Link>
+        <span className="flex-1" />
+        <Link to="/account" className="inline-flex min-h-10 items-center rounded-full px-3 text-[14px] font-medium text-[var(--ink)] hover:bg-black/5">
+          Your account
+        </Link>
+      </div>
+    </header>
+  );
+}
+
+/** Weekly themes: pick from the usual ones; dates count back a week at a time from the party. */
+function Themes({ d, set }: { d: Draft; set: (p: Partial<Draft>) => void }) {
+  const picked = d.themes.map((t) => t.theme);
+  const toggle = (t: string) => {
+    const next = picked.includes(t) ? picked.filter((x) => x !== t) : [...picked, t];
+    set({ themes: suggestThemes(d.partyDate, next) });
+  };
+  return (
+    <>
+      <label className="bn-label">
+        Weekly themes <small>tap to add, in order</small>
+      </label>
+      <div className="bn-chips">
+        {THEME_PICKS.map((t) => (
+          <button key={t} type="button" className={`bn-chip${picked.includes(t) ? " on" : ""}`} onClick={() => toggle(t)}>
+            {t}
+          </button>
+        ))}
+      </div>
+      {d.themes.map((t, i) => (
+        <div key={i} className="bn-theme-row">
+          <input type="date" className="bn-input" value={t.date} onChange={(e) => set({ themes: d.themes.map((x, j) => (j === i ? { ...x, date: e.target.value } : x)) })} aria-label={`Week ${i + 1} date`} />
+          <input className="bn-input" value={t.theme} maxLength={80} onChange={(e) => set({ themes: d.themes.map((x, j) => (j === i ? { ...x, theme: e.target.value } : x)) })} aria-label={`Week ${i + 1} theme`} />
+          <button type="button" className="bn-x" aria-label="Remove this week" onClick={() => set({ themes: d.themes.filter((_, j) => j !== i) })}>
+            ×
+          </button>
+        </div>
+      ))}
+      {d.themes.length ? (
+        <button type="button" className="bn-link" style={{ marginTop: 6 }} onClick={() => set({ themes: [...d.themes, { date: "", theme: "" }] })}>
+          Add your own
+        </button>
+      ) : null}
+      {!d.partyDate && d.themes.length ? <p className="bn-hint">Set the party date and the weeks fill in their dates.</p> : null}
+    </>
+  );
+}

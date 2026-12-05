@@ -1,0 +1,45 @@
+import { lazyTemplate } from "../../engine/lazyTemplate";
+import type { TemplateDefinition } from "../../engine/registry";
+import type { BaseTemplateSettings } from "../../presentation/types";
+import { defaultSectionVisibility } from "../../presentation/types";
+import { xmasRaffleDemo } from "../../content/fixtures/xmas-raffle-demo";
+
+// Raffle night: a FREE Christmas party invite (Dec 2026), one of the three Bunot offers after an
+// exchange is set up (src/pages/tools/bunot/invites.ts). A paper theatre rendered in Blender.
+const XmasRaffleTemplate = lazyTemplate(() => import("./XmasRaffleTemplate"));
+
+const defaultSettings: BaseTemplateSettings = {
+  paletteId: "xmas-raffle",
+  fontPairingId: "fraunces-jost",
+  sectionVisibility: { ...defaultSectionVisibility },
+};
+
+export const xmasRaffleTemplateDefinition: TemplateDefinition<BaseTemplateSettings> = {
+  id: "xmas-raffle",
+  label: "Raffle night",
+  keywords: ["christmas", "xmas", "raffle", "office", "company", "party", "awards", "prizes", "monito", "monita", "exchange gift", "pasko"],
+  archetype: "cinematic",
+  previewThumbnailUrl: "/event-templates/xmas-raffle/thumbnail.jpg?v=1",
+  cardImage: "/event-templates/cards/xmas-raffle.webp?v=1",
+  component: XmasRaffleTemplate,
+  defaultSettings,
+  tier: "free",
+  entourage: false,
+  demoContent: xmasRaffleDemo,
+  uses: ["dateVenue", "schedule", "faqs"],
+  hideable: [
+    { key: "schedule", label: "The details" },
+    { key: "exchange", label: "The exchange" },
+    { key: "faqs", label: "Good to know (FAQs)" },
+    { key: "rsvp", label: "RSVP" },
+  ],
+  customFields: [
+    { key: "title", label: "The party’s name", hint: "Big, on the stage above the raffle drum. The last word is in italics.", placeholder: "Acme Year-End Party", maxLength: 60 },
+    { key: "kicker", label: "Small line above the name (optional)", placeholder: "You’re invited", maxLength: 40 },
+    { key: "detailsTitle", label: "Details: heading", section: "schedule", hint: "Leave empty for the date.", maxLength: 40 },
+    { key: "dressCode", label: "What to wear", section: "schedule", placeholder: "Red, green or anything sparkly", maxLength: 100 },
+    { key: "rsvpTitle", label: "RSVP heading", section: "rsvp", placeholder: "Will you be there?", maxLength: 40 },
+    { key: "rsvpButton", label: "Send button", section: "rsvp", placeholder: "Send my reply", maxLength: 24 },
+    { key: "thankYou", label: "After they reply yes", section: "rsvp", placeholder: "Merry Christmas. Bring your appetite.", maxLength: 90 },
+  ],
+};

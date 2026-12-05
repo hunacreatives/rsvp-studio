@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase";
 import { slugify } from "@/pages/wedding-sites/content/slugify";
 import { emptyEventContent, defaultPresentation } from "@/pages/wedding-sites/builder/useEventSiteDraft";
 import type { EventContent } from "@/pages/wedding-sites/content/types";
+import { templateRegistry } from "@/pages/wedding-sites/engine/registry";
 
 export type EventType = "wedding" | "birthday" | "anniversary" | "baby" | "engagement" | "other";
 
@@ -15,6 +16,10 @@ export interface CreateEventInput {
   occasionLabel?: string;
   /** "Add a client": who to send the hand-over invite to, right after (optional). */
   clientEmail?: string;
+  /** The event's own name, when it isn't made from the hosts (Bunot: "Acme Christmas Party"). */
+  name?: string;
+  /** Start the draft on this design (Bunot's Christmas invites) instead of the default. */
+  templateId?: string;
 }
 
 const EVENT_TYPE_LABEL: Record<EventType, string> = {
@@ -50,6 +55,13 @@ function buildEventName(input: CreateEventInput): string {
  * `forClient`: a coordinator adding a client's event (supabase/coordinator-desk.sql). They own
  * it (client_of = them) until the client takes it over.
  */
+/** The draft's design: the default, or the one asked for (with its own default settings). */
+function startPresentation(templateId?: string) {
+  const def = templateId ? templateRegistry[templateId] : undefined;
+  if (!def) return defaultPresentation();
+  return { activeTemplateId: def.id, byTemplate: { [def.id]: def.defaultSettings } };
+}
+
 export function useCreateEvent({ forClient = false }: { forClient?: boolean } = {}) {
   const [status, setStatus] = useState<"idle" | "creating" | "error">("idle");
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
@@ -68,7 +80,7 @@ export function useCreateEvent({ forClient = false }: { forClient?: boolean } = 
       return null;
     }
 
-    const name = buildEventName(input);
+    const name = input.name?.trim() || buildEventName(input);
 
     const { data: event, error: eventError } = await supabase
       .from("events")
@@ -109,6 +121,8 @@ export function useCreateEvent({ forClient = false }: { forClient?: boolean } = 
       })),
       eventDate: input.eventDate ?? "",
       primaryLocation: { id: "location-main", name: input.venueName ?? "", addressLine: "" },
+      // made from Bunot: the party's name is the invite's title (the Christmas designs show it)
+      ...(input.name && input.templateId ? { custom: { title: input.name.trim() } } : {}),
     };
 
     const baseSlug = slugify(name);
@@ -121,7 +135,7 @@ export function useCreateEvent({ forClient = false }: { forClient?: boolean } = 
         event_id: event.id,
         slug,
         draft_content: seededContent,
-        draft_presentation: defaultPresentation(),
+        draft_presentation: startPresentation(input.templateId),
       });
       if (!error) {
         siteError = null;

@@ -33,6 +33,8 @@ export function useRsvpForm(content: EventContent, editorPreview: boolean | unde
   const [texted, setTexted] = useState(false);
   // A team draw (Last Save): the team the server put this guest in (api/wedding-rsvp.ts).
   const [team, setTeam] = useState<string | null>(null);
+  // A Christmas exchange on this invite (Bunot): the guest's own link to their paper, once they're in.
+  const [exchange, setExchange] = useState<{ kind: string; url: string } | null>(null);
   // The server didn't send a copy because the address can't receive mail (the thank-you asks them to check it).
   const [badEmail, setBadEmail] = useState(false);
   // An address we questioned ("Did you mean …?") and the guest sent again unchanged: they're sure, so it goes.
@@ -102,6 +104,7 @@ export function useRsvpForm(content: EventContent, editorPreview: boolean | unde
       setError(null);
       const teams = opts.teams ?? [];
       setTeam(attending !== "no" && teams.length ? teams[Math.floor(Math.random() * teams.length)] : null);
+      setExchange(null);
       setTimeout(() => setState("success"), 450);
       return;
     }
@@ -132,6 +135,8 @@ export function useRsvpForm(content: EventContent, editorPreview: boolean | unde
           dietary: attending !== "no" ? values.dietary ?? "" : "",
           // A personal link ties the reply to that guest.
           g: invitee?.token ?? "",
+          // A design with a Christmas exchange: "count me in" (on unless the guest unticks it).
+          ...(values.bunot !== undefined ? { bunot: values.bunot !== "no" } : {}),
           answers:
             attending === "no"
               ? {}
@@ -142,7 +147,7 @@ export function useRsvpForm(content: EventContent, editorPreview: boolean | unde
         }),
       });
       let res = await post();
-      let data = (await res.json().catch(() => ({}))) as { error?: string; emailed?: boolean; texted?: boolean; badEmail?: boolean; retry?: boolean; team?: string };
+      let data = (await res.json().catch(() => ({}))) as { error?: string; emailed?: boolean; texted?: boolean; badEmail?: boolean; retry?: boolean; team?: string; exchange?: { kind: string; url: string } };
       for (let attempt = 0; res.status === 429 && data.retry && attempt < 3; attempt++) {
         await new Promise((r) => setTimeout(r, 4000 + attempt * 3000));
         res = await post();
@@ -153,6 +158,7 @@ export function useRsvpForm(content: EventContent, editorPreview: boolean | unde
       setTexted(data.texted === true);
       setBadEmail(data.badEmail === true);
       setTeam(typeof data.team === "string" && data.team ? data.team : null);
+      setExchange(data.exchange && typeof data.exchange.url === "string" ? data.exchange : null);
       setState("success");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong — please try again.");
@@ -162,5 +168,5 @@ export function useRsvpForm(content: EventContent, editorPreview: boolean | unde
 
   // The line every design shows under "you're on the list", when a copy really went out.
   const copyNote = sample ? "This is a sample. On your site, replies come to you." : emailed ? "A copy is on its way to your email." : badEmail ? "We couldn’t send you a copy. Please check the spelling of your email." : texted ? "A copy is on its way to your phone." : null;
-  return { values, set, state, error, website, setWebsite, attending, submit, emailed, copyNote, closed: closed && !editorPreview, replyBy, closedText, contactMode, contactProps, toggleContact, contactToggleLabel, invitee, maxGuests, questions, team };
+  return { values, set, state, error, website, setWebsite, attending, submit, emailed, copyNote, closed: closed && !editorPreview, replyBy, closedText, contactMode, contactProps, toggleContact, contactToggleLabel, invitee, maxGuests, questions, team, exchange };
 }

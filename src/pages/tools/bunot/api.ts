@@ -1,0 +1,381 @@
+import { supabase } from "@/lib/supabase";
+import { demoChains, demoGroup, demoMine, demoOpened, demoStatus, previewing } from "./demo";
+
+// Bunot's data (supabase/bunot.sql). The draw happens in the database, so nobody, the
+// organizer included, ever holds who drew who. Before the organizer signs up, the setup is
+// kept in this browser (DRAFT_KEY) and carries on after sign-up.
+
+export interface Theme {
+  date: string; // yyyy-mm-dd, or "" when not set yet
+  theme: string;
+}
+
+/** weekly = monito monita with weekly themes · once = one-time name draw ·
+ *  numbers = bring a gift, draw a number · steal = white elephant. */
+export type Kind = "weekly" | "once" | "numbers" | "steal";
+export type JoinMode = "list" | "rsvp";
+export const isDraw = (k: Kind) => k === "weekly" || k === "once";
+
+export interface Draft {
+  kind: Kind | null;
+  name: string;
+  partyDate: string;
+  venue: string;
+  budget: string;
+  weeklyBudget: string;
+  note: string;
+  themes: Theme[];
+  stealsMax: number;
+  joinMode: JoinMode;
+  names: string;
+  /** monito kinds: "now" draws as soon as it's made; "date" draws on drawOn */
+  drawWhen: "now" | "date";
+  drawOn: string;
+}
+
+export const emptyDraft = (): Draft => ({
+  kind: null,
+  name: "",
+  partyDate: "",
+  venue: "",
+  budget: "",
+  weeklyBudget: "",
+  note: "",
+  themes: [],
+  stealsMax: 3,
+  joinMode: "rsvp",
+  names: "",
+  drawWhen: "date",
+  drawOn: "",
+});
+
+const DRAFT_KEY = "bunot:draft:v2";
+
+export function loadDraft(): Draft | null {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    return raw ? { ...emptyDraft(), ...(JSON.parse(raw) as Partial<Draft>) } : null;
+  } catch {
+    return null;
+  }
+}
+export function saveDraft(d: Draft) {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+  } catch {
+    /* kept in memory only */
+  }
+}
+export function clearDraft() {
+  try {
+    localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    /* nothing kept */
+  }
+}
+
+export interface Person {
+  name: string;
+  pair?: string;
+}
+
+/** Reads a pasted list: one person per line (or comma-separated), numbering and bullets
+ *  dropped. "Ana & Ben" / "Ana and Ben" / "Ana + Ben" on one line = a couple who won't
+ *  draw each other. Repeated names are kept once and reported. */
+export function parseNames(text: string): { people: Person[]; repeats: string[] } {
+  const people: Person[] = [];
+  const seen = new Set<string>();
+  const repeats: string[] = [];
+  let pairN = 0;
+  const clean = (s: string) =>
+    s
+      .replace(/^\s*(?:[-*•·–—]+|\(?\d{1,3}[.)\]:-]?)\s+/u, "")
+      .replace(/\p{Extended_Pictographic}|️/gu, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 60);
+  const add = (raw: string, pair?: string) => {
+    const name = clean(raw);
+    if (!name || !/\p{L}/u.test(name)) return;
+    const key = name.toLowerCase();
+    if (seen.has(key)) {
+      if (!repeats.includes(name)) repeats.push(name);
+      return;
+    }
+    seen.add(key);
+    people.push(pair ? { name, pair } : { name });
+  };
+  for (const line of text.split(/\r?\n/)) {
+    const l = line.trim();
+    if (!l) continue;
+    const couple = l.split(/\s+(?:&|and|\+|at)\s+|\s*\/\s*/i).filter((s) => clean(s));
+    if (couple.length === 2 && !l.includes(",")) {
+      pairN += 1;
+      couple.forEach((c) => add(c, `p${pairN}`));
+      continue;
+    }
+    for (const part of l.split(/[,;\t]/)) add(part);
+  }
+  return { people, repeats };
+}
+
+/** Weekly theme dates counted back from the party: one row per week, the last a week before. */
+export function suggestThemes(partyDate: string, picks: string[]): Theme[] {
+  const rows = picks.map((theme) => ({ date: "", theme }));
+  if (!partyDate) return rows;
+  const party = new Date(`${partyDate}T00:00:00`);
+  return rows.map((r, i) => {
+    const d = new Date(party);
+    d.setDate(d.getDate() - 7 * (rows.length - i));
+    return { ...r, date: iso(d) };
+  });
+}
+
+export const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+export function niceDate(s: string | null | undefined, withDay = false): string {
+  if (!s) return "";
+  const d = new Date(`${s}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("en-PH", { ...(withDay ? { weekday: "short" } : {}), month: "short", day: "numeric" });
+}
+
+export const peso = (n: number | null | undefined) => (n == null ? "" : `₱${n.toLocaleString("en-PH")}`);
+
+// ── Organizer ──────────────────────────────────────────────────────────
+
+export interface Group {
+  id: string;
+  code: string;
+  kind: Kind;
+  join_mode: JoinMode;
+  event_id: string | null;
+  name: string;
+  party_date: string | null;
+  venue: string | null;
+  budget: number | null;
+  weekly_budget: number | null;
+  note: string | null;
+  themes: Theme[];
+  steals_max: number;
+  draw_on: string | null;
+  open_link: boolean;
+  drawn_at: string | null;
+  revealed_at: string | null;
+  updated_at: string;
+}
+
+export interface Member {
+  id: string;
+  name: string;
+  pair: string | null;
+  by_rsvp: boolean;
+  left: boolean;
+  looked: boolean;
+  flagged: boolean;
+  wished: boolean;
+  in_draw: boolean;
+  /** their personal link, only until they open it */
+  token: string | null;
+}
+
+export interface Status {
+  id: string;
+  code: string;
+  kind: Kind;
+  join_mode: JoinMode;
+  event_id: string | null;
+  open_link: boolean;
+  drawn: boolean;
+  revealed: boolean;
+  draw_on: string | null;
+  people: Member[];
+}
+
+const ERRORS: Record<string, string> = {
+  BUNOT_SIGN_IN: "Sign in first.",
+  BUNOT_LIMIT: "You already have 20 exchanges. Delete an old one to start another.",
+  BUNOT_TOO_FEW: "A draw needs at least 3 people.",
+  BUNOT_TOO_MANY: "Bunot takes up to 300 people per exchange.",
+  BUNOT_NO_DRAW: "These names can’t be drawn: too many people are kept apart. Put one couple on two lines and try again.",
+  BUNOT_NEEDS_REDRAW: "Removing them leaves a couple drawing each other. Redraw everyone instead.",
+  BUNOT_NOT_YOURS: "This exchange belongs to another account.",
+  BUNOT_NOT_A_DRAW: "This exchange doesn’t draw names ahead.",
+};
+export function errorText(e: unknown): string {
+  const msg = e instanceof Error ? e.message : typeof e === "object" && e && "message" in e ? String((e as { message: unknown }).message) : String(e);
+  const code = Object.keys(ERRORS).find((k) => msg.includes(k));
+  return code ? ERRORS[code] : "Something went wrong. Check your connection and try again.";
+}
+
+const toInt = (s: string) => {
+  const n = Number(s.replace(/[^\d]/g, ""));
+  return s.trim() && Number.isFinite(n) ? n : null;
+};
+
+export async function createGroup(d: Draft): Promise<{ id: string; code: string }> {
+  const kind = d.kind ?? "weekly";
+  const draw = isDraw(kind);
+  const people = d.joinMode === "list" ? parseNames(d.names).people : [];
+  const { data, error } = await supabase.rpc("bunot_create", {
+    p: {
+      name: d.name.trim() || "Christmas party",
+      kind,
+      join_mode: d.joinMode,
+      party_date: d.partyDate || null,
+      venue: d.venue.trim() || null,
+      budget: toInt(d.budget),
+      weekly_budget: kind === "weekly" ? toInt(d.weeklyBudget) : null,
+      note: d.note.trim() || null,
+      themes: kind === "weekly" ? d.themes.filter((t) => t.theme.trim()).map((t) => ({ date: t.date, theme: t.theme.trim().slice(0, 80) })) : [],
+      steals_max: d.stealsMax,
+      draw_on: draw && d.drawWhen === "date" ? d.drawOn || null : null,
+      draw_now: draw && d.drawWhen === "now",
+      people,
+    },
+  });
+  if (error) throw error;
+  return data as { id: string; code: string };
+}
+
+export async function listGroups(): Promise<Group[]> {
+  if (previewing()) return [demoGroup()];
+  const { data } = await supabase.from("bunot_groups").select("*").order("updated_at", { ascending: false }).limit(20);
+  return (data ?? []) as Group[];
+}
+
+export async function getGroup(id: string): Promise<Group | null> {
+  if (previewing()) return demoGroup();
+  const { data } = await supabase.from("bunot_groups").select("*").eq("id", id).maybeSingle();
+  return (data as Group | null) ?? null;
+}
+
+export async function updateGroup(id: string, patch: Partial<Pick<Group, "name" | "party_date" | "venue" | "budget" | "weekly_budget" | "note" | "themes" | "steals_max" | "draw_on" | "open_link">>) {
+  const { error } = await supabase.from("bunot_groups").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id);
+  if (error) throw error;
+}
+
+export async function deleteGroup(id: string) {
+  const { error } = await supabase.from("bunot_groups").delete().eq("id", id);
+  if (error) throw error;
+}
+
+async function call<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.rpc(fn, args);
+  if (error) throw error;
+  return data as T;
+}
+export const status = (group: string) => (previewing() ? Promise.resolve(demoStatus()) : call<Status>("bunot_status", { p_group: group }));
+export const draw = (group: string) => call<null>("bunot_draw", { p_group: group });
+export const addPerson = (group: string, name: string, pair?: string | null) => call<{ id: string; giver_had_looked: boolean }>("bunot_add", { p_group: group, p_name: name, p_pair: pair ?? null });
+export const putIn = (person: string) => call<{ giver_had_looked: boolean }>("bunot_put_in", { p_person: person });
+export const removePerson = (person: string) => call<null>("bunot_remove", { p_person: person });
+export const renamePerson = (person: string, name: string) => call<null>("bunot_rename", { p_person: person, p_name: name });
+export const resetPerson = (person: string, swap = false) => call<{ swapped: boolean; other_changed: boolean }>("bunot_reset", { p_person: person, p_swap: swap });
+export const clearFlag = (person: string) => call<null>("bunot_clear_flag", { p_person: person });
+export const setEvent = (group: string, event: string | null) => call<null>("bunot_set_event", { p_group: group, p_event: event });
+
+export interface ChainLink {
+  giver: string;
+  receiver: string;
+  wishes: string[];
+}
+export const reveal = (group: string) => (previewing() ? Promise.resolve(demoChains()) : call<ChainLink[][]>("bunot_reveal", { p_group: group }));
+
+export const groupLink = (code: string) => `${window.location.origin}/bunot/${code}`;
+export const personalLink = (token: string) => `${window.location.origin}/bunot/p/${token}`;
+
+/** What a party invite shows about its exchange (no names). */
+export interface ExchangeInfo {
+  name: string;
+  kind: Kind;
+  join_mode: JoinMode;
+  party_date: string | null;
+  venue: string | null;
+  budget: number | null;
+  weekly_budget: number | null;
+  note: string | null;
+  themes: Theme[];
+  steals_max: number;
+  draw_on: string | null;
+  drawn: boolean;
+  code: string;
+}
+export async function exchangeForInvite(slug: string): Promise<ExchangeInfo | null> {
+  const { data, error } = await supabase.rpc("bunot_for_invite", { p_slug: slug });
+  if (error) return null;
+  return (data as ExchangeInfo | null) ?? null;
+}
+
+// ── The people in the exchange (no account) ───────────────────────────
+
+export interface Opened extends ExchangeInfo {
+  people: { id: string; name: string; taken: boolean }[];
+  personal?: boolean;
+  closed?: boolean;
+}
+
+export interface Mine extends Omit<Opened, "people" | "personal" | "closed"> {
+  me: { id: string; name: string; wishes: string[]; first_time: boolean; pick_changed_at: string | null };
+  pick: { name: string; wishes: string[] } | null;
+}
+
+export type MeResult = Mine | { error: "wrong_pin"; left: number } | { error: "locked"; minutes: number } | { error: "not_found" | "pin_format" };
+
+export async function openGroup(code: string | null, token: string | null): Promise<Opened | null> {
+  if (previewing()) return demoOpened();
+  const { data, error } = await supabase.rpc("bunot_open", { p_code: code, p_token: token });
+  if (error) throw error;
+  return (data as Opened | null) ?? null;
+}
+
+export async function openMine(args: { code: string | null; person: string | null; token: string | null; pin: string; wishes?: string[] }): Promise<MeResult> {
+  if (previewing()) return args.pin === "0000" ? { error: "wrong_pin", left: 3 } : demoMine(!args.wishes);
+  const { data, error } = await supabase.rpc("bunot_me", {
+    p_code: args.code,
+    p_person: args.person,
+    p_token: args.token,
+    p_pin: args.pin,
+    p_wishes: args.wishes ?? null,
+  });
+  if (error) throw error;
+  return data as MeResult;
+}
+
+/** "That wasn't me": the name was already opened by someone else. */
+export async function flagName(args: { code: string | null; person: string | null; token: string | null }) {
+  await supabase.rpc("bunot_flag", { p_code: args.code, p_person: args.person, p_token: args.token });
+}
+
+// Remembered on this phone so coming back opens straight to your paper.
+const pinKey = (where: string) => `bunot:me:${where}`;
+export function rememberMe(where: string, person: string, pin: string) {
+  try {
+    localStorage.setItem(pinKey(where), JSON.stringify({ person, pin }));
+  } catch {
+    /* they'll type it again */
+  }
+}
+export function recallMe(where: string): { person: string; pin: string } | null {
+  try {
+    const raw = localStorage.getItem(pinKey(where));
+    return raw ? (JSON.parse(raw) as { person: string; pin: string }) : null;
+  } catch {
+    return null;
+  }
+}
+export function forgetMe(where: string) {
+  try {
+    localStorage.removeItem(pinKey(where));
+  } catch {
+    /* nothing kept */
+  }
+}
+
+/** The theme for this week: the latest one whose date has come, else the next one. */
+export function currentTheme(themes: Theme[], today = iso(new Date())): number {
+  const dated = themes.map((t, i) => ({ ...t, i })).filter((t) => t.date);
+  const past = dated.filter((t) => t.date <= today);
+  if (past.length) return past[past.length - 1].i;
+  return dated[0]?.i ?? -1;
+}

@@ -165,9 +165,17 @@ const admitStub = (guestName: string, count: number | null | undefined) => {
 <p class="fi" style="margin:2px 0 0;color:${INK}!important;font-size:15px;">${esc(guestName.trim())}${n > 2 ? " &amp; party" : n === 2 ? " + 1" : ""}</p>`;
 };
 
+/** Bunot: the guest is in the party's exchange. Their link opens their paper (and their wishlist). */
+function exchangeBlock(x: { kind: string; url: string }) {
+  const draw = x.kind === "weekly" || x.kind === "once";
+  return `${label(draw ? "Monito monita" : "Exchange gift")}
+${p(draw ? "You’re in the exchange. Open your link, set a 4-digit PIN, and write your wishlist. Once names are drawn, your monito is waiting there. Keep this link to yourself." : "You’re in the exchange gift. Bring one wrapped gift to the party.", 12)}
+${draw ? buttons([{ label: "Open my paper", url: x.url, solid: true }]) : ""}`;
+}
+
 /** "You're on the list" (or "Thank you for letting us know"), sent right after an RSVP. */
 export function guestConfirmation(
-  o: Common & { attending: boolean | null; guestCount: number | null; dietary?: string; message?: string; premium: boolean; remindsLater: boolean },
+  o: Common & { /** Bunot: the guest is in this party's exchange; their own link. */ exchange?: { kind: string; url: string }; attending: boolean | null; guestCount: number | null; dietary?: string; message?: string; premium: boolean; remindsLater: boolean },
 ): { subject: string; html: string } {
   const b = basics(o);
   const declined = o.attending === false;
@@ -228,6 +236,7 @@ ${ticket({
   stub: `${admitStub(o.guestName, o.guestCount)}${detail("Where", esc(b.where))}${detail("Dress code", esc(b.dress))}${detail("Dietary needs", esc(o.dietary?.trim() ?? ""))}${note}`,
 })}
 ${buttons([...(cal ? [{ label: "Add to calendar", url: cal, solid: true }] : []), ...(b.map ? [{ label: "Get directions", url: b.map }] : [])])}
+${o.exchange ? exchangeBlock(o.exchange) : ""}
 ${p(`Plans changed? Update your reply on the <a href="${esc(b.link)}" style="color:${INK}!important;">invitation</a>.`, reminder ? 10 : 26)}
 ${reminder}
 ${signed(b.hosts)}
