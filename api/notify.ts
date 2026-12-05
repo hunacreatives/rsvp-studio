@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { clean, esc, isEmail, normalizePhone } from "./_lib/email.js";
-import { customerReplyTo, reqCode, FROM, firstName, layout, leadRepliesOn, leadReplyAddress, partnerLayout, makeSendMail, ratingButtons, readLeadToken, readTipsToken, serviceFooter, STUDIO_INBOX, SUPPORT_TOPIC, threadHeaders } from "./_lib/support-mail.js";
+import { customerReplyTo, reqCode, FROM, firstName, layout, ctaBox, leadRepliesOn, leadReplyAddress, partnerLayout, makeSendMail, ratingButtons, readLeadToken, readTipsToken, serviceFooter, STUDIO_INBOX, SUPPORT_TOPIC, threadHeaders } from "./_lib/support-mail.js";
 import { customerMessageEmails } from "./_lib/support-notify.js";
 import { sendInvoiceEmail } from "./_lib/billing-mail.js";
 import { captureError } from "./_lib/sentry.js";
@@ -396,22 +396,45 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (linkError || !gl?.properties?.action_link) return res.status(500).json({ error: "Their account is ready, but the sign-in link failed. Send the invite again." });
         link = gl.properties.action_link;
       }
-      const { data: site } = await supabaseAdmin.from("wedding_sites").select("slug, published_at").eq("event_id", ev.id).maybeSingle();
+      const { data: site } = await supabaseAdmin.from("wedding_sites").select("slug, published_at, published_content, published_presentation").eq("event_id", ev.id).maybeSingle();
       const live = site?.published_at && site.slug ? `${origin}/invite/${site.slug}` : "";
       const who = firstName(ev.client_name || "") || "there";
+      // The live site's own details for the box: cover, date, venue, and how replies are grouped.
+      const c = (site?.published_content ?? {}) as { eventDate?: string; primaryLocation?: { name?: string }; guestGroupBy?: string[] };
+      const pres = (site?.published_presentation ?? {}) as { activeTemplateId?: string; byTemplate?: Record<string, { heroImage?: { masterUrl?: string } }> };
+      const cover = pres.activeTemplateId ? pres.byTemplate?.[pres.activeTemplateId]?.heroImage?.masterUrl : undefined;
+      const day = c.eventDate && /^\d{4}-\d{2}-\d{2}/.test(c.eventDate)
+        ? new Date(`${c.eventDate.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })
+        : "";
+      const meta = [day, c.primaryLocation?.name ? esc(c.primaryLocation.name) : ""].filter(Boolean).join(" &middot; ");
+      const sorted = c.guestGroupBy?.[0] ? ` sorted by ${esc(c.guestGroupBy[0])}` : "";
+      const title = ev.name.includes(" · ") ? ev.name.split(" · ").slice(1).join(" · ") : ev.name;
+      const cta = { label: created ? "Set up your account" : "See your replies", url: link };
       sends.push(
         sendMail({
           from: FROM,
           to: email,
-          subject: `Your site for ${ev.name} is ready`,
+          subject: live ? `Your ${ev.name.split(" · ")[0]} invite is live` : `Your site for ${ev.name} is ready`,
           html: partnerLayout(
             origin,
-            `It’s ready, ${esc(who)}.`,
-            `We’ve finished <strong>${esc(ev.name)}</strong>${live ? `. It’s live at <a href="${live}" style="color:#2f61d5;">${esc(live.replace(/^https:\/\//, ""))}</a>` : ""}.<br><br>
-            Your account keeps everything in one place: every RSVP as it comes in (we email you each one too), your guest list, and a direct line to us.<br><br>
-            ${created ? "Your account is ready: the button below signs you in and asks you to choose a password. The link works once." : `Log in with <strong>${esc(email)}</strong>, or “Sign in with Google” using that address.`}`,
-            { label: created ? "Set up your account" : "Open your event", url: link },
+            live ? `Your invite is out in the world, ${esc(who)}.` : `It’s ready, ${esc(who)}.`,
+            `${live ? `${esc(ev.name)} is live. Share the link, and every reply comes straight&nbsp;to&nbsp;you.` : `We’ve finished <strong>${esc(ev.name)}</strong>.`}<br><br>
+            Each RSVP lands in your account${sorted}, with a copy in your inbox. No more counting heads in the&nbsp;GC.`,
+            cta,
             "You’re receiving this because The RSVP Studio made your event website. Questions? Just reply to this email.",
+            {
+              tagline: "We’re here until the last RSVP.",
+              box: ctaBox({
+                image: live ? cover : undefined,
+                imageAlt: esc(ev.name),
+                label: "Your event",
+                title: esc(title),
+                meta,
+                link: live ? live.replace(/^https:\/\//, "") : undefined,
+                cta,
+                note: created ? "You’ll pick a password on the way in.<br>The link works&nbsp;once." : `Log in with <strong>${esc(email)}</strong><br>or “Sign in with Google” with that&nbsp;address.`,
+              }),
+            },
           ),
           replyTo: STUDIO_INBOX,
         }),

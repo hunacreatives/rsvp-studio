@@ -45,7 +45,8 @@ export function makeSendMail(resend: Resend | null) {
 // receives pass { ad: false } (no card, no sign-off, the team footer).
 const SITE_URL = "https://thersvpstudio.com";
 /** Our sign-off on emails to hosts and clients (never on guests' emails: those are the couple's). */
-export const TAGLINE = `<p style="margin:0 0 18px;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:15px;line-height:1.5;color:#4a4b63 !important;">Your celebration is our celebration, too.</p>`;
+const taglineHtml = (text: string) => `<p style="margin:0 0 18px;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:15px;line-height:1.5;color:#4a4b63 !important;">${text}</p>`;
+export const TAGLINE = taglineHtml("Your celebration is our celebration, too.");
 const STAFF_FOOTER = "Sent to The RSVP Studio team.";
 
 /**
@@ -82,10 +83,10 @@ export function navyButton(label: string, url: string, align: "center" | "left" 
 }
 
 /** The footer every branded email shares: sign-off, social, site links, why they got it. */
-export function brandFooter(footer: string, opts: { tagline?: boolean } = {}) {
+export function brandFooter(footer: string, opts: { tagline?: boolean | string } = {}) {
   const muted = `class="fs" style="color:#868697 !important;text-decoration:none;"`;
   return `<tr><td align="center" style="padding:0 32px 34px;">
-${opts.tagline === false ? "" : TAGLINE}
+${opts.tagline === false ? "" : typeof opts.tagline === "string" ? taglineHtml(opts.tagline) : TAGLINE}
 <table role="presentation" width="160" cellpadding="0" cellspacing="0"><tr><td style="border-top:1px solid #dcdce2;font-size:0;line-height:0;">&nbsp;</td></tr></table>
 <p class="fs" style="margin:18px 0 12px;font-size:12px;color:#868697 !important;"><a href="https://www.instagram.com/rsvpstudioo/" ${muted}>Instagram</a>&nbsp;&middot;&nbsp;<a href="https://www.facebook.com/thersvpstudio/" ${muted}>Facebook</a></p>
 <p class="fs" style="margin:0 0 12px;font-size:12px;color:#868697 !important;"><a href="${SITE_URL}" ${muted}>The RSVP Studio</a>&nbsp;&nbsp;|&nbsp;&nbsp;<a href="${SITE_URL}/services" ${muted}>Services</a>&nbsp;&nbsp;|&nbsp;&nbsp;<a href="${SITE_URL}/portfolio" ${muted}>Our work</a>&nbsp;&nbsp;|&nbsp;&nbsp;<a href="${SITE_URL}/faqs" ${muted}>FAQs</a></p>
@@ -136,10 +137,11 @@ ${brandFooter(footer ?? (team ? STAFF_FOOTER : SETTINGS_FOOTER), { tagline: !tea
 
 // The partner welcome has its own look (same brand, set apart from service emails):
 // a soft blue page, the three characters on top, a "Partner program" label, navy button.
-export function partnerLayout(site: string, heading: string, body: string, cta: { label: string; url: string }, footer: string) {
+// opts.box: a CTA box (see ctaBox) in place of the bare button; opts.tagline: our sign-off, reworded.
+export function partnerLayout(site: string, heading: string, body: string, cta: { label: string; url: string }, footer: string, opts: { box?: string; tagline?: string; preheader?: string } = {}) {
   return `<!doctype html><html><head>${emailHead()}</head>
 <body style="margin:0;padding:0;background:#eef3ff;" bgcolor="#eef3ff">
-${preheaderHtml(previewOf(body))}
+${preheaderHtml(opts.preheader ?? previewOf(body))}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#eef3ff" style="background:#eef3ff;"><tr><td align="center" style="padding:32px 12px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;"><tr><td align="center" style="padding:0 0 18px;">
 <img src="${site}/email/partner-characters.png" width="220" alt="" style="display:block;width:220px;max-width:70%;height:auto;border:0;" />
@@ -150,10 +152,27 @@ ${preheaderHtml(previewOf(body))}
 <tr><td align="center" style="font-family:Inter,Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#2f61d5 !important;text-align:center;">The RSVP Studio</td></tr>
 <tr><td align="center" class="fi" style="padding-top:12px;font-family:Georgia,serif;font-size:28px;line-height:1.25;color:#000727 !important;text-align:center;">${heading}</td></tr>
 <tr><td class="fb" style="padding-top:14px;font-size:15px;line-height:1.65;color:#25265e !important;">${body}</td></tr>
-<tr><td align="center" style="padding:28px 0 30px;">${navyButton(cta.label, cta.url)}</td></tr>
+${opts.box ? `<tr><td style="padding:26px 0 30px;">${opts.box}</td></tr>` : `<tr><td align="center" style="padding:28px 0 30px;">${navyButton(cta.label, cta.url)}</td></tr>`}
 </table></td></tr>
-${brandFooter(footer)}
+${brandFooter(footer, opts.tagline ? { tagline: opts.tagline } : {})}
 </table></td></tr></table></body></html>`;
+}
+
+/** A soft-blue box around the main action: the event's cover, its name, date and place, the live
+ *  link, the button, and one quiet line under it. Text arguments are HTML (escape before passing). */
+export function ctaBox(b: { image?: string; imageAlt?: string; label: string; title: string; meta?: string; link?: string; cta: { label: string; url: string }; note?: string }) {
+  const href = b.link ? `https://${b.link.replace(/^https?:\/\//, "")}` : b.cta.url;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#eef3ff" style="background:#eef3ff;border-radius:18px;">
+${b.image ? `<tr><td style="padding:14px 14px 0;"><a href="${href}"><img src="${b.image}" width="100%" alt="${b.imageAlt ?? ""}" style="display:block;width:100%;height:auto;border:0;border-radius:12px;" /></a></td></tr>` : ""}
+<tr><td align="center" style="padding:20px 20px 0;text-align:center;">
+<p style="margin:0;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#2f61d5 !important;">${b.label}</p>
+<p class="fi" style="margin:8px 0 4px;font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:1.3;color:#000727 !important;">${b.title}</p>
+${b.meta ? `<p class="fb" style="margin:0 0 4px;font-size:14px;line-height:1.6;color:#4a4b63 !important;">${b.meta}</p>` : ""}
+${b.link ? `<p style="margin:0;font-size:14px;line-height:1.6;"><a href="${href}" style="color:#2f61d5 !important;text-decoration:none;">${b.link}</a></p>` : ""}
+</td></tr>
+<tr><td align="center" style="padding:20px 20px 0;">${navyButton(b.cta.label, b.cta.url)}</td></tr>
+<tr><td align="center" class="fs" style="padding:14px 20px 22px;font-size:12.5px;line-height:1.6;color:#868697 !important;text-align:center;">${b.note ?? ""}</td></tr>
+</table>`;
 }
 
 // ---------------------------------------------------------------------------
