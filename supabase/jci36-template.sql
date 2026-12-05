@@ -54,10 +54,11 @@ begin
     'rsvpQuestions', jsonb_build_array(
       jsonb_build_object('id', 'chapter', 'label', 'LO Chapter', 'type', 'text', 'required', true),
       jsonb_build_object('id', 'position', 'label', 'Chapter Position', 'type', 'text', 'required', true),
-      jsonb_build_object('id', 'arrival', 'label', 'Date of Arrival', 'type', 'text', 'required', true),
-      jsonb_build_object('id', 'departure', 'label', 'Date of Departure', 'type', 'text', 'required', true),
-      jsonb_build_object('id', 'hotel', 'label', 'Hotel Staying', 'type', 'text'),
-      jsonb_build_object('id', 'flight', 'label', 'Flight Details', 'type', 'text')),   -- Food Allergies = the reply's dietary note
+      jsonb_build_object('id', 'arrival', 'label', 'Date of Arrival', 'type', 'text'),
+      jsonb_build_object('id', 'arrivalFlight', 'label', 'Arrival Flight Number', 'type', 'text'),
+      jsonb_build_object('id', 'departure', 'label', 'Date of Departure', 'type', 'text'),
+      jsonb_build_object('id', 'departureFlight', 'label', 'Departure Flight Number', 'type', 'text'),
+      jsonb_build_object('id', 'hotel', 'label', 'Hotel Staying', 'type', 'text')),   -- Food Allergies = the reply's dietary note
     'custom', '{}'::jsonb);
 
   v_pres := jsonb_build_object(
@@ -98,6 +99,28 @@ where ws.slug = 'jci36'
   and not (ws.published_content->'rsvpQuestions') @> '[{"id":"flight"}]'::jsonb;
 -- Check: 6 questions, the last is Flight Details.
 select jsonb_array_length(published_content->'rsvpQuestions') as n, published_content->'rsvpQuestions'->-1->>'label' as last
+from wedding_sites where slug = 'jci36';
+
+
+-- PART 2c — Dec 5 round 2: a flight number after each date (replaces Flight Details); dates optional.
+--   Sets the whole question list, so it's safe to re-run.
+update wedding_sites
+set published_content = jsonb_set(published_content, '{rsvpQuestions}', q.v),
+    draft_content = jsonb_set(draft_content, '{rsvpQuestions}', q.v),
+    updated_at = now()
+from (select '[
+  {"id":"chapter","label":"LO Chapter","type":"text","required":true},
+  {"id":"position","label":"Chapter Position","type":"text","required":true},
+  {"id":"arrival","label":"Date of Arrival","type":"text"},
+  {"id":"arrivalFlight","label":"Arrival Flight Number","type":"text"},
+  {"id":"departure","label":"Date of Departure","type":"text"},
+  {"id":"departureFlight","label":"Departure Flight Number","type":"text"},
+  {"id":"hotel","label":"Hotel Staying","type":"text"}]'::jsonb as v) q
+where slug = 'jci36';
+-- Check: 7 questions · Arrival Flight Number 4th · Hotel Staying last.
+select jsonb_array_length(published_content->'rsvpQuestions') as n,
+       published_content->'rsvpQuestions'->3->>'label' as fourth,
+       published_content->'rsvpQuestions'->-1->>'label' as last
 from wedding_sites where slug = 'jci36';
 
 
