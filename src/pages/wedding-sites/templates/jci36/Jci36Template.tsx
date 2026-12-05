@@ -17,7 +17,8 @@ import { JCI_CSS, JCI_HTML, initJci } from "./page";
  * names and the platform's styles can't collide.
  *
  * The form's answers go in as the site's RSVP questions (ids chapter, position, arrival, departure,
- * hotel, set by the SQL); the phone is the guest's contact, the email optional.
+ * hotel, flight, set by the SQL); Food Allergies goes in as the reply's dietary note; the phone is the
+ * guest's contact, the email optional.
  */
 
 // The envelope first: the moment this chunk loads, ask for this device's envelope (the opener's only
@@ -35,7 +36,7 @@ if (typeof document !== "undefined" && !document.getElementById("jci36-env-prelo
   }
 }
 
-type Reply = { name: string; phone: string; email: string; chapter: string; position: string; arrival: string; departure: string; hotel: string; website: string };
+type Reply = { name: string; phone: string; email: string; chapter: string; position: string; arrival: string; departure: string; hotel: string; flight: string; allergies: string; website: string };
 
 export default function Jci36Template({ content, editorPreview = false, live = false, demo = false, gallery = false }: TemplateProps<BaseTemplateSettings>) {
   loadFontFamilies("jci36", ["Playfair+Display:ital,wght@0,600;0,700;1,600", "Arimo:ital,wght@0,400;0,700;1,400", "Inter:wght@500;600"]);
@@ -75,10 +76,10 @@ export default function Jci36Template({ content, editorPreview = false, live = f
             website: r.website,
             attending: "yes",
             guests: 1,
-            dietary: "",
+            dietary: r.allergies,
             g: inv?.token ?? "",
             answers: Object.fromEntries(
-              Object.entries({ chapter: r.chapter, position: r.position, arrival: r.arrival, departure: r.departure, hotel: r.hotel }).filter(([, v]) => v),
+              Object.entries({ chapter: r.chapter, position: r.position, arrival: r.arrival, departure: r.departure, hotel: r.hotel, flight: r.flight }).filter(([, v]) => v),
             ),
           }),
         });

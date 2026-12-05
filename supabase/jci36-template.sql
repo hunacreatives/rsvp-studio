@@ -56,7 +56,8 @@ begin
       jsonb_build_object('id', 'position', 'label', 'Chapter Position', 'type', 'text', 'required', true),
       jsonb_build_object('id', 'arrival', 'label', 'Date of Arrival', 'type', 'text', 'required', true),
       jsonb_build_object('id', 'departure', 'label', 'Date of Departure', 'type', 'text', 'required', true),
-      jsonb_build_object('id', 'hotel', 'label', 'Hotel Staying', 'type', 'text')),
+      jsonb_build_object('id', 'hotel', 'label', 'Hotel Staying', 'type', 'text'),
+      jsonb_build_object('id', 'flight', 'label', 'Flight Details', 'type', 'text')),   -- Food Allergies = the reply's dietary note
     'custom', '{}'::jsonb);
 
   v_pres := jsonb_build_object(
@@ -85,6 +86,19 @@ select e.name, e.managed_by_studio, ws.slug, ws.published_presentation->>'active
        ws.published_at is not null as published, event_is_premium(e.id) as premium
 from wedding_sites ws join events e on e.id = ws.event_id where ws.slug = 'jci36';
 -- Then open thersvpstudio.com/invite/jci36
+
+
+-- PART 2b — Dec 5 client feedback: add Flight Details to the live site's questions (Food Allergies
+--   uses the built-in dietary note). Safe to re-run.
+update wedding_sites ws
+set published_content = jsonb_set(ws.published_content, '{rsvpQuestions}', (ws.published_content->'rsvpQuestions') || '[{"id":"flight","label":"Flight Details","type":"text"}]'::jsonb),
+    draft_content = jsonb_set(ws.draft_content, '{rsvpQuestions}', (ws.draft_content->'rsvpQuestions') || '[{"id":"flight","label":"Flight Details","type":"text"}]'::jsonb),
+    updated_at = now()
+where ws.slug = 'jci36'
+  and not (ws.published_content->'rsvpQuestions') @> '[{"id":"flight"}]'::jsonb;
+-- Check: 6 questions, the last is Flight Details.
+select jsonb_array_length(published_content->'rsvpQuestions') as n, published_content->'rsvpQuestions'->-1->>'label' as last
+from wedding_sites where slug = 'jci36';
 
 
 -- PART 3 — LATER, once the client has an account (don't run now): ask Claude for the hand-over SQL

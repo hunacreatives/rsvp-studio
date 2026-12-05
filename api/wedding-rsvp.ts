@@ -181,9 +181,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   // Answers to the hosts' own questions (content.rsvpQuestions; just the first on free
   // sites), kept by question label so they read back even if a question is edited later.
+  // The builder caps a site at 5 (content/normalize.ts); only a studio-built bespoke site,
+  // whose questions are set by SQL (e.g. jci36), can carry more, so the cap here is 8.
   const qs = (((site.published_content as { rsvpQuestions?: unknown }).rsvpQuestions ?? []) as { id?: string; label?: string; type?: string; options?: string[] }[])
     .filter((q) => q && typeof q.label === "string" && q.label.trim())
-    .slice(0, premium ? 5 : 1);
+    .slice(0, premium ? 8 : 1);
   const rawAnswers = (body.answers && typeof body.answers === "object" ? body.answers : {}) as Record<string, unknown>;
   const answers: Record<string, string> = {};
   if (attending !== false) {
