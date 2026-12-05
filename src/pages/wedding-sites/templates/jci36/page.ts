@@ -58,7 +58,7 @@ export function initJci(root: ShadowRoot, JCI_API: any): void {
         const vh = heroVH, ht = document.querySelector('.herotext');
         b.style.setProperty('--vh', vh + 'px'); s.style.height = '';
         ht.style.setProperty('--hs', 1);
-        const natural = ht.offsetHeight, top = Math.min(112, vh * .135), room = vh - top - 92;
+        const natural = ht.offsetHeight, top = Math.min(78, vh * .095), room = vh - top - 140;  // Dec 5: the stack sits higher, clear of the border's bottom garden
         const sc = Math.min(1, room / natural);
         ht.style.setProperty('--hs', sc);
         ht.style.setProperty('--ht', (top + Math.max(0, (room - natural * sc) / 2)) + 'px');
