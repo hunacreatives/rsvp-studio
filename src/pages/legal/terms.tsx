@@ -77,8 +77,8 @@ export default function Terms() {
       <div>
         <h2>5. Payments</h2>
         <p>
-          Online payments are processed by PayMongo (GCash, Maya, cards and QR Ph); their terms also apply to the
-          payment. Your receipt appears in your dashboard once a payment goes through. Studio project refunds and
+          Card and PayPal payments are processed by PayPal, and their terms also apply to the payment. GCash, Maya
+          and bank payments go straight to us and are confirmed once we see them arrive. Your receipt appears in your dashboard once a payment goes through. Studio project refunds and
           cancellations follow your project agreement. A website publishing fee isn&rsquo;t refundable once the site
           has been published, unless the law says otherwise or we&rsquo;re unable to provide the service — in which case
           we&rsquo;ll make it right.

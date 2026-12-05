@@ -111,6 +111,6 @@ export function defaultAvatar(seed: string | null | undefined) {
   return `/account/avatars/avatar-${String((h % 12) + 1).padStart(2, "0")}.svg?v=2`;
 }
 
-const METHOD: Record<string, string> = { gcash: "GCash", paymaya: "Maya", maya: "Maya", card: "card", qrph: "QR Ph", grab_pay: "GrabPay", bank_transfer: "bank transfer", cash: "cash", other: "other" };
+const METHOD: Record<string, string> = { gcash: "GCash", paymaya: "Maya", maya: "Maya", card: "card", qrph: "QR Ph", grab_pay: "GrabPay", bank_transfer: "bank transfer", paypal: "PayPal", bdo: "BDO", bpi: "BPI", cash: "cash", other: "other" };
 /** How an invoice was paid, in words: "gcash" → "GCash". */
 export const paidByLabel = (m: string | null | undefined) => (m ? (METHOD[m.toLowerCase()] ?? m) : "");

@@ -1,6 +1,7 @@
 User-agent: *
 Disallow: /account
 Disallow: /studio
+Disallow: /pay/
 Disallow: /internal
 Disallow: /api/
 

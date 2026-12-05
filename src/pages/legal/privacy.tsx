@@ -45,8 +45,8 @@ export default function Privacy() {
         </p>
         <p>
           <strong>Payments.</strong> The amount, what it&rsquo;s for, the payment method (e.g. GCash, Maya, card)
-          and the payment reference. Card and wallet details are entered on PayMongo&rsquo;s secure page — we
-          never receive or store them.
+          and the payment reference. Card details are entered on PayPal&rsquo;s secure page — we never receive or
+          store them. For GCash, Maya and bank transfers, we only keep the reference number you send us.
         </p>
         <p>
           <strong>Technical data.</strong> Our hosting and security services log standard data such as IP
@@ -102,7 +102,7 @@ export default function Privacy() {
           <li><strong>Resend</strong> — sending and receiving our emails.</li>
           <li><strong>Cloudflare</strong> — storing and serving photos uploaded to event websites.</li>
           <li><strong>Sentry</strong> — error reports, so we can fix problems on the site.</li>
-          <li><strong>PayMongo</strong> — online payments (GCash, Maya, cards, QR Ph).</li>
+          <li><strong>PayPal</strong> — card and PayPal payments.</li>
           <li><strong>Google</strong> — &ldquo;Sign in with Google&rdquo;, if you use it, the fonts our pages load, and Google Analytics.</li>
           <li><strong>Meta</strong> — the Meta pixel on our own pages, to measure our Facebook and Instagram ads.</li>
           <li><strong>Authorities or advisors</strong> — only where the law requires it, or to establish or defend legal claims.</li>

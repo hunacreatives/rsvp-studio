@@ -22,6 +22,7 @@ import Blog from "../pages/blog/page";
 import Privacy from "../pages/legal/privacy";
 import Terms from "../pages/legal/terms";
 const RatePage = lazy(() => import("../pages/rate/page"));
+const PayPage = lazy(() => import("../pages/pay/PayPage"));
 const BlogPost = lazy(() => import("../pages/blog/post"));
 const StudioBlog = lazy(() => import("../pages/studio/pages/BlogPage"));
 const StudioRevenue = lazy(() => import("../pages/studio/pages/RevenuePage"));
@@ -98,6 +99,7 @@ const routes: RouteObject[] = [
   { path: "/privacy", element: <Privacy /> },
   { path: "/terms", element: <Terms /> },
   { path: "/rate", element: <RatePage /> },
+  { path: "/pay/:paymentId", element: <PayPage /> },
   { path: "/p/:code", element: <PartnerLink /> },
   { path: "/partners", element: <PartnerInquiry /> },
   { path: "/creators", element: <PartnerInquiry /> },

@@ -24,6 +24,9 @@ const METHOD_LABEL: Record<string, string> = {
   billease: "BillEase",
   bank_transfer: "bank transfer",
   cash: "cash",
+  paypal: "PayPal",
+  bdo: "BDO",
+  bpi: "BPI",
 };
 export const methodLabel = (m: string | null | undefined) => (m ? (METHOD_LABEL[m.toLowerCase()] ?? m) : "");
 

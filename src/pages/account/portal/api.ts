@@ -371,9 +371,9 @@ export async function loadGuests(project: Pick<Project, "id" | "table_name">) {
 }
 
 /**
- * Start a PayMongo checkout (api/pay-checkout.ts) for an invoice, to publish a
+ * Start a checkout (api/pay-checkout.ts) for an invoice, to publish a
  * DIY website, or (`upgrade`) to make a free-template site Premium. Returns the
- * PayMongo page to send the customer to, or `free` when nothing is owed (e.g. a free template).
+ * checkout page (/pay/:id) to send the customer to, or `free` when nothing is owed (e.g. a free template).
  */
 export async function startCheckout(target: { invoiceId: string } | { eventId: string; upgrade?: boolean; domain?: string; renewDomain?: boolean; smsPack?: 100 | 300 | 600 }): Promise<{ checkoutUrl?: string; free?: boolean }> {
   const { data } = await supabase.auth.getSession();
@@ -552,10 +552,10 @@ export async function broadcast(o: { eventId: string; audience: BroadcastAudienc
   return json;
 }
 
-/** A payment's status, for the "checking your payment…" screen after PayMongo sends the customer back. */
+/** A payment's status, for the "checking your payment…" screen after checkout sends the customer back. */
 export async function paymentStatus(paymentId: string) {
   const { data } = await supabase.from("payments").select("status, method").eq("id", paymentId).maybeSingle();
-  return (data ?? null) as { status: "pending" | "paid" | "failed" | "expired"; method: string | null } | null;
+  return (data ?? null) as { status: "pending" | "reviewing" | "paid" | "failed" | "expired"; method: string | null } | null;
 }
 
 /**

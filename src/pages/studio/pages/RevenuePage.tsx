@@ -306,7 +306,7 @@ export default function RevenuePage() {
           )}
         </section>
       </div>
-      <p className="mt-6 text-[12px] text-[var(--slate)]">Before PayMongo fees.</p>
+      <p className="mt-6 text-[12px] text-[var(--slate)]">Before payment fees.</p>
     </>
   );
 }

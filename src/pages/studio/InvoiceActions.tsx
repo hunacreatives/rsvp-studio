@@ -102,7 +102,7 @@ function RecordPayment({ inv, busy, error, onClose, onSave }: { inv: Invoice; bu
   const [sendReceipt, setSendReceipt] = useState(true);
   return (
     <Modal open onClose={onClose} title={`Record a payment — ${formatMoney(inv.amount)}`}>
-      <p className="-mt-2 mb-5 text-[14px] text-[var(--slate)]">For payments made outside the online checkout. Online (PayMongo) payments are recorded automatically.</p>
+      <p className="-mt-2 mb-5 text-[14px] text-[var(--slate)]">For payments made outside the online checkout. Online checkout payments are recorded automatically.</p>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Date received">
           <Input type="date" value={paidOn} max={manilaToday()} onChange={(e) => setPaidOn(e.target.value)} />

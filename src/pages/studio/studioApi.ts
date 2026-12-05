@@ -346,6 +346,42 @@ export async function deleteHoliday(day: string) {
 
 export type JobRun = { job: string; last_run_at: string; details: { reminders?: number; closed?: number; digest?: boolean; followups?: number; errors?: string[] } | null };
 
+// ---------------------------------------------------------------------------
+// Payments to confirm (supabase/paypal-manual-payments.sql): a customer paid by QR
+// (GCash / Maya / bank) and sent the reference, or PayPal is holding one for review.
+
+export type PaymentToConfirm = {
+  id: string;
+  amount_centavos: number;
+  description: string | null;
+  method: string | null;
+  provider: string | null;
+  provider_ref: string | null;
+  claimed_at: string | null;
+  payer: { full_name: string | null; email: string | null } | null;
+};
+
+export async function loadPaymentsToConfirm() {
+  const { data } = await supabase
+    .from("payments")
+    .select("id, amount_centavos, description, method, provider, provider_ref, claimed_at, payer:profiles!payments_profile_id_fkey(full_name, email)")
+    .eq("status", "reviewing")
+    .order("claimed_at", { ascending: true });
+  return (data ?? []) as unknown as PaymentToConfirm[];
+}
+
+/** The money arrived (confirm → receipt + delivery) or it didn't (reject → "we couldn't find it" email). */
+export async function decidePayment(paymentId: string, decision: "confirm" | "reject") {
+  const { data } = await supabase.auth.getSession();
+  const res = await fetch(`/api/pay-checkout?op=manual-${decision}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token ?? ""}` },
+    body: JSON.stringify({ paymentId }),
+  });
+  const json = (await res.json().catch(() => ({}))) as { error?: string };
+  if (!res.ok) throw new Error(json.error ?? "That didn’t work. Try again.");
+}
+
 export async function loadJobRun(job = "support-daily") {
   const { data } = await supabase.from("support_job_runs").select("job, last_run_at, details").eq("job", job).maybeSingle();
   return (data ?? null) as JobRun | null;

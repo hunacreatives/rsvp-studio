@@ -8,7 +8,7 @@ import { PillButton } from "../ui";
 
 /**
  * One invoice, laid out to double as a printable receipt. Unpaid → "Pay now" opens
- * PayMongo (GCash, Maya, card, QR Ph); PayMongo sends them back here with ?paid=…,
+ * our checkout (/pay/:id: GCash, Maya, bank, card, PayPal), which sends them back here with ?paid=…,
  * and we wait for the confirmation before showing the receipt.
  */
 export default function InvoicePage() {

@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createClient } from "@supabase/supabase-js";
-import { createCheckoutSession, MIN_CENTAVOS, paymongoConfigured } from "./_lib/paymongo.js";
+import { MIN_CENTAVOS } from "./_lib/paymongo.js";
+import { payHandler } from "./_lib/pay-handlers.js";
 import { domainsReady, loadSettings, pesoPrice, quoteDomain, RateLimited } from "./_lib/domains.js";
 import { domainSearchHandler, domainStatusHandler } from "./_lib/domain-handlers.js";
 import { uploadUrlHandler } from "./_lib/media-handlers.js";
@@ -8,7 +9,8 @@ import { captureError } from "./_lib/sentry.js";
 import { siteHealthHandler } from "./_lib/health-handler.js";
 import { isSmsPack, SMS_PACKS, smsLive } from "./_lib/sms.js";
 
-// Start a PayMongo checkout for the signed-in customer:
+// Start a checkout for the signed-in customer — our own page, /pay/:id (src/pages/pay/PayPage.tsx),
+// with Card or PayPal (api/_lib/paypal.ts) and GCash / Maya / bank by QR (api/_lib/pay-handlers.ts):
 //   { invoiceId }  pay an open invoice on one of their events
 //   { eventId }    pay to publish their DIY website (price from Studio → Templates)
 //   { eventId, domain }          buy a custom domain for their site (api/_lib/domains.ts)
@@ -17,7 +19,7 @@ import { isSmsPack, SMS_PACKS, smsLive } from "./_lib/sms.js";
 //                  less anything already paid) — no credit on the site, an email per RSVP
 //   { eventId, smsPack: 100 | 300 | 600 }  texts for this event's guests (api/_lib/sms.ts)
 // The amount is always worked out here, never taken from the browser. A pending
-// payment row is saved first; api/paymongo-webhook.ts marks it paid.
+// payment row is saved first; api/_lib/fulfil-payment.ts marks it paid.
 
 const db = createClient(process.env.VITE_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
 
@@ -45,12 +47,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.query.op === "site-health") return siteHealthHandler(req, res);
   // Is texting switched on (SEMAPHORE_API_KEY in Vercel)? The builder hides the texts card until it is.
   if (req.query.op === "sms-status") return res.status(200).json({ enabled: smsLive() });
+  if (["pay-config", "paypal-order", "paypal-capture", "manual-claim", "manual-confirm", "manual-reject"].includes(String(req.query.op))) return payHandler(req, res);
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
   const token = (req.headers.authorization ?? "").replace(/^Bearer\s+/i, "");
   const { data: auth } = await db.auth.getUser(token);
   const user = auth?.user;
   if (!user) return res.status(401).json({ error: "Please sign in again to pay." });
-  if (!paymongoConfigured()) return res.status(503).json({ error: "Online payment isn’t switched on yet. Message us and we’ll help you pay another way." });
 
   const origin = `https://${req.headers["x-forwarded-host"] ?? req.headers.host}`;
   const body = (req.body ?? {}) as { invoiceId?: string; eventId?: string; upgrade?: boolean; domain?: string; renewDomain?: boolean; smsPack?: number };
@@ -180,7 +182,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     .from("payments")
     .select("id, checkout_url, amount_centavos")
     .eq("kind", kind)
-    .eq("status", "pending")
+    .in("status", ["pending", "reviewing"]) // already said they paid by QR → back to "we're checking"
     .eq("profile_id", user.id)
     .eq("description", name) // a publish checkout is never reused for an upgrade, or the other way round
     .gte("created_at", new Date(Date.now() - 20 * 3_600_000).toISOString())
@@ -188,7 +190,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     .limit(1);
   q = invoiceId ? q.eq("invoice_id", invoiceId) : q.eq("event_id", eventId);
   const { data: open } = await q;
-  if (open?.[0]?.checkout_url && open[0].amount_centavos === amountCentavos) return res.status(200).json({ checkout_url: open[0].checkout_url });
+  if (open?.[0]?.checkout_url?.includes("/pay/") && open[0].amount_centavos === amountCentavos) return res.status(200).json({ checkout_url: open[0].checkout_url });
 
   const { data: payment, error: insErr } = await db
     .from("payments")
@@ -211,22 +213,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(500).json({ error: "Couldn’t start the payment — please try again." });
   }
 
-  try {
-    const session = await createCheckoutSession({
-      amountCentavos,
-      name,
-      description,
-      email: user.email,
-      successUrl: `${back}?${returnParam}=${payment.id}`,
-      cancelUrl: `${back}?${returnParam === "upgraded" ? "upgrade_cancelled" : returnParam === "texts" ? "texts_cancelled" : returnParam === "domain" || returnParam === "renewed" ? "domain_cancelled" : "cancelled"}=1`,
-      metadata: { payment_id: payment.id, kind },
-    });
-    await db.from("payments").update({ checkout_session_id: session.id, checkout_url: session.checkoutUrl, updated_at: new Date().toISOString() }).eq("id", payment.id);
-    return res.status(200).json({ checkout_url: session.checkoutUrl });
-  } catch (e) {
-    console.error("checkout session failed", e);
-    await captureError(e, "pay-checkout:session", { payment: payment.id });
-    await db.from("payments").update({ status: "failed", raw: { error: String(e) }, updated_at: new Date().toISOString() }).eq("id", payment.id);
-    return res.status(502).json({ error: "Online payment isn’t available right now. Please try again in a few minutes, or message us." });
-  }
+  // Where /pay sends them afterwards: back to what they were doing, with ?paid=… (or ?upgraded=…)
+  // so that screen waits for the confirmation, exactly as it did after PayMongo.
+  const cancelParam = returnParam === "upgraded" ? "upgrade_cancelled" : returnParam === "texts" ? "texts_cancelled" : returnParam === "domain" || returnParam === "renewed" ? "domain_cancelled" : "cancelled";
+  const checkoutUrl = `${origin}/pay/${payment.id}`;
+  await db
+    .from("payments")
+    .update({
+      checkout_url: checkoutUrl,
+      return_urls: { success: `${back}?${returnParam}=${payment.id}`, cancel: `${back}?${cancelParam}=1`, back },
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", payment.id);
+  return res.status(200).json({ checkout_url: checkoutUrl });
 }

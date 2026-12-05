@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { usePortal } from "@/pages/account/portal/PortalContext";
 import { isOverdue } from "@/pages/account/portal/components/blocks";
-import { formatDate, formatMoney, timeAgo } from "@/pages/account/portal/format";
+import { formatDate, formatMoney, paidByLabel, timeAgo } from "@/pages/account/portal/format";
 import { CharacterTrio } from "@/components/CharacterLoader";
 import { StudioHeader } from "../StudioLayout";
 import { isOverdue as replyOverdue } from "@/pages/account/portal/support";
@@ -151,6 +151,7 @@ export default function OverviewPage() {
         <StudioHeader title={`${greeting}${first}.`} sub={summary} />
         <CharacterTrio className="hidden w-[240px] shrink-0 sm:block" />
       </div>
+      {demo ? null : <PaymentsToConfirm />}
       {demo ? null : <JobAlert />}
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
@@ -339,5 +340,62 @@ function JobAlert() {
         <span className="ml-1 whitespace-nowrap underline underline-offset-2">Details</span>
       </span>
     </Link>
+  );
+}
+
+/** Customers who paid by QR and are waiting on us. Only shows when there's one. */
+function PaymentsToConfirm() {
+  const [rows, setRows] = useState<studioApi.PaymentToConfirm[]>([]);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    studioApi.loadPaymentsToConfirm().then(setRows);
+  }, []);
+  if (!rows.length) return null;
+  const decide = async (id: string, decision: "confirm" | "reject") => {
+    if (decision === "reject" && !window.confirm("Couldn’t find this payment? We’ll email the customer to send a screenshot.")) return;
+    setBusy(id);
+    setError(null);
+    try {
+      await studioApi.decidePayment(id, decision);
+      setRows((r) => r.filter((x) => x.id !== id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That didn’t work.");
+    }
+    setBusy(null);
+  };
+  return (
+    <section className="mb-5 overflow-hidden rounded-[22px] border border-[#f0dca8] bg-[#fffbef]">
+      <div className="px-5 pb-2 pt-5 sm:px-6">
+        <h2 className="font-display text-[1.3rem] font-semibold text-[var(--ink)]">
+          {rows.length === 1 ? "A payment to confirm" : `${rows.length} payments to confirm`}
+        </h2>
+        <p className="text-[13.5px] text-[var(--slate)]">Find it in that account (GCash, BDO or BPI) by amount and reference. Confirming sends their receipt and unlocks what they paid&nbsp;for.</p>
+      </div>
+      <ul>
+        {rows.map((p) => (
+          <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#f0dca8] px-5 py-3.5 sm:px-6">
+            <div className="min-w-0 flex-1">
+              <p className="text-[15px] font-semibold text-[var(--ink)]">
+                {formatMoney(p.amount_centavos / 100)} <span className="font-normal text-[var(--slate)]">{p.provider === "paypal" ? "by PayPal (held for review)" : `to ${paidByLabel(p.method) || "QR"}`}</span>
+              </p>
+              <p className="truncate text-[13.5px] text-[var(--slate)]">
+                Ref <strong className="font-mono text-[var(--ink)]">{p.provider_ref}</strong> · {p.payer?.full_name || p.payer?.email || "Customer"} · {p.claimed_at ? timeAgo(p.claimed_at) : ""}
+              </p>
+              <p className="truncate text-[13px] text-[var(--slate)]">{p.description}</p>
+            </div>
+            <div className="flex gap-2">
+              <button type="button" disabled={busy === p.id} onClick={() => decide(p.id, "reject")} className="h-9 rounded-full border border-[var(--line)] bg-white px-4 text-[13.5px] font-medium disabled:opacity-50">
+                Can’t find it
+              </button>
+              <button type="button" disabled={busy === p.id} onClick={() => decide(p.id, "confirm")} className="h-9 rounded-full bg-[var(--ink)] px-4 text-[13.5px] font-semibold text-white disabled:opacity-50">
+                {busy === p.id ? "Working…" : "Confirm"}
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {error ? <p className="border-t border-[#f0dca8] px-6 py-3 text-[13.5px] text-[#b4311b]">{error}</p> : null}
+    </section>
   );
 }
