@@ -10,7 +10,7 @@
   color: var(--ink);
 }
 .bn-join { min-height: 100svh; background: linear-gradient(180deg, var(--bn-wash) 0%, var(--warm-white) 55%); padding: 28px 16px 40px; }
-.bn-join-inner { max-width: 520px; margin: 0 auto; display: grid; gap: 14px; }
+.bn-join-inner { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .bn-join-head { text-align: center; padding: 18px 8px 10px; }
 .bn-kicker { text-wrap: balance; margin: 0; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--slate); font-weight: 600; }
 .bn-title { margin: 10px 0 0; font-family: var(--font-display, Lora, Georgia, serif); font-weight: 600; font-size: clamp(30px, 8vw, 44px); line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
@@ -63,7 +63,7 @@
 .bn-name-btn.is-taken { background: #f6f4ef; }
 .bn-name-btn span { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--slate); }
 
-.bn-pin { display: block; width: 100%; margin-top: 16px; min-height: 64px; border-radius: 16px; border: 1px solid rgba(0, 7, 39, 0.16); text-align: center; font: inherit; font-size: 32px; letter-spacing: 0.6em; padding-left: 0.6em; outline: none; }
+.bn-pin { display: block; width: 100%; min-width: 0; margin-top: 16px; min-height: 64px; border-radius: 16px; border: 1px solid rgba(0, 7, 39, 0.16); text-align: center; font: inherit; font-size: 32px; letter-spacing: 0.6em; padding-left: 0.6em; outline: none; }
 .bn-pin:focus-visible, .bn-input:focus-visible, .bn-textarea:focus-visible, .bn-select:focus-visible { outline: none; }
 .bn-pin:focus { border-color: var(--bn-red); box-shadow: 0 0 0 3px rgba(163, 34, 58, 0.14); }
 .bn-pin-foot { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-top: 10px; }

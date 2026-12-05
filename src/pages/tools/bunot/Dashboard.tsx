@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import { useSignedIn } from "../seating/cloud";
@@ -190,10 +190,10 @@ export default function Dashboard() {
         <h1 className="mt-2 font-display text-[2rem] font-semibold leading-[1.1] tracking-[-0.02em] text-[var(--ink)] text-balance md:text-[2.6rem]">{group.name}</h1>
         <p className="mt-2 text-[15px] text-[var(--slate)]">
           {kindLine.split(" · ").map((f, i) => (
-            <span key={f} className="whitespace-nowrap">
+            <Fragment key={f}>
               {i ? " · " : ""}
-              {f}
-            </span>
+              <span className="whitespace-nowrap">{f}</span>
+            </Fragment>
           ))}
         </p>
 

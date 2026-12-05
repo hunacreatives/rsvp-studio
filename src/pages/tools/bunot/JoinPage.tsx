@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Slip from "./Slip";
 import { NightBand } from "./BunotScene";
@@ -199,11 +199,12 @@ function Head({ group }: { group: Opened }) {
   return (
     <header className="bn-join-head">
       <p className="bn-kicker">
+        {/* each fact stays whole; the line breaks at the dots between them */}
         {facts.map((f, i) => (
-          <span key={f} className="whitespace-nowrap">
+          <Fragment key={f}>
             {i ? " · " : ""}
-            {f}
-          </span>
+            <span className="whitespace-nowrap">{f}</span>
+          </Fragment>
         ))}
       </p>
       <h1 className="bn-title">{group.name}</h1>
