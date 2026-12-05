@@ -150,6 +150,12 @@ export const palettes: PaletteOption[] = [
     swatches: ["#0b4a72", "#ffffff", "#bcd7e6"],
   },
   {
+    // JCI Zugbuana 36th (bespoke): magenta on cream, tropical florals (the design's own).
+    id: "jci36",
+    label: "Tropical Magenta",
+    swatches: ["#d1096c", "#f8ede7", "#2b634e"],
+  },
+  {
     // Last Save (bespoke, Francis at 29): off-white words on a walnut table at night.
     id: "lastsave",
     label: "Walnut Night",

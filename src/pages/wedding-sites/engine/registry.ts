@@ -21,6 +21,7 @@ import { summitTemplateDefinition } from "../templates/summit";
 import { safariTemplateDefinition } from "../templates/safari";
 import { levelUpTemplateDefinition } from "../templates/levelup";
 import { lastSaveTemplateDefinition } from "../templates/lastsave";
+import { jci36TemplateDefinition } from "../templates/jci36";
 import { pixelQuestTemplateDefinition } from "../templates/pixel-quest";
 import { rallyTemplateDefinition } from "../templates/rally";
 import { paddlecaseTemplateDefinition } from "../templates/paddlecase";
@@ -210,6 +211,8 @@ export const templateRegistry: Record<string, TemplateDefinition<any>> = {
   levelup: levelUpTemplateDefinition,
   // bespoke (Francis at 29): hidden, one event only
   lastsave: lastSaveTemplateDefinition,
+  // bespoke (JCI Zugbuana 36th Induction): hidden, one event only
+  jci36: jci36TemplateDefinition,
   "pixel-quest": pixelQuestTemplateDefinition,
   rally: rallyTemplateDefinition,
   paddlecase: paddlecaseTemplateDefinition,
