@@ -20,6 +20,21 @@ import { JCI_CSS, JCI_HTML, initJci } from "./page";
  * hotel, set by the SQL); the phone is the guest's contact, the email optional.
  */
 
+// The envelope first: the moment this chunk loads, ask for this device's envelope (the opener's only
+// image), before the page renders; everything below the hero loads lazily (port.py).
+if (typeof document !== "undefined" && !document.getElementById("jci36-env-preload")) {
+  for (const [file, media] of [["env_phone.jpg", "(max-aspect-ratio: 4/5)"], ["env_desk.jpg", "(min-aspect-ratio: 4/5)"]] as const) {
+    const l = document.createElement("link");
+    l.rel = "preload";
+    l.as = "image";
+    l.href = `/event-templates/jci36/${file}?v=1`;
+    l.media = media;
+    l.setAttribute("fetchpriority", "high");
+    if (file === "env_phone.jpg") l.id = "jci36-env-preload";
+    document.head.appendChild(l);
+  }
+}
+
 type Reply = { name: string; phone: string; email: string; chapter: string; position: string; arrival: string; departure: string; hotel: string; website: string };
 
 export default function Jci36Template({ content, editorPreview = false, live = false, demo = false, gallery = false }: TemplateProps<BaseTemplateSettings>) {
