@@ -18,7 +18,7 @@ import { JCI_CSS, JCI_HTML, initJci } from "./page";
  *
  * The form's answers go in as the site's RSVP questions (ids chapter, position, arrival, departure,
  * hotel, flight, set by the SQL); Food Allergies goes in as the reply's dietary note; the phone is the
- * guest's contact, the email optional.
+ * guest's contact, the email required (Dec 5).
  */
 
 // The envelope first: the moment this chunk loads, ask for this device's envelope (the opener's only
