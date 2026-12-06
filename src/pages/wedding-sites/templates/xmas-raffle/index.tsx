@@ -19,8 +19,8 @@ export const xmasRaffleTemplateDefinition: TemplateDefinition<BaseTemplateSettin
   label: "Raffle night",
   keywords: ["christmas", "xmas", "raffle", "office", "company", "party", "awards", "prizes", "monito", "monita", "exchange gift", "pasko"],
   archetype: "cinematic",
-  previewThumbnailUrl: "/event-templates/xmas-raffle/thumbnail.jpg?v=1",
-  cardImage: "/event-templates/cards/xmas-raffle.webp?v=1",
+  previewThumbnailUrl: "/event-templates/xmas-raffle/thumbnail.jpg?v=2",
+  cardImage: "/event-templates/cards/xmas-raffle.webp?v=2",
   component: XmasRaffleTemplate,
   defaultSettings,
   tier: "free",
@@ -41,6 +41,7 @@ export const xmasRaffleTemplateDefinition: TemplateDefinition<BaseTemplateSettin
   customFields: [
     { key: "title", label: "The party’s name", hint: "Big, on the stage above the raffle drum. The last word is in italics.", placeholder: "Acme Year-End Party", maxLength: 60 },
     { key: "kicker", label: "Small line above the name (optional)", placeholder: "You’re invited", maxLength: 40 },
+    { key: "detailsTitle", label: "Programme: heading", section: "schedule", hint: "Leave empty for “Tonight’s programme”.", maxLength: 40 },
     { key: "dressCode", label: "What to wear", section: "schedule", placeholder: "Black and gold", maxLength: 100 },
     { key: "rsvpTitle", label: "RSVP heading", section: "rsvp", placeholder: "Get your ticket", maxLength: 40 },
     { key: "faqTitle", label: "Good to know: heading", section: "faqs", placeholder: "Good to know", maxLength: 40 },

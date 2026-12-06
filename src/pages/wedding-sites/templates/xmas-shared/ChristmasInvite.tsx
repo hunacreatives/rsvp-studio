@@ -45,17 +45,25 @@ const dateOf = (iso: string) => {
 };
 const longDay = (iso: string) => dateOf(iso)?.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) ?? "";
 
+const lenOf = (c: EventContent) => {
+  const n = titleText(c).length;
+  return n > 44 ? "longer" : n > 28 ? "long" : n > 16 ? "mid" : undefined;
+};
+const titleText = (c: EventContent) => customValue(c, "title") || c.hosts.map((h) => h.name.trim()).filter(Boolean).join(" & ") || "Christmas Party";
+
 /** The party's name: the host's title, else "Christmas Party". The last word in italics. */
 function Title({ c }: { c: EventContent }) {
-  const text = customValue(c, "title") || c.hosts.map((h) => h.name.trim()).filter(Boolean).join(" & ") || "Christmas Party";
+  const text = titleText(c);
   const i = text.trimEnd().lastIndexOf(" ");
+  // a hyphenated word ("Year-End") never breaks at its hyphen
+  const keep = (t: string) => t.split(/(\S*-\S*)/).map((part, k) => (part.includes("-") ? <span key={k} className="xd-nw">{part}</span> : part));
   return i > 0 ? (
     <>
-      {text.slice(0, i + 1)}
-      <em>{text.slice(i + 1)}</em>
+      {keep(text.slice(0, i + 1))}
+      <em>{keep(text.slice(i + 1))}</em>
     </>
   ) : (
-    <>{text}</>
+    <>{keep(text)}</>
   );
 }
 
@@ -148,6 +156,8 @@ export function ChristmasInvite({ look, content, settings, editorPreview = false
     ["--gold" as string]: look.accent,
     ["--green" as string]: look.button,
     ["--sky-top" as string]: look.sky.top,
+    ["--sky-bottom" as string]: look.sky.bottom,
+    ["--sky-bottom-m" as string]: look.sky.bottomPhone,
     ["--sky-w" as string]: look.sky.width,
     ["--sky-top-m" as string]: look.sky.topPhone,
     ["--sky-w-m" as string]: look.sky.widthPhone,
@@ -184,13 +194,15 @@ export function ChristmasInvite({ look, content, settings, editorPreview = false
             <img src={`/event-templates/${look.id}/hero-wide.webp?v=${look.v}`} alt="" draggable={false} />
           </picture>
         )}
-        {moving ? FLAKES.map((f, i) => <span key={i} className="xd-flake" aria-hidden style={{ left: f.left, width: f.size, height: f.size, ["--d" as string]: f.d, ["--dl" as string]: f.dl, ["--s" as string]: f.s, ["--o" as string]: f.o } as CSSProperties} />) : null}
+        {moving && variant === "desk" ? FLAKES.map((f, i) => <span key={i} className="xd-flake" aria-hidden style={{ left: f.left, width: f.size, height: f.size, ["--d" as string]: f.d, ["--dl" as string]: f.dl, ["--s" as string]: f.s, ["--o" as string]: f.o } as CSSProperties} />) : null}
         <div className="xd-sky">
           {customValue(content, "kicker") || E ? <Field as="p" className="xd-k" path="custom.kicker" value={customValue(content, "kicker")} placeholder="A small line above the name (optional)" editor={E} /> : null}
-          {E && customValue(content, "title") ? (
-            <Field as="h1" className="xd-title" path="custom.title" value={customValue(content, "title")} placeholder="" editor={E} />
+          {E ? (
+            <Field as="h1" className="xd-title" data-len={lenOf(content)} path="custom.title" value={customValue(content, "title")} fallback={titleText(content)} placeholder="" editor={E}>
+              <Title c={content} />
+            </Field>
           ) : (
-            <h1 className="xd-title" {...(E ? { title: "Change the party’s name in the details" } : {})}>
+            <h1 className="xd-title" data-len={lenOf(content)}>
               <Title c={content} />
             </h1>
           )}
@@ -279,12 +291,26 @@ function Exchange({ b, className }: { b: Bits; className: string }) {
     <section className={`${className} ${rev}`} {...ed.section("exchange")}>
       <p className="xv-tag__k">The exchange</p>
       <h2 className="xv-tag__h">{KIND[x.kind] ?? "Exchange gift"}</h2>
-      {x.budget ? (
+      {x.budget || (x.kind === "weekly" && x.weekly_budget) ? (
         <p className="xv-tag__budget">
-          {peso(x.budget)}
-          {x.kind === "weekly" && x.weekly_budget ? <span> · {peso(x.weekly_budget)} a week</span> : null}
+          {x.kind === "weekly" && x.weekly_budget ? (
+            <>
+              {peso(x.weekly_budget)} <span>each week</span>
+              {x.budget ? (
+                <>
+                  <br />
+                  {peso(x.budget)} <span>final gift</span>
+                </>
+              ) : null}
+            </>
+          ) : (
+            <>
+              {peso(x.budget!)} <span>gift</span>
+            </>
+          )}
         </p>
       ) : null}
+      {x.kind === "weekly" && x.themes.length ? <p className="xv-tag__wk">Weekly themes</p> : null}
       {x.kind === "weekly" && x.themes.length ? (
         <ul className="xv-tag__weeks">
           {x.themes.map((t, i) => (
@@ -307,7 +333,7 @@ function Exchange({ b, className }: { b: Bits; className: string }) {
   );
 }
 
-function Venue({ b, block = false }: { b: Bits; block?: boolean }) {
+function Venue({ b, block = false, align = "center" }: { b: Bits; block?: boolean; align?: "center" | "left" }) {
   const { venue, address, E, content } = b;
   if (!(venue || address || E)) return null;
   return (
@@ -316,7 +342,7 @@ function Venue({ b, block = false }: { b: Bits; block?: boolean }) {
       {address || E ? <Field as={block ? "p" : "span"} className="xv-dim" path="primaryLocation.addressLine" value={address} placeholder="Address" editor={E} /> : null}
       {venue || address ? (
         <span className="xv-links">
-          <VenueLinks content={content} font="var(--xd-sans)" color="currentColor" size={13} />
+          <VenueLinks content={content} font="var(--xd-sans)" color="currentColor" size={13} align={align} />
         </span>
       ) : null}
     </>
@@ -342,22 +368,19 @@ function DeskBody({ b }: { b: Bits }) {
             <span className="dk-cal__mo">{d ? d.toLocaleDateString("en-US", { month: "long" }) : "December"}</span>
             <b className="dk-cal__day">{d ? d.getDate() : "—"}</b>
             <span className="dk-cal__wd">{d ? d.toLocaleDateString("en-US", { weekday: "long" }) : E ? "Set the date" : ""}</span>
+            {at ? <span className="dk-cal__time">{at}</span> : null}
           </div>
           {/* sticky notes */}
           <div className="dk-notes">
-            {at ? (
-              <div className={`dk-note dk-note--y ${rev}`} {...ed.open("dateVenue")}>
-                <span>Time</span>
-                <b>{at}</b>
+            {b.venue || b.address || E ? (
+              <div className={`dk-note dk-note--p ${rev}`}>
+                <span className="dk-note__k">Where</span>
+                <Venue b={b} align="left" />
               </div>
             ) : null}
-            <div className={`dk-note dk-note--p ${rev}`}>
-              <span>Where</span>
-              <Venue b={b} />
-            </div>
             {dress || E ? (
               <div className={`dk-note dk-note--g ${rev}`}>
-                <span>Wear</span>
+                <span className="dk-note__k">Wear</span>
                 <Field as="b" path="custom.dressCode" value={dress} placeholder="Red, green or anything sparkly" editor={E} />
               </div>
             ) : null}
@@ -400,13 +423,8 @@ function TableBody({ b }: { b: Bits }) {
           <p className="tb-orn" aria-hidden>
             ✦ ❦ ✦
           </p>
-          <Field as="p" className="tb-k" path="custom.detailsTitle" value={customValue(content, "detailsTitle")} fallback="The menu" placeholder="" editor={E} />
-          <h2 className="tb-date" {...ed.open("dateVenue")}>{d ? d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) : E ? "Set the date" : ""}</h2>
-          {at ? (
-            <p className="tb-time" {...ed.open("dateVenue")}>
-              from {at}
-            </p>
-          ) : null}
+          <Field as="h2" className="tb-date" path="custom.detailsTitle" value={customValue(content, "detailsTitle")} fallback="Tonight" placeholder="" editor={E} />
+
           <div className="tb-rule" aria-hidden>
             <i />✦<i />
           </div>
@@ -429,7 +447,8 @@ function TableBody({ b }: { b: Bits }) {
           </div>
           {dress || E ? (
             <p className="tb-wear">
-              Wear <Field as="span" path="custom.dressCode" value={dress} placeholder="something red" editor={E} />
+              <span className="tb-wear__k">Dress code</span>
+              <Field as="span" path="custom.dressCode" value={dress} placeholder="Something red" editor={E} />
             </p>
           ) : null}
         </section>
@@ -451,11 +470,8 @@ function RaffleBody({ b }: { b: Bits }) {
     <div className="rf-house">
       {vis.schedule !== false ? (
         <section className={`rf-bill ${rev}`} {...ed.section("schedule")}>
-          <p className="rf-bill__top">
-            <span>Tonight’s</span> programme
-          </p>
-          <h2 className="rf-bill__title" {...ed.open("dateVenue")}>{d ? d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) : E ? "Set the date" : ""}</h2>
-          {at ? (
+          <Field as="h2" className="rf-bill__title" path="custom.detailsTitle" value={customValue(content, "detailsTitle")} fallback="Tonight’s programme" placeholder="" editor={E} />
+          {at && timeOf(schedule[0]?.startTime ?? "") !== at ? (
             <p className="rf-bill__date" {...ed.open("dateVenue")}>
               Doors at {at}
             </p>
@@ -476,12 +492,12 @@ function RaffleBody({ b }: { b: Bits }) {
           <AddItem list="schedule" label={schedule.length ? "Add to the programme" : "Add the programme"} editor={E} />
           <div className="rf-bill__foot">
             <div>
-              <span>Venue</span>
-              <Venue b={b} block />
+              <span className="rf-foot__k">Venue</span>
+              <Venue b={b} block align="left" />
             </div>
             {dress || E ? (
               <div>
-                <span>Dress</span>
+                <span className="rf-foot__k">Dress</span>
                 <Field as="p" path="custom.dressCode" value={dress} placeholder="Black and gold" editor={E} />
               </div>
             ) : null}
@@ -499,8 +515,8 @@ function RaffleBody({ b }: { b: Bits }) {
 
 const REPLY_COPY: Record<Variant, { title: string; yes: string; no: string; send: string; sent: string }> = {
   desk: { title: "Will you be there?", yes: "I’ll be there", no: "Can’t make it", send: "Send memo", sent: "Memo received." },
-  table: { title: "Save me a seat", yes: "Save me a seat", no: "I can’t join", send: "Send my reply", sent: "Your seat is saved." },
-  raffle: { title: "Get your ticket", yes: "I’m coming", no: "Can’t make it", send: "Tear my ticket", sent: "Ticket torn." },
+  table: { title: "Will you join us?", yes: "Save me a seat", no: "I can’t join", send: "Send my reply", sent: "Your seat is saved." },
+  raffle: { title: "Get your ticket", yes: "I’m coming", no: "Can’t make it", send: "Get my ticket", sent: "You’re on the list." },
 };
 
 function Reply({ content, editorPreview, exchange, variant }: { content: EventContent; editorPreview: boolean; exchange: ExchangeInfo | null; variant: Variant }) {
@@ -511,7 +527,7 @@ function Reply({ content, editorPreview, exchange, variant }: { content: EventCo
   const going = form.values.attending === "yes";
   const draw = exchange && (exchange.kind === "weekly" || exchange.kind === "once");
   // a ticket number for the raffle: fixed per guest name, so it doesn't change while they type
-  const no = String(1000 + ([...(form.values.name || content.slug || "x")].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9000, 7) % 9000)).padStart(4, "0");
+  const no = String(1000 + ([...(content.slug || "x")].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9000, 7) % 9000)).padStart(4, "0");
   const done = form.state === "success" && !again;
 
   const inner: ReactNode = done ? (
@@ -602,7 +618,7 @@ function Reply({ content, editorPreview, exchange, variant }: { content: EventCo
           <input type="checkbox" checked={form.values.bunot !== "no"} onChange={(e) => form.set("bunot", e.target.checked ? "yes" : "no")} />
           <span>
             Count me in for the {draw ? "monito monita" : "gift exchange"}
-            {exchange.budget ? <em> · {peso(exchange.budget)}</em> : null}
+            {exchange.budget ? <em className="xd-nw"> · {peso(exchange.budget)}{exchange.kind === "weekly" && exchange.weekly_budget ? ` + ${peso(exchange.weekly_budget)} a week` : ""}</em> : null}
           </span>
         </label>
       ) : null}
@@ -612,7 +628,7 @@ function Reply({ content, editorPreview, exchange, variant }: { content: EventCo
         </p>
       ) : null}
       <button type="submit" className="xv-btn" disabled={form.state === "submitting" || editorPreview} title={editorPreview ? "Guests can reply once your invite is published" : undefined}>
-        {form.state === "submitting" ? "Sending…" : customValue(content, "rsvpButton") || (form.values.attending === "no" ? "Send" : copy.send)}
+        {form.state === "submitting" ? "Sending…" : (form.values.attending === "no" ? "Send" : customValue(content, "rsvpButton") || copy.send)}
       </button>
       {editorPreview ? <p className="xv-dim">Preview only. Guests can reply once the invite is published.</p> : null}
     </form>
@@ -625,7 +641,12 @@ function Reply({ content, editorPreview, exchange, variant }: { content: EventCo
     return (
       <div className="dk-memo">
         <p className="dk-memo__brand">Memo</p>
-        {done ? null : <p className="xv-dim">{kicker}</p>}
+        {done ? null : (
+          <>
+            {form.replyBy ? <p className="xv-dim">{form.replyBy}</p> : null}
+            {heading}
+          </>
+        )}
         {inner}
       </div>
     );
@@ -645,15 +666,17 @@ function Reply({ content, editorPreview, exchange, variant }: { content: EventCo
   return (
     <div className="rf-ticket">
       <div className="rf-ticket__main">
-        <p className="rf-ticket__k">
-          Admit one · <span>{kicker}</span>
-        </p>
+        {done ? null : (
+          <p className="rf-ticket__k">
+            Admit one · <span>{kicker}</span>
+          </p>
+        )}
         {done ? null : heading}
         {inner}
       </div>
       <div className="rf-ticket__stub" aria-hidden>
         <span>No.</span>
-        <b>{no}</b>
+        <b>{form.values.attending === "no" ? "—" : no}</b>
       </div>
     </div>
   );

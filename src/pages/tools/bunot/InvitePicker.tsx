@@ -22,7 +22,7 @@ export default function InvitePicker({ mine, pick, onPick, disabled = false }: {
               const p = { event: m.eventId };
               return (
                 <button key={m.eventId} type="button" disabled={disabled} className={`bn-mine-row${samePick(pick, p) ? " on" : ""}`} onClick={() => onPick(p)}>
-                  <span className="bn-mine-pic" style={{ backgroundImage: `url(/event-templates/cards/${m.templateId}.webp)` }} aria-hidden />
+                  <span className="bn-mine-pic" style={{ backgroundImage: `url(/event-templates/cards/${m.templateId}.webp?v=2)` }} aria-hidden />
                   <span className="bn-mine-text">
                     <b>{m.name}</b>
                     <span>{[m.date ? niceDate(m.date, true) : "", m.live ? "Live" : "Not published yet"].filter(Boolean).join(" · ")}</span>
@@ -43,7 +43,7 @@ export default function InvitePicker({ mine, pick, onPick, disabled = false }: {
           return (
             <div key={c.id} className="bn-invite-cell">
               <button type="button" disabled={disabled} className={`bn-invite${samePick(pick, p) ? " on" : ""}`} onClick={() => onPick(p)}>
-                <div className="bn-invite-pic" style={{ backgroundImage: `url(/event-templates/cards/${c.id}.webp)` }} />
+                <div className="bn-invite-pic" style={{ backgroundImage: `url(/event-templates/cards/${c.id}.webp?v=2)` }} />
                 <div className="t">
                   <b>{c.label}</b>
                   <p>{c.line}</p>
