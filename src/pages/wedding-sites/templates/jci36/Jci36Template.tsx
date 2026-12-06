@@ -7,6 +7,7 @@ import { getSitePassword } from "../../public/sitePassword";
 import { useInvitee } from "../../engine/invitee";
 import { RsvpSampleContext } from "../../spec/runtime/useRsvpForm";
 import { JCI_CSS, JCI_HTML, initJci } from "./page";
+import { MUSIC_CSS, initMusic } from "./music";
 
 /**
  * JCI Zugbuana · 36th Induction & Turn-over (Jan 15 2027): a BESPOKE studio build for one client
@@ -29,7 +30,7 @@ if (typeof document !== "undefined" && !document.getElementById("jci36-env-prelo
     const l = document.createElement("link");
     l.rel = "preload";
     l.as = "image";
-    l.href = `/event-templates/jci36/${file}?v=1`;
+    l.href = `/event-templates/jci36/${file}?v=2`;   // same ?v= as page.ts, or the preload is wasted
     l.media = media;
     l.setAttribute("fetchpriority", "high");
     if (file === "env_phone.jpg") l.id = "jci36-env-preload";
@@ -54,7 +55,7 @@ export default function Jci36Template({ content, editorPreview = false, live = f
     const root = host.attachShadow({ mode: "open" });
     const intro = (live || demo) && !editorPreview && !gallery;
     const win = rsvpWindow(content);
-    root.innerHTML = `<style>${JCI_CSS}</style><div class="jr${intro ? " locked" : " embed revealed"}">${JCI_HTML}</div>`;
+    root.innerHTML = `<style>${JCI_CSS}${MUSIC_CSS}</style><div class="jr${intro ? " locked" : " embed revealed"}">${JCI_HTML}</div>`;
 
     async function submit(r: Reply): Promise<{ ok: boolean; error?: string; note?: string }> {
       const { content: c, invitee: inv, sample: smp, editorPreview: ed } = latest.current;
@@ -96,6 +97,7 @@ export default function Jci36Template({ content, editorPreview = false, live = f
     }
 
     initJci(root, { intro, submit, closedText: win.closed && !sample && !editorPreview ? win.closedText : null });
+    if (!gallery) initMusic(root);
     return () => {
       document.documentElement.style.overflow = "";
     };
