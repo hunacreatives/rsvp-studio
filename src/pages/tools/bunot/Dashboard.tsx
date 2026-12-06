@@ -35,7 +35,7 @@ import {
 import { useAsk } from "./Ask";
 const AuthModal = lazy(() => import("@/pages/home/components/AuthModal"));
 import { demoInvites, previewing } from "./demo";
-import { OutlineCard, PillButton, ProgressBar } from "@/pages/account/portal/ui";
+import { Field, FIELD, FIELD_STYLE, FilterTabs, Input, OutlineCard, Panel, PillButton, ProgressBar, SectionTitle, Select, StatusPill } from "@/pages/account/portal/ui";
 import "./bunot.css";
 import DateInput from "@/components/fields/DateInput";
 
@@ -214,13 +214,19 @@ export default function Dashboard() {
         ].join("\n")
       : "";
 
-  const kindLine = [KIND_LABEL[group.kind], niceDate(group.party_date, true), group.budget ? `${peso(group.budget)} budget` : ""].filter(Boolean).join(" · ");
+  // every fact once, here: what kind, how much, when, where (the Next card never repeats them)
+  const money = group.kind === "weekly" && group.weekly_budget ? `${peso(group.weekly_budget)} a week${group.budget ? `, ${peso(group.budget)} final` : ""}` : group.budget ? `${peso(group.budget)} gift` : "";
+  const facts = [KIND_LABEL[group.kind], money, group.party_date ? niceDate(group.party_date, true) : "", group.venue?.trim() ?? ""].filter(Boolean);
   const alerts = flagged.length + waiting.length + leaving.length;
+  // the invite still needs something before anyone can join: that card is the next step instead
+  const blocked = group.join_mode === "rsvp" && (!site || !isChristmasDesign(site.templateId) || !site.live);
+  const shareable = !!link && (group.join_mode === "list" || !!site?.live);
+  const needed = drawKind && !st.drawn ? Math.max(0, 3 - people.length) : 0;
 
   // Laid out like the account dashboard (src/pages/account/portal): the app header, a Lora title,
   // pill actions, and the people as one outlined list.
   return (
-    <div className="min-h-screen bg-white">
+    <div className="bn-dash min-h-screen bg-white">
       <header className="sticky top-0 z-30 border-b border-[var(--line)] bg-white/95 backdrop-blur">
         <div className="container-x flex h-16 items-center gap-3">
           <Link to="/tools/bunot" className="flex min-h-11 shrink-0 items-center gap-2" aria-label="Bunot">
@@ -237,15 +243,19 @@ export default function Dashboard() {
         <Link to="/tools/bunot" className="inline-flex min-h-11 items-center gap-1 text-[14px] text-[var(--slate)] hover:text-[var(--ink)]">
           <i className="ri-arrow-left-s-line text-[18px]" aria-hidden /> Your exchanges
         </Link>
-        <h1 className="mt-2 font-display text-[2rem] font-semibold leading-[1.1] tracking-[-0.02em] text-[var(--ink)] text-balance md:text-[2.6rem]">{group.name}</h1>
+        <h1 className="mt-2 font-display text-[2.2rem] font-semibold leading-[1.05] tracking-[-0.02em] text-[var(--ink)] text-balance md:text-[3.2rem]">{group.name}</h1>
         <p className="mt-2 text-[15px] text-[var(--slate)]">
-          {kindLine.split(" · ").map((f, i) => (
+          {facts.map((f, i) => (
             <Fragment key={f}>
               {i ? " · " : ""}
               <span className="whitespace-nowrap">{f}</span>
             </Fragment>
           ))}
+          <button type="button" onClick={() => setEditing((v) => !v)} className="ml-3 whitespace-nowrap text-[var(--ink)] underline underline-offset-4 hover:text-[var(--acc-blue)]">
+            {editing ? "Close" : "Edit details"}
+          </button>
         </p>
+        {editing ? <EditDetails group={group} onCancel={() => setEditing(false)} onSave={(patch) => act(() => updateGroup(group.id, patch), "Saved").then((ok) => ok && setEditing(false))} /> : null}
 
         {error ? <p className="mt-5 rounded-2xl bg-[#fff3f0] px-4 py-3 text-[14px] text-[#c2412d]">{error}</p> : null}
 
@@ -321,68 +331,70 @@ export default function Dashboard() {
           </OutlineCard>
         ) : null}
 
-        {/* One box, four sections: share, this week, the draw, the details. Each does one thing. */}
-        <OutlineCard className="mt-8 grid overflow-hidden sm:grid-cols-2">
-          <Cell
-            label={group.join_mode === "list" ? "Share with the group" : "Your party invite"}
-            value={link && (group.join_mode === "list" || site?.live) ? link.replace(/^https?:\/\//, "") : "Not published yet"}
-            mono={!!link}
-            action={link && (group.join_mode === "list" || site?.live) ? "Copy the message for the group chat" : group.event_id ? "Finish the invite" : undefined}
-            onClick={link && (group.join_mode === "list" || site?.live) ? () => copy(gcMessage, "Copied. Paste it in the group chat") : group.event_id ? () => navigate(`/account/events/${group.event_id}/site-builder/edit`) : undefined}
+        {/* The one thing to do now. It changes with the exchange: get everyone in → draw → this
+            week's theme → papers opened. Everything else on the page is the list below. */}
+        {!blocked && !alerts ? (
+          <NextStep
+            busy={busy}
+            {...(drawKind && !st.drawn && people.length < 3
+              ? {
+                  title: "Get everyone in",
+                  body: group.join_mode === "list" ? "Send the link. Everyone taps their name and gets a paper." : "Send the invite. Everyone who RSVPs yes gets a paper.",
+                  primary: { label: "Copy the group chat message", icon: "ri-chat-3-line", run: () => copy(gcMessage, "Copied. Paste it in the group chat") },
+                }
+              : drawKind && !st.drawn
+                ? {
+                    title: "Ready to draw",
+                    body: group.draw_on ? `Names are drawn on ${niceDate(group.draw_on, true)}, or draw now. Latecomers can still be added after.` : "Draw when everyone’s in. Latecomers can still be added after.",
+                    primary: { label: "Draw names now", icon: "ri-shuffle-line", run: () => act(() => draw(group.id), "Names drawn") },
+                    secondary: { label: "Copy the group chat message", icon: "ri-chat-3-line", run: () => copy(gcMessage, "Copied. Paste it in the group chat") },
+                  }
+                : drawKind && group.kind === "weekly" && week >= 0
+                  ? {
+                      title: `This week: ${group.themes[week].theme}`,
+                      body: `${opened} of ${people.length} opened their paper · ${wished} wrote a wishlist`,
+                      bar: people.length ? (opened / people.length) * 100 : 0,
+                      primary: { label: "Copy this week’s reminder", icon: "ri-chat-3-line", run: () => copy(themeMessage, "This week’s reminder copied") },
+                    }
+                  : drawKind
+                    ? {
+                        title: opened === people.length ? "Everyone has their name" : "The papers are out",
+                        body: `${opened} of ${people.length} opened their paper · ${wished} wrote a wishlist`,
+                        bar: people.length ? (opened / people.length) * 100 : 0,
+                        primary: opened === people.length ? undefined : { label: "Copy the group chat message", icon: "ri-chat-3-line", run: () => copy(gcMessage, "Copied. Paste it in the group chat") },
+                      }
+                    : {
+                        title: "Get everyone in",
+                        body: "Everyone brings one wrapped gift. The party screen runs the rest.",
+                        primary: { label: "Copy the group chat message", icon: "ri-chat-3-line", run: () => copy(gcMessage, "Copied. Paste it in the group chat") },
+                      })}
+            link={shareable ? link! : null}
+            onCopyLink={() => copy(link!, "Link copied")}
           />
-          {group.kind === "weekly" && group.themes.length ? (
-            <Cell
-              label={week >= 0 && group.themes[week].date ? `This week · ${niceDate(group.themes[week].date, true)}` : "This week"}
-              value={week >= 0 ? group.themes[week].theme : "No theme yet"}
-              action={week >= 0 ? "Copy the reminder for the group chat" : undefined}
-              onClick={week >= 0 ? () => copy(themeMessage, "This week’s reminder copied") : undefined}
-            />
-          ) : (
-            <Cell label="The party" value={group.party_date ? niceDate(group.party_date, true) : "No date yet"} action="Open the party screen" onClick={() => navigate(`/tools/bunot/${group.id}/party`)} />
-          )}
-          {drawKind ? (
-            st.drawn ? (
-              <Cell label="Opened their paper" value={`${opened} of ${people.length}`} sub={`${wished} wrote a wishlist`} bar={people.length ? (opened / people.length) * 100 : 0} />
-            ) : (
-              <Cell
-                label="The draw"
-                value={people.length < 3 ? "Needs 3 people" : group.draw_on ? `On ${niceDate(group.draw_on, true)}` : "Not drawn yet"}
-                action={people.length >= 3 ? "Draw names now" : undefined}
-                onClick={people.length >= 3 && !busy ? () => act(() => draw(group.id), "Names drawn") : undefined}
-              />
-            )
-          ) : (
-            <Cell label="People" value={`${people.length} in`} sub="Everyone brings one wrapped gift" />
-          )}
-          <Cell
-            label="Details"
-            value={group.budget ? `${peso(group.budget)} gift` : "No budget set"}
-            sub={[group.kind === "weekly" && group.weekly_budget ? `${peso(group.weekly_budget)} each week` : "", group.venue ?? ""].filter(Boolean).join(" · ") || undefined}
-            action={editing ? "Close" : "Edit details"}
-            onClick={() => setEditing((v) => !v)}
-          />
-        </OutlineCard>
-        {editing ? <EditDetails group={group} onSave={(patch) => act(() => updateGroup(group.id, patch), "Saved").then((ok) => ok && setEditing(false))} /> : null}
+        ) : null}
 
-        {/* people | weeks, as filter pills over one outlined list */}
-        <div className="mt-10 flex flex-wrap items-center gap-2">
-          {(["people", "weeks"] as const)
-            .filter((t) => t === "people" || (group.kind === "weekly" && group.themes.length))
-            .map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => setTab(t)}
-                className={`min-h-9 rounded-full border px-4 text-[14px] font-medium ${tab === t ? "border-[var(--ink)] bg-[var(--ink)] text-white" : "border-[var(--ink)] bg-white text-[var(--ink)]"}`}
-              >
-                {t === "people" ? `People · ${people.length}` : "Weeks"}
-              </button>
-            ))}
+        {/* the papers (people), and the weeks when there are themes */}
+        <div className="mt-12">
+          <SectionTitle
+            action={
+              group.kind === "weekly" && group.themes.length ? (
+                <FilterTabs<"people" | "weeks">
+                  options={[
+                    { value: "people", label: drawKind ? "Papers" : "People" },
+                    { value: "weeks", label: "Weeks" },
+                  ]}
+                  value={tab}
+                  onChange={setTab}
+                />
+              ) : undefined
+            }
+          >
+            {tab === "weeks" ? "Weekly themes" : drawKind ? "Papers" : "People"} {tab === "people" ? <span className="font-normal text-[var(--slate)]">· {people.length}</span> : null}
+          </SectionTitle>
         </div>
-
         {tab === "people" ? (
           // not overflow-hidden: a person's ⋯ menu opens below its row and must not be cut off (the last rows)
-          <OutlineCard className="mt-4">
+          <OutlineCard>
             <AddPeople
               disabled={busy}
               onAdd={(names) =>
@@ -398,15 +410,27 @@ export default function Dashboard() {
               {people.map((p) => (
                 <PersonRow key={p.id} p={p} drawKind={drawKind} drawn={st.drawn} busy={busy} act={act} copy={copy} newPick={newPick} ask={ask} />
               ))}
+              {needed ? (
+                <li className="flex items-center gap-3 border-t border-[var(--line)] px-4 py-3 md:px-5">
+                  <span className="flex shrink-0 -space-x-1.5">
+                    {Array.from({ length: needed }, (_, i) => (
+                      <span key={i} className="bn-slip is-empty" aria-hidden>
+                        <i />
+                      </span>
+                    ))}
+                  </span>
+                  <p className="text-[15px] text-[var(--slate)]">{needed === 3 ? "No papers yet. It takes 3 to draw." : `${needed} more to draw`}</p>
+                </li>
+              ) : null}
             </ul>
           </OutlineCard>
         ) : (
-          <OutlineCard className="mt-4 overflow-hidden">
+          <OutlineCard className="overflow-hidden">
             {group.themes.map((w, i) => (
               <div key={i} className="flex items-center gap-4 border-b border-[var(--line)] px-5 py-4 last:border-b-0">
                 <span className="w-24 shrink-0 text-[14px] text-[var(--slate)]">{w.date ? niceDate(w.date, true) : `Week ${i + 1}`}</span>
                 <span className="flex-1 text-[15px] font-medium text-[var(--ink)]">{w.theme}</span>
-                {i === week ? <span className="rounded-full bg-[#e8efff] px-2.5 py-1 text-[12px] font-semibold text-[var(--acc-blue)]">This week</span> : null}
+                {i === week ? <StatusPill tone="lavender">This week</StatusPill> : null}
               </div>
             ))}
           </OutlineCard>
@@ -415,7 +439,7 @@ export default function Dashboard() {
         {drawKind ? (
           <p className="mt-4 text-[14px] text-[var(--slate)]">
             {group.join_mode === "list" ? "In the draw too? Open the link and tap your name like everyone else. " : ""}
-            Who drew who stays hidden from everyone, you included, until the party{group.party_date ? ` on ${niceDate(group.party_date, true)}` : ""}. Then the Party screen reveals it.
+            Who drew who stays hidden from everyone, you included, until the party. Then the party screen reveals it.
           </p>
         ) : null}
 
@@ -468,32 +492,46 @@ export default function Dashboard() {
   );
 }
 
-/** One section of the box: a small label, the value, and (optionally) the one thing it does. */
-function Cell({ label, value, sub, action, onClick, bar, mono = false }: { label: string; value: string; sub?: string; action?: string; onClick?: () => void; bar?: number; mono?: boolean }) {
-  const body = (
-    <>
-      <span className="block text-[13px] text-[var(--slate)]">{label}</span>
-      <span className={`mt-1 block truncate text-[var(--ink)] ${mono ? "text-[15px] font-medium" : "font-display text-[1.35rem] font-semibold leading-tight"}`}>{value}</span>
+type Act = { label: string; icon: string; run: () => unknown };
+/** The one next step, on the account dashboard's paper panel: a Lora title, one line, the main
+    button (and maybe a second), and the link with its own Copy link pill. */
+function NextStep({ title, body, bar, primary, secondary, link, onCopyLink, busy }: { title: string; body: string; bar?: number; primary?: Act; secondary?: Act; link: string | null; onCopyLink: () => void; busy: boolean }) {
+  return (
+    <Panel className="mt-8 p-6 md:p-8">
+      <h2 className="font-display text-[1.6rem] font-semibold leading-tight tracking-[-0.01em] text-[var(--ink)] md:text-[1.9rem]">{title}</h2>
+      <p className="mt-2 text-[15px] text-[var(--slate)]">{body}</p>
       {bar !== undefined ? (
-        <span className="mt-3 block">
+        <span className="mt-4 block max-w-[420px]">
           <ProgressBar value={bar} />
         </span>
       ) : null}
-      {sub ? <span className="mt-2 block text-[13px] text-[var(--slate)]">{sub}</span> : null}
-      {action ? (
-        <span className="mt-3 inline-flex items-center gap-1 text-[14px] font-medium text-[var(--acc-blue)]">
-          {action} <i className="ri-arrow-right-line" aria-hidden />
-        </span>
-      ) : null}
-    </>
+      <div className="mt-6 flex flex-wrap items-center gap-2">
+        {primary ? (
+          <PillButton tone="dark" disabled={busy} onClick={() => void primary.run()}>
+            <i className={`${primary.icon} text-[16px]`} aria-hidden /> {primary.label}
+          </PillButton>
+        ) : null}
+        {secondary ? (
+          <PillButton disabled={busy} onClick={() => void secondary.run()}>
+            <i className={`${secondary.icon} text-[16px]`} aria-hidden /> {secondary.label}
+          </PillButton>
+        ) : null}
+        {link ? (
+          <PillButton onClick={onCopyLink} title={link.replace(/^https?:\/\//, "")}>
+            <i className="ri-link text-[16px]" aria-hidden /> Copy link
+          </PillButton>
+        ) : null}
+      </div>
+    </Panel>
   );
-  const cls = "block min-w-0 border-[var(--line)] p-5 text-left sm:[&:nth-child(odd)]:border-r [&:nth-child(-n+2)]:border-b max-sm:[&:not(:last-child)]:border-b md:p-6";
-  return onClick ? (
-    <button type="button" onClick={onClick} className={`${cls} transition-colors hover:bg-[var(--paper)]`}>
-      {body}
-    </button>
-  ) : (
-    <div className={cls}>{body}</div>
+}
+
+/** A person's paper, in the bowl's pastel colours: folded until they open it, then open with their name on it. */
+function Slip({ tint, open, flagged }: { tint: string; open: boolean; flagged: boolean }) {
+  return (
+    <span className={`bn-slip${open ? " is-open" : ""}${flagged ? " is-flagged" : ""}`} style={{ ["--slip" as string]: tint }} aria-hidden>
+      <i />
+    </span>
   );
 }
 
@@ -506,26 +544,15 @@ function PersonRow({ p, drawKind, drawn, busy, act, copy, newPick, ask }: { p: M
     document.addEventListener("mousedown", off);
     return () => document.removeEventListener("mousedown", off);
   }, [open]);
-  // status pills in the account dashboard's style (IN PROGRESS / COMPLETED)
-  const pill = (label: string, bg: string, fg: string) => (
-    <span className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.06em]" style={{ background: bg, color: fg }}>
-      {label}
-    </span>
-  );
-  const tag = p.flagged ? pill("Flagged", "#ffe9e3", "#c2412d") : drawKind ? (p.looked ? pill("Opened", "#e7f7d9", "#3d6b12") : pill(drawn ? "Not yet" : "Waiting", "#ececf3", "#5b5b72")) : null;
+  // the paper says folded/opened; the words say it plainly (only a flag gets a coloured pill)
+  const tag = p.flagged ? <StatusPill tone="coral">Flagged</StatusPill> : drawKind && drawn ? <StatusPill tone={p.looked ? "lime" : "grey"}>{p.looked ? "Opened" : "Not yet"}</StatusPill> : null;
   const sub = [p.pair ? "Kept apart from their partner" : "", p.by_rsvp ? "Joined by RSVP" : "", drawKind && p.wished ? "Has a wishlist" : ""].filter(Boolean).join(" · ");
-  const tints = ["#ffe3ee", "#e6f4fa", "#fff1c2", "#e2f6ea", "#efe8fd", "#ffeae3"];
+  // the bowl's paper colours (the Bunot art)
+  const tints = ["#f6c9d6", "#c9e3ef", "#f7e3a6", "#cfe8d4", "#ddd2f3", "#f7d2c4"];
   const tint = tints[[...p.name].reduce((n, c) => n + c.charCodeAt(0), 0) % tints.length];
   return (
     <li className="flex items-center gap-3 border-t border-[var(--line)] px-4 py-3 md:px-5">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full font-display text-[15px] font-semibold text-[var(--ink)]" style={{ background: tint }} aria-hidden>
-        {p.name
-          .split(/\s+/)
-          .slice(0, 2)
-          .map((w) => w[0])
-          .join("")
-          .toUpperCase()}
-      </span>
+      <Slip tint={tint} open={drawKind && p.looked} flagged={p.flagged} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-[15px] font-medium text-[var(--ink)]">{p.name}</p>
         {sub ? <p className="truncate text-[13px] text-[var(--slate)]">{sub}</p> : null}
@@ -590,7 +617,7 @@ function AddPeople({ onAdd, disabled }: { onAdd: (people: { name: string; pair?:
             void submit();
           }
         }}
-        placeholder="Add a name (a latecomer, or “Ana & Ben”)"
+        placeholder="Add a name, or “Ana & Ben”"
         aria-label="Add someone"
       />
       <PillButton tone="dark" disabled={disabled || !text.trim()}>
@@ -648,7 +675,7 @@ function NoInvite({ group, onMade }: { group: Group; onMade: () => Promise<void>
   );
 }
 
-function EditDetails({ group, onSave }: { group: Group; onSave: (patch: Partial<Group>) => Promise<void> }) {
+function EditDetails({ group, onSave, onCancel }: { group: Group; onSave: (patch: Partial<Group>) => Promise<void>; onCancel: () => void }) {
   const [f, setF] = useState({
     name: group.name,
     party_date: group.party_date ?? "",
@@ -661,84 +688,86 @@ function EditDetails({ group, onSave }: { group: Group; onSave: (patch: Partial<
     steals_max: group.steals_max,
   });
   const num = (s: string) => (s.trim() ? Number(s.replace(/[^\d]/g, "")) : null);
+  const date = (v: string, on: (v: string) => void) => <DateInput className={FIELD} style={FIELD_STYLE} value={v} onChange={on} />;
+  // the account dashboard's form: labelled fields in an outlined card, Save changes + Cancel
   return (
-    <form
-      className="bn-card"
-      style={{ marginTop: 16 }}
-      onSubmit={(e) => {
-        e.preventDefault();
-        void onSave({
-          name: f.name.trim() || group.name,
-          party_date: f.party_date || null,
-          venue: f.venue.trim() || null,
-          budget: num(f.budget),
-          weekly_budget: num(f.weekly_budget),
-          note: f.note.trim() || null,
-          draw_on: f.draw_on || null,
-          themes: f.themes.filter((t) => t.theme.trim()),
-          steals_max: f.steals_max,
-        });
-      }}
-    >
-      <label className="bn-label">Name</label>
-      <input className="bn-input" value={f.name} maxLength={80} onChange={(e) => setF({ ...f, name: e.target.value })} />
-      <div className="bn-pair">
-        <div>
-          <label className="bn-label">Party date</label>
-          <DateInput className="bn-input" value={f.party_date} onChange={(v) => setF({ ...f, party_date: v })} />
+    <OutlineCard className="mt-6 p-5 md:p-7">
+      <form
+        className="grid gap-4 sm:grid-cols-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void onSave({
+            name: f.name.trim() || group.name,
+            party_date: f.party_date || null,
+            venue: f.venue.trim() || null,
+            budget: num(f.budget),
+            weekly_budget: num(f.weekly_budget),
+            note: f.note.trim() || null,
+            draw_on: f.draw_on || null,
+            themes: f.themes.filter((t) => t.theme.trim()),
+            steals_max: f.steals_max,
+          });
+        }}
+      >
+        <div className="sm:col-span-2">
+          <Field label="Name">
+            <Input value={f.name} maxLength={80} onChange={(e) => setF({ ...f, name: e.target.value })} />
+          </Field>
         </div>
-        <div>
-          <label className="bn-label">Venue</label>
-          <input className="bn-input" value={f.venue} maxLength={120} onChange={(e) => setF({ ...f, venue: e.target.value })} />
-        </div>
-      </div>
-      <div className="bn-pair">
-        <div>
-          <label className="bn-label">{group.kind === "weekly" ? "Final gift budget" : "Gift budget"}</label>
-          <input className="bn-input" inputMode="numeric" value={f.budget} onChange={(e) => setF({ ...f, budget: e.target.value })} />
-        </div>
+        <Field label="Party date">{date(f.party_date, (v) => setF({ ...f, party_date: v }))}</Field>
+        <Field label="Venue">
+          <Input value={f.venue} maxLength={120} onChange={(e) => setF({ ...f, venue: e.target.value })} />
+        </Field>
+        <Field label={group.kind === "weekly" ? "Final gift budget" : "Gift budget"}>
+          <Input inputMode="numeric" value={f.budget} onChange={(e) => setF({ ...f, budget: e.target.value })} />
+        </Field>
         {group.kind === "weekly" ? (
-          <div>
-            <label className="bn-label">Each week</label>
-            <input className="bn-input" inputMode="numeric" value={f.weekly_budget} onChange={(e) => setF({ ...f, weekly_budget: e.target.value })} />
-          </div>
+          <Field label="Each week">
+            <Input inputMode="numeric" value={f.weekly_budget} onChange={(e) => setF({ ...f, weekly_budget: e.target.value })} />
+          </Field>
         ) : group.kind === "steal" ? (
-          <div>
-            <label className="bn-label">Steals per gift</label>
-            <select className="bn-select" value={f.steals_max} onChange={(e) => setF({ ...f, steals_max: Number(e.target.value) })}>
+          <Field label="Steals per gift">
+            <Select value={f.steals_max} onChange={(e) => setF({ ...f, steals_max: Number(e.target.value) })}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <option key={n}>{n}</option>
               ))}
-            </select>
+            </Select>
+          </Field>
+        ) : (
+          <span className="max-sm:hidden" />
+        )}
+        {isDraw(group.kind) && !group.drawn_at ? <Field label="Draw date">{date(f.draw_on, (v) => setF({ ...f, draw_on: v }))}</Field> : null}
+        {group.kind === "weekly" ? (
+          <div className="sm:col-span-2">
+            <span className="mb-1.5 block text-[14px] font-medium text-[var(--ink)]">Weekly themes</span>
+            {f.themes.map((t, i) => (
+              <div key={i} className="mb-2 grid grid-cols-[150px_1fr_auto] items-center gap-2 max-sm:grid-cols-[120px_1fr_auto]">
+                {date(t.date, (v) => setF({ ...f, themes: f.themes.map((x, j) => (j === i ? { ...x, date: v } : x)) }))}
+                <Input value={t.theme} maxLength={80} onChange={(e) => setF({ ...f, themes: f.themes.map((x, j) => (j === i ? { ...x, theme: e.target.value } : x)) })} />
+                <button type="button" className="grid h-10 w-10 place-items-center rounded-full text-[20px] text-[var(--slate)] hover:bg-[var(--paper)]" aria-label="Remove" onClick={() => setF({ ...f, themes: f.themes.filter((_, j) => j !== i) })}>
+                  ×
+                </button>
+              </div>
+            ))}
+            <PillButton type="button" onClick={() => setF({ ...f, themes: [...f.themes, { date: "", theme: "" }] })}>
+              <i className="ri-add-line text-[16px]" aria-hidden /> Add a week
+            </PillButton>
           </div>
         ) : null}
-      </div>
-      {isDraw(group.kind) && !group.drawn_at ? (
-        <>
-          <label className="bn-label">Draw date</label>
-          <DateInput className="bn-input" value={f.draw_on} onChange={(v) => setF({ ...f, draw_on: v })} />
-        </>
-      ) : null}
-      {group.kind === "weekly" ? (
-        <>
-          <label className="bn-label">Weekly themes</label>
-          {f.themes.map((t, i) => (
-            <div key={i} className="bn-theme-row">
-              <DateInput className="bn-input" value={t.date} onChange={(v) => setF({ ...f, themes: f.themes.map((x, j) => (j === i ? { ...x, date: v } : x)) })} />
-              <input className="bn-input" value={t.theme} maxLength={80} onChange={(e) => setF({ ...f, themes: f.themes.map((x, j) => (j === i ? { ...x, theme: e.target.value } : x)) })} />
-              <button type="button" className="bn-x" aria-label="Remove" onClick={() => setF({ ...f, themes: f.themes.filter((_, j) => j !== i) })}>
-                ×
-              </button>
-            </div>
-          ))}
-          <button type="button" className="bn-link" onClick={() => setF({ ...f, themes: [...f.themes, { date: "", theme: "" }] })}>
-            Add a week
-          </button>
-        </>
-      ) : null}
-      <label className="bn-label">Note for everyone</label>
-      <input className="bn-input" value={f.note} maxLength={400} onChange={(e) => setF({ ...f, note: e.target.value })} />
-      <button className="bn-btn primary wide">Save</button>
-    </form>
+        <div className="sm:col-span-2">
+          <Field label="Note for everyone">
+            <Input value={f.note} maxLength={400} onChange={(e) => setF({ ...f, note: e.target.value })} />
+          </Field>
+        </div>
+        <div className="flex gap-2 sm:col-span-2">
+          <PillButton tone="dark" type="submit">
+            Save changes
+          </PillButton>
+          <PillButton type="button" onClick={onCancel}>
+            Cancel
+          </PillButton>
+        </div>
+      </form>
+    </OutlineCard>
   );
 }

@@ -147,7 +147,8 @@ export function Cover({ url, name, className = "", children, initials: showIniti
   return (
     <div className={`relative overflow-hidden ${className}`} style={{ background: "linear-gradient(135deg,#dfe4f2,#c9d2ea)" }}>
       {url && broken !== url ? (
-        <img src={url} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" onError={() => setBroken(url)} />
+        // a link-preview image (/og/…) has the party's name on its left: keep that side in the crop
+        <img src={url} alt="" className={`absolute inset-0 h-full w-full object-cover ${url.startsWith("/og/") ? "object-left" : ""}`} loading="lazy" onError={() => setBroken(url)} />
       ) : showInitials ? (
         <span className={`absolute inset-0 grid place-items-center font-display italic text-white/85 ${small ? "text-[1.15rem]" : "text-[2.2rem]"}`}>{initials(name)}</span>
       ) : null}
@@ -226,8 +227,8 @@ export function Modal({
   );
 }
 
-const FIELD = "w-full rounded-xl border bg-white px-4 py-2.5 text-[16px] md:text-[15px] text-[var(--ink)] outline-none transition-colors focus:border-[var(--acc-blue)]";
-const FIELD_STYLE = { borderColor: OUTLINE };
+export const FIELD = "w-full rounded-xl border bg-white px-4 py-2.5 text-[16px] md:text-[15px] text-[var(--ink)] outline-none transition-colors focus:border-[var(--acc-blue)]";
+export const FIELD_STYLE = { borderColor: OUTLINE };
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (

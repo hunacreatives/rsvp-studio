@@ -53,8 +53,14 @@ export const demoMine = (first: boolean): Mine => {
   };
 };
 
+// ?state=empty (nobody yet) | ready (4 in, not drawn): the organizer's earlier screens
+const stateParam = () => new URLSearchParams(window.location.search).get("state");
 export const demoStatus = (): Status => {
   const g = demoGroup();
+  const st = stateParam();
+  if (st === "empty" || st === "ready")
+    return { id: g.id, code: g.code, kind: g.kind, join_mode: g.join_mode, event_id: null, open_link: true, drawn: false, revealed: false, draw_on: null,
+      people: (st === "empty" ? [] : NAMES.slice(0, 4)).map((name, i) => ({ id: `p${i}`, name, pair: null, by_rsvp: true, left: false, looked: false, flagged: false, wished: false, in_draw: false, token: null })) };
   return {
     id: g.id,
     code: g.code,

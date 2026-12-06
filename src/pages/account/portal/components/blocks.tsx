@@ -6,10 +6,14 @@ import type { GuestStats } from "../guestStats";
 import type { Activity, ActivityKind, Invoice, Project, Task } from "../types";
 import { Cover, Panel, PillButton, PrimaryButton, ProgressBar, StatusPill } from "../ui";
 
-/** Best cover for a project: studio-set cover, else the site builder's hero. */
+/** Best cover for a project: studio-set cover, else the site builder's hero, else (once it's live)
+ *  the link-preview image made from the design (/og/<slug>.jpg: its art with the party's name). */
 export function useProjectCover() {
   const { sites } = usePortal();
-  return (p: Project) => p.cover_image_url || sites[p.id]?.heroUrl || null;
+  return (p: Project) => {
+    const s = sites[p.id];
+    return p.cover_image_url || s?.heroUrl || (s?.publishedAt && s.slug ? `/og/${s.slug}.jpg?v=${encodeURIComponent(`${s.templateId ?? ""}-${p.name}`.slice(0, 60))}` : null);
+  };
 }
 
 /** A site the customer builds themselves (Build Your Website) — not a studio project. */

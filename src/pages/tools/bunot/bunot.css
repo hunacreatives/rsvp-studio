@@ -1,5 +1,5 @@
 /* Bunot: the site's ink and cream, one Christmas red for actions. Paper for the draw itself. */
-.bn-join, .bn-app, .bn-page, .bn-party {
+.bn-join, .bn-app, .bn-page, .bn-party, .bn-dash {
   /* RSVP Studio: the site's blue for actions, coral for warnings, the night indigo for the sky */
   --bn-red: var(--acc-blue, #2f61d5);
   --bn-red-deep: #234dba;
@@ -370,3 +370,30 @@
 .bn-close-band > div > .container-x { background: radial-gradient(closest-side, rgba(20, 21, 50, 0.8), rgba(20, 21, 50, 0)); padding-top: 30px; padding-bottom: 30px; max-width: 760px; }
 .bn-join-sky::after { content: ""; position: absolute; inset: 0; z-index: 2; background: radial-gradient(60% 50% at 50% 52%, rgba(20, 21, 50, 0.78), rgba(20, 21, 50, 0.2) 75%), linear-gradient(180deg, rgba(20, 21, 50, 0) 50%, rgba(20, 21, 50, 0.5) 100%); }
 .bn-join .bn-join-head { padding-left: 34px; padding-right: 34px; position: relative; z-index: 3; }
+
+/* the organizer's list: each person as a paper from the bowl. Folded (a crease) until they open it,
+   then open with their name written on it. Empty dashed papers = how many more it takes to draw. */
+.bn-slip { width: 40px; height: 40px; display: grid; place-items: center; flex: none; }
+.bn-slip i {
+  width: 30px; height: 21px; border-radius: 3px; transform: rotate(-7deg);
+  background: linear-gradient(to bottom, transparent 47%, rgba(0, 7, 39, 0.14) 50%, transparent 53%), var(--slip, #f7e3a6);
+  box-shadow: 0 1px 0 rgba(0, 7, 39, 0.06), 0 3px 8px rgba(0, 7, 39, 0.1);
+  position: relative;
+}
+.bn-slip i::after { /* the folded-over corner */
+  content: ""; position: absolute; right: 0; top: 0; width: 8px; height: 8px;
+  background: linear-gradient(225deg, #fff 50%, rgba(0, 7, 39, 0.12) 50%); border-top-right-radius: 3px;
+}
+.bn-slip.is-open i {
+  width: 34px; height: 26px; transform: rotate(4deg);
+  background:
+    linear-gradient(rgba(0, 7, 39, 0.5), rgba(0, 7, 39, 0.5)) no-repeat 6px 9px / 19px 2px,
+    linear-gradient(rgba(0, 7, 39, 0.35), rgba(0, 7, 39, 0.35)) no-repeat 6px 15px / 12px 2px,
+    var(--slip, #f7e3a6);
+}
+.bn-slip.is-open i::after { display: none; }
+.bn-slip.is-flagged i { outline: 2px solid #e0533d; outline-offset: 2px; }
+.bn-slip.is-empty i { background: #fbf8f2; border: 1.5px dashed rgba(0, 7, 39, 0.35); box-shadow: none; }
+.bn-slip.is-empty i::after { display: none; }
+.bn-slip.is-empty:nth-child(2) i { transform: rotate(5deg); }
+.bn-slip.is-empty:nth-child(3) i { transform: rotate(-2deg); }
