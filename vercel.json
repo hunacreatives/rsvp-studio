@@ -28,6 +28,16 @@
       "permanent": true
     },
     {
+      "source": "/tools/monito-monita",
+      "destination": "/tools/bunot",
+      "permanent": true
+    },
+    {
+      "source": "/tools/monito-monita/:rest+",
+      "destination": "/tools/bunot/:rest+",
+      "permanent": true
+    },
+    {
       "source": "/enquire/partner",
       "destination": "/partners",
       "permanent": true
@@ -81,7 +91,7 @@
       "destination": "/api/invite-page?op=blog&slug=:slug"
     },
     {
-      "source": "/tools/monito-monita",
+      "source": "/tools/bunot",
       "destination": "/api/invite-page?op=page&path=bunot"
     },
     {
@@ -89,7 +99,7 @@
       "destination": "/api/invite-page?op=page&path=view"
     },
     {
-      "source": "/tools/monito-monita/:rest+",
+      "source": "/tools/bunot/:rest+",
       "destination": "/api/invite-page?op=page&path=view"
     },
     {

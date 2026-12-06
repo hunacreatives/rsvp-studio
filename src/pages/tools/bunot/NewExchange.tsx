@@ -15,7 +15,7 @@ import DateInput from "@/components/fields/DateInput";
 
 const AuthModal = lazy(() => import("@/pages/home/components/AuthModal"));
 
-// /tools/monito-monita/new — setting up an exchange, one question per screen:
+// /tools/bunot/new — setting up an exchange, one question per screen:
 //   1 What's your exchange? (the 4 kinds the research found, plus "just the party")
 //   2 The details (date, place, budget; weekly themes; steals)
 //   3 How will people join? (RSVP on the invite, or paste the names) and when to draw
@@ -83,7 +83,7 @@ export default function NewExchange() {
       if (!alive) return;
       const from = fromEvent ? all.find((m) => m.eventId === fromEvent) : undefined;
       // this invite already has an exchange: open that one instead of starting a second
-      if (from?.groupId) return navigate(`/tools/monito-monita/${from.groupId}`, { replace: true });
+      if (from?.groupId) return navigate(`/tools/bunot/${from.groupId}`, { replace: true });
       if (from) setD((cur) => ({ ...cur, name: cur.name || from.name, partyDate: cur.partyDate || from.date || "", venue: cur.venue || from.venue || "" }));
       else if (fromEvent) setPick(null);
       setMine(all.filter((m) => !m.groupId));
@@ -134,7 +134,7 @@ export default function NewExchange() {
         </main>
         {authOpen ? (
           <Suspense fallback={null}>
-            <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} initialMode="signup" next={`/tools/monito-monita/new${fromEvent ? `?event=${encodeURIComponent(fromEvent)}` : ""}`} />
+            <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} initialMode="signup" next={`/tools/bunot/new${fromEvent ? `?event=${encodeURIComponent(fromEvent)}` : ""}`} />
           </Suspense>
         ) : null}
       </div>
@@ -160,7 +160,7 @@ export default function NewExchange() {
       if (existing) {
         await setEvent(g.id, existing.eventId);
         clearDraft();
-        navigate(`/tools/monito-monita/${g.id}`);
+        navigate(`/tools/bunot/${g.id}`);
         return;
       }
       if (withInvite) {
@@ -179,7 +179,7 @@ export default function NewExchange() {
         return;
       }
       clearDraft();
-      navigate(`/tools/monito-monita/${g.id}`);
+      navigate(`/tools/bunot/${g.id}`);
     } catch (e) {
       setError(errorText(e));
       setBusy(false);
@@ -425,7 +425,7 @@ function TopBar() {
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--line)] bg-white/95 backdrop-blur">
       <div className="container-x flex h-16 items-center gap-3">
-        <Link to="/tools/monito-monita" className="flex min-h-11 shrink-0 items-center" aria-label="Bunot">
+        <Link to="/tools/bunot" className="flex min-h-11 shrink-0 items-center" aria-label="Bunot">
           <img src="/brand/logotype-dark.webp" alt="The RSVP Studio" className="h-8 w-auto md:h-9" />
         </Link>
         <span className="flex-1" />

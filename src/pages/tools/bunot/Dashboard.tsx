@@ -39,7 +39,7 @@ import { OutlineCard, PillButton, ProgressBar } from "@/pages/account/portal/ui"
 import "./bunot.css";
 import DateInput from "@/components/fields/DateInput";
 
-// /tools/monito-monita/:id — the organizer's page for one exchange. Share (the group link, or
+// /tools/bunot/:id — the organizer's page for one exchange. Share (the group link, or
 // the party invite), draw, see who has opened their paper (never who drew who), copy this
 // week's theme for the group chat, and fix the list: add, rename, reset a PIN, remove.
 
@@ -149,7 +149,7 @@ export default function Dashboard() {
         </main>
         {authOpen ? (
           <Suspense fallback={null}>
-            <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} initialMode="signin" next={`/tools/monito-monita/${id}`} />
+            <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} initialMode="signin" next={`/tools/bunot/${id}`} />
           </Suspense>
         ) : null}
       </div>
@@ -161,7 +161,7 @@ export default function Dashboard() {
           <div className="bn-card bn-center" style={{ marginTop: 40 }}>
             <h1 className="bn-h1">We couldn’t open this exchange</h1>
             <p className="bn-muted">It belongs to another account, or it was deleted.</p>
-            <Link className="bn-btn primary wide" to="/tools/monito-monita">
+            <Link className="bn-btn primary wide" to="/tools/bunot">
               Back to Bunot
             </Link>
           </div>
@@ -223,18 +223,18 @@ export default function Dashboard() {
     <div className="min-h-screen bg-white">
       <header className="sticky top-0 z-30 border-b border-[var(--line)] bg-white/95 backdrop-blur">
         <div className="container-x flex h-16 items-center gap-3">
-          <Link to="/tools/monito-monita" className="flex min-h-11 shrink-0 items-center gap-2" aria-label="Bunot">
+          <Link to="/tools/bunot" className="flex min-h-11 shrink-0 items-center gap-2" aria-label="Bunot">
             <img src="/brand/logotype-dark.webp" alt="The RSVP Studio" className="h-8 w-auto md:h-9" />
           </Link>
           <span className="flex-1" />
-          <Link to={`/tools/monito-monita/${group.id}/party`} className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[var(--ink)] px-4 text-[14px] font-medium text-white hover:bg-[#1b2148]">
+          <Link to={`/tools/bunot/${group.id}/party`} className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[var(--ink)] px-4 text-[14px] font-medium text-white hover:bg-[#1b2148]">
             <i className="ri-tv-2-line text-[16px]" aria-hidden /> Party screen
           </Link>
         </div>
       </header>
 
       <main className="container-x max-w-[880px] pb-24 pt-8 md:pt-12">
-        <Link to="/tools/monito-monita" className="inline-flex min-h-11 items-center gap-1 text-[14px] text-[var(--slate)] hover:text-[var(--ink)]">
+        <Link to="/tools/bunot" className="inline-flex min-h-11 items-center gap-1 text-[14px] text-[var(--slate)] hover:text-[var(--ink)]">
           <i className="ri-arrow-left-s-line text-[18px]" aria-hidden /> Your exchanges
         </Link>
         <h1 className="mt-2 font-display text-[2rem] font-semibold leading-[1.1] tracking-[-0.02em] text-[var(--ink)] text-balance md:text-[2.6rem]">{group.name}</h1>
@@ -338,7 +338,7 @@ export default function Dashboard() {
               onClick={week >= 0 ? () => copy(themeMessage, "This week’s reminder copied") : undefined}
             />
           ) : (
-            <Cell label="The party" value={group.party_date ? niceDate(group.party_date, true) : "No date yet"} action="Open the party screen" onClick={() => navigate(`/tools/monito-monita/${group.id}/party`)} />
+            <Cell label="The party" value={group.party_date ? niceDate(group.party_date, true) : "No date yet"} action="Open the party screen" onClick={() => navigate(`/tools/bunot/${group.id}/party`)} />
           )}
           {drawKind ? (
             st.drawn ? (
@@ -451,7 +451,7 @@ export default function Dashboard() {
           <button
             className="text-[#c2412d] underline underline-offset-4"
             onClick={async () => {
-              if (await ask({ title: `Delete “${group.name}”?`, body: "Everyone’s papers and wishlists go with it.", ok: "Delete", danger: true })) void act(() => deleteGroup(group.id).then(() => navigate("/tools/monito-monita", { replace: true })));
+              if (await ask({ title: `Delete “${group.name}”?`, body: "Everyone’s papers and wishlists go with it.", ok: "Delete", danger: true })) void act(() => deleteGroup(group.id).then(() => navigate("/tools/bunot", { replace: true })));
             }}
           >
             Delete this exchange

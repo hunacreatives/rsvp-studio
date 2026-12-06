@@ -52,7 +52,7 @@ export const NAV_ITEMS: NavItem[] = [
     },
   },
   // Christmas: Bunot takes Mesa's place in the menu (Mesa stays under Build Your Website).
-  { label: "Bunot", to: "/tools/monito-monita", badge: "Free" },
+  { label: "Bunot", to: "/tools/bunot", badge: "Free" },
   {
     label: "Services",
     to: "/services",

@@ -628,7 +628,7 @@ const SEARCH_INDEX = [
   { label: "Prices: Build Your Website", to: "/build#pricing", where: "Page", text: "price prices pricing cost costs how much fee fees peso premium free plan plans" },
   { label: "Get a quote", to: "/enquire#start", where: "Page", text: "price prices pricing cost quote how much package packages custom invitation" },
   { label: "Mesa: free seating charts", to: "/tools/seating-chart-maker", where: "Page", text: "seating chart table plan seat guests mesa" },
-  { label: "Bunot: monito monita draw", to: "/tools/monito-monita", where: "Page", text: "bunot bunutan monito monita manito manita kris kringle secret santa exchange gift christmas party draw names white elephant" },
+  { label: "Bunot: monito monita draw", to: "/tools/bunot", where: "Page", text: "bunot bunutan monito monita manito manita kris kringle secret santa exchange gift christmas party draw names white elephant" },
 ];
 function siteSearch(q: string) {
   const words = q.toLowerCase().split(/\s+/).filter((w) => w.length > 1);

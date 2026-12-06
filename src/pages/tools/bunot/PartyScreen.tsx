@@ -8,7 +8,7 @@ import { previewing } from "./demo";
 import { NightBand } from "./BunotScene";
 import "./bunot.css";
 
-// /tools/monito-monita/:id/party — on the TV at the party, run by the organizer.
+// /tools/bunot/:id/party — on the TV at the party, run by the organizer.
 //   Monito monita: the reveal walks the circle. "Up next: Ana. Describe your monito." → Reveal →
 //     the name, big → that person goes next. Starting it is the moment the pairs become visible.
 //   Bring a gift, draw a number: one person at a time draws a gift number.
@@ -82,7 +82,7 @@ export default function PartyScreen() {
         <div />
         {authOpen ? (
           <Suspense fallback={null}>
-            <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} initialMode="signin" next={`/tools/monito-monita/${id}/party`} />
+            <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} initialMode="signin" next={`/tools/bunot/${id}/party`} />
           </Suspense>
         ) : null}
       </div>
@@ -95,7 +95,7 @@ function Frame({ group, children, foot }: { group: Group; children: React.ReactN
     <div className="bn-party">
       <NightBand className="bn-party-bg" flakes={46} />
       <div className="bn-party-top">
-        <Link to={`/tools/monito-monita/${group.id}`}>← {group.name}</Link>
+        <Link to={`/tools/bunot/${group.id}`}>← {group.name}</Link>
         <span>Bunot</span>
       </div>
       <div className="bn-party-stage">

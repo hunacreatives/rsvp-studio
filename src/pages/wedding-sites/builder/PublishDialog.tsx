@@ -263,7 +263,7 @@ export function PublishDialog({ flow, slug, upsell, canPay = true, onHelp, excha
 
             {/* Made from Bunot: back to the exchange, where the group-chat message and who's in are. */}
             {exchange ? (
-              <a href={`/tools/monito-monita/${exchange.id}`} style={{ ...btn(true), width: "100%", justifyContent: "center", gap: 8, marginTop: 16, minHeight: 50, borderRadius: 14, background: "#a3223a", textDecoration: "none" }}>
+              <a href={`/tools/bunot/${exchange.id}`} style={{ ...btn(true), width: "100%", justifyContent: "center", gap: 8, marginTop: 16, minHeight: 50, borderRadius: 14, background: "#a3223a", textDecoration: "none" }}>
                 <i className="ri-gift-line" aria-hidden style={{ fontSize: 18 }} /> Back to your monito monita
               </a>
             ) : null}

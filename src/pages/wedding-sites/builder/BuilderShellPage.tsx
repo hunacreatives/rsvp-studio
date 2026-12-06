@@ -507,7 +507,7 @@ export default function BuilderShellPage() {
       </button>
     ) : null}
     {exchange ? (
-      <Link role="menuitem" to={`/tools/monito-monita/${exchange.id}`} onClick={closeMoreMenu} style={{ ...menuItem, display: "block", textDecoration: "none" }}>
+      <Link role="menuitem" to={`/tools/bunot/${exchange.id}`} onClick={closeMoreMenu} style={{ ...menuItem, display: "block", textDecoration: "none" }}>
         Your monito monita &rarr;
         <span style={{ display: "block", fontSize: 12, color: "var(--slate)", fontWeight: 400 }}>Who’s in, the link for the group chat</span>
       </Link>
@@ -591,7 +591,7 @@ export default function BuilderShellPage() {
         <header style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, height: 56, flexShrink: 0, padding: "0 8px 0 4px", borderBottom: "1px solid var(--line)", background: "#fff" }}>
           {/* An invite made for a monito monita: ← goes back to the exchange; the design's name changes it. */}
           <Link
-            to={exchange ? `/tools/monito-monita/${exchange.id}` : `/account/events/${eventId}/site-builder`}
+            to={exchange ? `/tools/bunot/${exchange.id}` : `/account/events/${eventId}/site-builder`}
             aria-label={exchange ? "Back to your monito monita" : "Back to templates"}
             style={{ width: 44, height: 44, flexShrink: 0, display: "grid", placeItems: "center", fontSize: 22, color: "var(--ink)", textDecoration: "none" }}
           >
@@ -694,7 +694,7 @@ export default function BuilderShellPage() {
             <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{activeDefinition?.label ?? "Choose a design"}</span>
           </Link>
           {exchange ? (
-            <Link to={`/tools/monito-monita/${exchange.id}`} title="Back to your monito monita" style={{ flexShrink: 0, padding: "6px 10px", borderRadius: 8, fontSize: 14, fontWeight: 500, color: "var(--slate)", textDecoration: "none", whiteSpace: "nowrap" }} className="dp-hover">
+            <Link to={`/tools/bunot/${exchange.id}`} title="Back to your monito monita" style={{ flexShrink: 0, padding: "6px 10px", borderRadius: 8, fontSize: 14, fontWeight: 500, color: "var(--slate)", textDecoration: "none", whiteSpace: "nowrap" }} className="dp-hover">
               Monito monita
             </Link>
           ) : null}

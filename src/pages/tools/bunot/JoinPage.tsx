@@ -191,7 +191,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <NightBand parol className="bn-join-sky" />
       <div className="bn-join-inner">{children}</div>
       <p className="bn-credit">
-        <Link to="/tools/monito-monita">Bunot</Link> by The RSVP Studio
+        <Link to="/tools/bunot">Bunot</Link> by The RSVP Studio
       </p>
     </main>
   );

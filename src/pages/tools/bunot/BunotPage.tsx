@@ -12,7 +12,7 @@ import "./bunot.css";
 
 const AuthModal = lazy(() => import("@/pages/home/components/AuthModal"));
 
-// /tools/monito-monita — Bunot's page. The same family as Mesa: the name as the title, one line,
+// /tools/bunot — Bunot's page. The same family as Mesa: the name as the title, one line,
 // one button, and the real thing (a phone opening its paper). Then how it works, the four kinds,
 // weekly theme ideas, questions. Signed in: your exchanges first. Words: api/_lib/bunot-copy.ts
 // (the server puts the same text in the HTML for Google).
@@ -51,7 +51,7 @@ export default function BunotPage() {
   }, [ready, userId]);
   const start = () => {
     trackEvent("bunot_start", { signed_in: userId ? 1 : 0 });
-    if (userId) navigate("/tools/monito-monita/new");
+    if (userId) navigate("/tools/bunot/new");
     else setAuthOpen(true);
   };
 
@@ -80,7 +80,7 @@ export default function BunotPage() {
                 <p className="bn-kicker">Your exchanges</p>
                 <div className="bn-yours-list">
                   {groups.map((g) => (
-                    <Link key={g.id} to={`/tools/monito-monita/${g.id}`} className="bn-yours-item">
+                    <Link key={g.id} to={`/tools/bunot/${g.id}`} className="bn-yours-item">
                       <b>{g.name}</b>
                       <span>{g.party_date ? niceDate(g.party_date, true) : "No date yet"}</span>
                     </Link>
@@ -207,7 +207,7 @@ export default function BunotPage() {
       <FooterSection />
       {authOpen ? (
         <Suspense fallback={null}>
-          <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} initialMode="signup" next="/tools/monito-monita/new" />
+          <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} initialMode="signup" next="/tools/bunot/new" />
         </Suspense>
       ) : null}
     </>

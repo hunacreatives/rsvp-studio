@@ -334,7 +334,7 @@ function toolPage(req: VercelRequest, res: VercelResponse, shellHtml: string, or
   return res.status(200).send(html);
 }
 
-/** /tools/monito-monita: Bunot's head tags, structured data, and its words as plain HTML in #root
+/** /tools/bunot: Bunot's head tags, structured data, and its words as plain HTML in #root
  *  (the app replaces it on load with the same words, api/_lib/bunot-copy.ts). */
 function bunotPage(res: VercelResponse, shellHtml: string) {
   const url = `${SITE_URL}${BUNOT_PATH}`;
@@ -398,7 +398,7 @@ const NAV: [string, string][] = [
   ["/collections", "Designs"],
   ["/build", "Make your own, free"],
   ["/tools/seating-chart-maker", "Mesa seating chart maker"],
-  ["/tools/monito-monita", "Bunot monito monita draw"],
+  ["/tools/bunot", "Bunot monito monita draw"],
   ["/portfolio", "Our work"],
   ["/faqs", "FAQ"],
   ["/blog", "The Journal"],

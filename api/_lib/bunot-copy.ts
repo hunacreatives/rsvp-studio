@@ -3,7 +3,7 @@
 // Bunot = "to draw (lots)". The tool is Bunot by The RSVP Studio: the monito monita /
 // Kris Kringle draw for Filipino office, family and friends' Christmas parties.
 
-export const BUNOT_PATH = "/tools/monito-monita";
+export const BUNOT_PATH = "/tools/bunot";
 export const BUNOT_TITLE = "Bunot: Free Monito Monita & Kris Kringle Name Draw — The RSVP Studio";
 export const BUNOT_DESCRIPTION =
   "Bunot is a free monito monita name draw for office, family and friends' Christmas parties. Paste the names, draw, and post one link in the group chat. Nobody sees who drew who, not even the organizer.";

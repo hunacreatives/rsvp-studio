@@ -1,7 +1,7 @@
 import type { ChainLink, Group, Mine, MyInvite, Opened, Status } from "./api";
 
-// Dev-only sample data: /bunot/preview, /tools/monito-monita/preview (and /party, ?kind=…),
-// /tools/monito-monita/new?preview. Lets the screens be checked without the database.
+// Dev-only sample data: /bunot/preview, /tools/bunot/preview (and /party, ?kind=…),
+// /tools/bunot/new?preview. Lets the screens be checked without the database.
 
 export const previewing = () => import.meta.env.DEV && /\/preview(\/|$)|[?&]preview/.test(window.location.pathname + window.location.search);
 const kindParam = () => (new URLSearchParams(window.location.search).get("kind") as Group["kind"] | null) ?? "weekly";

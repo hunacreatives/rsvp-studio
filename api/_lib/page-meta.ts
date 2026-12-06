@@ -30,7 +30,7 @@ export const META: [RegExp, string, string?][] = [
   [/^\/pricing$/, PRICING.title, PRICING.description],
   [/^\/debut-invitation-website$/, DEBUT.title, DEBUT.description],
   [/^\/christening-invitation-website$/, CHRISTENING.title, CHRISTENING.description],
-  [/^\/tools\/monito-monita$/, BUNOT_TITLE, BUNOT_DESCRIPTION],
+  [/^\/tools\/bunot$/, BUNOT_TITLE, BUNOT_DESCRIPTION],
   [/^\/tools\/seating-chart-maker/, `Mesa: Free Seating Chart Maker for Weddings, Debuts & Events — ${SITE}`, "Mesa is a free seating chart maker for weddings, debuts, birthdays and every kind of event. Paste your guest list and seat everyone, no sign-up needed; download and share with a free account."],
   [/^\/blog$/, `The Journal — ${SITE}`, "Ideas, guides and stories on invitations, events, and everything in between."],
   [/^\/partners$/, `For Coordinators — ${SITE}`, "Sign up free as a coordinator: every client’s event in one dashboard, hand-over, seating and check-in. Partners earn up to 20%."],

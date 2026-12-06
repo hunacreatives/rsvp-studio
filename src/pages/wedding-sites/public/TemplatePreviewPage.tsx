@@ -32,7 +32,7 @@ export default function TemplatePreviewPage() {
   // design" picks it there (a separate event here would be one the exchange doesn't know about).
   const bunot = from === "bunot";
   const back = bunot
-    ? { to: "/tools/monito-monita/new", label: "Back to your exchange" }
+    ? { to: "/tools/bunot/new", label: "Back to your exchange" }
     : isDesignTheme(from)
       ? { to: DESIGN_THEMES[from].path, label: DESIGN_THEMES[from].back }
       : { to: "/build#designs", label: "All designs" };
@@ -93,7 +93,7 @@ export default function TemplatePreviewPage() {
           </span>
           <span className="ml-2 hidden truncate text-[13px] font-normal text-[var(--slate)] md:inline">A sample. Your names, photos and details go in its place.</span>
         </p>
-        <button onClick={() => navigate(bunot ? `/tools/monito-monita/new?pick=${encodeURIComponent(templateId)}` : `/build?start=${encodeURIComponent(templateId)}`)} className="btn btn-primary !px-5 !py-2.5 !text-[12px]">
+        <button onClick={() => navigate(bunot ? `/tools/bunot/new?pick=${encodeURIComponent(templateId)}` : `/build?start=${encodeURIComponent(templateId)}`)} className="btn btn-primary !px-5 !py-2.5 !text-[12px]">
           {/* Narrow phones: shorter, so the design's name and badge keep their room. */}
           <span className="hidden min-[380px]:inline">Use this design</span>
           <span className="min-[380px]:hidden">Use design</span>
