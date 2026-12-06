@@ -166,6 +166,12 @@ export interface TemplateDefinition<S extends BaseTemplateSettings = BaseTemplat
    *  group is "The party" (that field and its neighbours), with no names to add and no "Add your
    *  names" step. */
   names?: false;
+  /** False for a design whose schedule shows only each item's name and time: the builder leaves
+   *  out the item's "Details" box (it would go nowhere). */
+  scheduleDetails?: false;
+  /** True when the design leans on the start time (cover, notes, "Doors at"): the builder's
+   *  "Date & venue" step asks for it too. */
+  askTime?: true;
   /**
    * Sections the host can move on the page, in the design's own order. `key` is what the
    * design marks with siteEdit().section; `vis` the SectionVisibility keys that show it (the

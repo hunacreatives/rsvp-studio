@@ -2,7 +2,7 @@ import type { EventContent } from "../../content/types";
 import { moveScheduleDay } from "../../content/scheduleTime";
 import { FormField, inputStyle } from "../components/FormField";
 import { mapHref } from "../../templates/shared/VenueLinks";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { MAPS_ON, VenueSearch, isPickedMapUrl } from "../components/VenueSearch";
 import { manilaToday } from "../../content/rsvpDeadline";
 
@@ -20,6 +20,10 @@ export default function DateVenueFields({ content, onChange }: DateVenueFieldsPr
   // the date can't move into the past (a past date already saved stays until it's changed)
   const today = manilaToday();
   const [pastTried, setPastTried] = useState(false);
+  // The last day and time set: clearing the date (or a browser clearing it mid-typing) and picking a
+  // new one keeps the start time, and moves the schedule from the day it was on.
+  const last = useRef({ day: "", time: "" });
+  if (content.eventDate.slice(0, 10)) last.current = { day: content.eventDate.slice(0, 10), time: content.eventDate.slice(11, 16) };
   return (
     <div>
       <div className="rb-stack" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
@@ -33,8 +37,10 @@ export default function DateVenueFields({ content, onChange }: DateVenueFieldsPr
               const v = e.target.value;
               if (v && v < today && v !== content.eventDate.slice(0, 10)) return setPastTried(true);
               setPastTried(false);
+              if (!v) return onChange({ ...content, eventDate: "" });
+              const time = content.eventDate.length > 10 ? content.eventDate.slice(10) : last.current.time ? `T${last.current.time}` : "";
               // the schedule's times were on the old day: they move with it
-              onChange({ ...content, eventDate: v + (content.eventDate.length > 10 ? content.eventDate.slice(10) : ""), schedule: moveScheduleDay(content.schedule, content.eventDate.slice(0, 10), v) });
+              onChange({ ...content, eventDate: v + time, schedule: moveScheduleDay(content.schedule, content.eventDate.slice(0, 10) || last.current.day, v) });
             }}
           />
         </FormField>

@@ -21,6 +21,8 @@ export function siteEdit(editor: boolean | undefined) {
     section: (key: string, vis?: string[]) => (on ? { "data-site-section": key, ...(vis ? { "data-site-vis": vis.join(" ") } : {}) } : {}),
     list: (key: string) => (on ? { "data-site-list": key } : {}),
     item: (id: string) => (on ? { "data-site-item": id } : {}),
+    /** Text the design writes from a field elsewhere (a formatted date): a tap opens that panel group. */
+    open: (group: string) => (on ? { "data-site-open": group } : {}),
   };
 }
 

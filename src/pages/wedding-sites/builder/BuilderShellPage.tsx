@@ -33,6 +33,7 @@ import { DEFAULT_HIDEABLE, PageEditProvider, UndoToast, useUndoToast, type PageE
 import "./builder.css";
 import { exchangeForEvent, updateGroup } from "@/pages/tools/bunot/api";
 import { useAsk } from "@/pages/tools/bunot/Ask";
+import { RsvpSampleContext } from "../spec/runtime/useRsvpForm";
 
 // V1 builder shell: template picker + content editing forms + a live
 // preview, all against a real Supabase-backed draft. Requires
@@ -66,6 +67,9 @@ export default function BuilderShellPage() {
   const [startingAnother, setStartingAnother] = useState(false);
   // Phones start on the phone preview (a scaled-down desktop page is unreadable there).
   const [device, setDevice] = useState<"desktop" | "phone">(() => (isPhoneNow() ? "phone" : "desktop"));
+  // "See it as guests do": the page without the builder's placeholders, + Add, Hide bars or time
+  // cards; its reply form is a sample (nothing is sent).
+  const [guestView, setGuestView] = useState(false);
   const isPhone = useIsPhone();
   // Phones have no Phone/Computer switch, so a window shrunk to phone size shows the phone page.
   useEffect(() => {
@@ -435,6 +439,16 @@ export default function BuilderShellPage() {
       </button>
     </span>
   );
+  const guestToggle = (
+    <button
+      type="button"
+      aria-pressed={guestView}
+      onClick={() => setGuestView((v) => !v)}
+      style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 34, padding: "0 14px", borderRadius: 999, border: "1px solid var(--line)", background: guestView ? "var(--ink)" : "#fff", color: guestView ? "#fff" : "var(--ink)", fontSize: 12.5, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap" }}
+    >
+      {guestView ? "Back to editing" : "See it as guests do"}
+    </button>
+  );
   const renderPreview = (phoneLayout: boolean) =>
     resolved ? (
       <PreviewCanvas
@@ -446,6 +460,16 @@ export default function BuilderShellPage() {
         deviceWidth={device === "phone" ? (phoneLayout ? "fill" : 390) : undefined}
         gutter={phoneLayout ? (device === "phone" ? 0 : 12) : undefined}
       >
+        {guestView ? (
+          // clicks stay on the page (no editing from here); the form only pretends to send
+          <div onClick={(e) => e.stopPropagation()}>
+            <RsvpSampleContext.Provider value>
+              <SiteCreditProvider value={{ show: true, slug }}>
+                <resolved.definition.component content={content} settings={resolved.settings} />
+              </SiteCreditProvider>
+            </RsvpSampleContext.Provider>
+          </div>
+        ) : (
         <PageEditProvider value={pageEdit}>
         {/* The preview shows the credit exactly as guests will see it. */}
         <SiteCreditProvider value={{ show: true, slug }}>
@@ -455,6 +479,7 @@ export default function BuilderShellPage() {
         <PreviewSectionTools root={previewContentRef} scroller={previewScrollRef} definition={activeDefinition} order={resolved.settings.sectionOrder} content={content} setContent={setContent} />
         <PreviewPhotoTools root={previewContentRef} scroller={previewScrollRef} eventId={eventId} content={content} setContent={setContent} presentation={presentation} setPresentation={setPresentation} galleryLimit={activeDefinition?.galleryLimit} onScreen={!phoneLayout || tab === "preview"} />
         </PageEditProvider>
+        )}
       </PreviewCanvas>
     ) : (
       <div style={{ flex: 1, minHeight: 0, overflowY: "auto", background: "#f5f5f2", padding: phoneLayout ? 24 : 48, color: "var(--slate)" }}>
@@ -643,7 +668,10 @@ export default function BuilderShellPage() {
           >
             {/* No Phone/Computer switch here: on a phone the preview is the phone page. */}
             {nextStepBar(false)}
-            {renderPreview(true)}
+            <div style={{ position: "relative", display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
+              {renderPreview(true)}
+              <div style={{ position: "absolute", right: 12, bottom: 16, zIndex: 5 }}>{guestToggle}</div>
+            </div>
           </div>
         </div>
       </div>
@@ -682,6 +710,7 @@ export default function BuilderShellPage() {
               {d === "desktop" ? "Computer" : "Phone"}
             </button>
           ))}
+          <span style={{ marginLeft: 6 }}>{guestToggle}</span>
         </span>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 10 }}>
           {undoButtons}

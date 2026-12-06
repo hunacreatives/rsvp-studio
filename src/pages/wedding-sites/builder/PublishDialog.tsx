@@ -279,8 +279,8 @@ export function PublishDialog({ flow, slug, upsell, canPay = true, onHelp, excha
                     ...(upsell
                       ? [{ icon: "ri-vip-crown-line", color: "#b8860b", title: `Upgrade to Premium · ${upsell.price}`, sub: "Every RSVP by email, guest reminders, photo sharing", onClick: () => (flow.close(), upsell.open()) }]
                       : []),
-                    // Mesa, the free seating planner, starts from this site's replies.
-                    { icon: "ri-layout-grid-line", color: "#2e8b57", title: "Seat your guests", sub: "Free with Mesa, straight from your RSVPs", href: `/tools/seating-chart-maker?event=${flow.eventId}` },
+                    // Mesa, the free seating planner, starts from this site's replies (not for a monito monita party).
+                    ...(exchange ? [] : [{ icon: "ri-layout-grid-line", color: "#2e8b57", title: "Seat your guests", sub: "Free with Mesa, straight from your RSVPs", href: `/tools/seating-chart-maker?event=${flow.eventId}` }]),
                   ].map((r, k) => {
                     const inner = (
                       <>

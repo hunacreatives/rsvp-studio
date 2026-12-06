@@ -530,9 +530,12 @@ export function usePreviewClickToEdit(editor: RefObject<HTMLElement | null>, con
         }
         return;
       }
-      if (!ownText(el)) return; // empty space: just a click
-      const field = fieldFor(ed, el.textContent ?? "");
-      const target = field ?? groupFor(ed, root, el);
+      // text the design writes from a field elsewhere (a formatted date, "Doors at 6:00 PM"): its group
+      const openEl = el.closest<HTMLElement>("[data-site-open]");
+      const forced = openEl && root.contains(openEl) ? ed.querySelector<HTMLElement>(`[data-edit-section="${openEl.dataset.siteOpen}"]`) : null;
+      if (!forced && !ownText(el)) return; // empty space: just a click
+      const field = forced ? null : fieldFor(ed, el.textContent ?? "");
+      const target = forced ?? field ?? groupFor(ed, root, el);
       if (!target) return;
       const go = () => {
         reveal(target);

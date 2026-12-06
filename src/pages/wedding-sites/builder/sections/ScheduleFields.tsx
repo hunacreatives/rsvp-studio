@@ -9,6 +9,8 @@ import { LISTS } from "../pageEdit";
 interface ScheduleFieldsProps {
   content: EventContent;
   onChange: (next: EventContent) => void;
+  /** False when the design shows only each item's name and time (no "Details" box then). */
+  details?: boolean;
 }
 
 // Most events are one day: each item asks only for its time (and an optional end), and goes on the
@@ -58,7 +60,7 @@ function TimeRow({ item, eventDate, update }: { item: ScheduleItem; eventDate: s
   );
 }
 
-export default function ScheduleFields({ content, onChange }: ScheduleFieldsProps) {
+export default function ScheduleFields({ content, onChange, details = true }: ScheduleFieldsProps) {
   return (
     <>
       {content.schedule.length > 1 ? <p style={{ margin: "0 0 12px", fontSize: 13, color: "var(--slate)" }}>Your site lists these in time order.</p> : null}
@@ -75,9 +77,11 @@ export default function ScheduleFields({ content, onChange }: ScheduleFieldsProp
               <input style={inputStyle} placeholder="Ceremony, Dinner, Cake cutting…" value={item.label} onChange={(e) => update({ label: e.target.value })} />
             </FormField>
             <TimeRow item={item} eventDate={content.eventDate} update={update} />
-            <FormField label="Details (optional)">
-              <textarea style={textareaStyle} value={item.description ?? ""} onChange={(e) => update({ description: e.target.value || undefined })} />
-            </FormField>
+            {details ? (
+              <FormField label="Details (optional)">
+                <textarea style={textareaStyle} value={item.description ?? ""} onChange={(e) => update({ description: e.target.value || undefined })} />
+              </FormField>
+            ) : null}
           </div>
         )}
       />

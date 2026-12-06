@@ -13,6 +13,7 @@ import VenueLinks from "../shared/VenueLinks";
 import RsvpQuestions from "../shared/RsvpQuestions";
 import { AddItem, Field, HiddenSection, siteEdit, TimeField } from "../shared/siteEdit";
 import { eventIsOver, timeOf } from "../under-glass/content";
+import { clockOf } from "../../content/scheduleTime";
 import { exchangeForInvite, niceDate, peso, type ExchangeInfo } from "@/pages/tools/bunot/api";
 import { XMAS_CSS } from "./styles";
 import type { ChristmasLook } from "./looks";
@@ -132,7 +133,10 @@ export function ChristmasInvite({ look, content, settings, editorPreview = false
   const at = content.eventDate.includes("T") ? timeOf(content.eventDate) : "";
   const venue = content.primaryLocation.name?.trim() ?? "";
   const address = content.primaryLocation.addressLine?.trim() ?? "";
-  const schedule = [...content.schedule].sort((a, b) => a.startTime.localeCompare(b.startTime)).filter((s) => E || s.label.trim());
+  // in time order; an item without a time yet goes last (not first, where guests would see it before dinner)
+  const schedule = [...content.schedule]
+    .sort((a, b) => Number(!clockOf(a.startTime)) - Number(!clockOf(b.startTime)) || a.startTime.localeCompare(b.startTime))
+    .filter((s) => E || s.label.trim());
   const faqs = [...content.faqs].sort((a, b) => a.order - b.order).filter((f) => E || f.question.trim());
   const over = !E && eventIsOver(content.eventDate);
   const vars = {
@@ -168,10 +172,18 @@ export function ChristmasInvite({ look, content, settings, editorPreview = false
     <div className={`xd-root xv-${variant}${gallery ? "" : " xv-page"}`} style={vars}>
       <style>{XMAS_CSS}</style>
       <section className="xd-hero">
-        <picture>
-          <source media="(max-width: 700px)" srcSet={`/event-templates/${look.id}/hero-tall.webp?v=${look.v}`} />
-          <img src={`/event-templates/${look.id}/hero-wide.webp?v=${look.v}`} alt="" draggable={false} />
-        </picture>
+        {E ? (
+          // the builder's Phone preview is a narrow box in a wide window: pick the picture by the box
+          <>
+            <img className="xd-hero-wide" src={`/event-templates/${look.id}/hero-wide.webp?v=${look.v}`} alt="" draggable={false} />
+            <img className="xd-hero-tall" src={`/event-templates/${look.id}/hero-tall.webp?v=${look.v}`} alt="" draggable={false} />
+          </>
+        ) : (
+          <picture>
+            <source media="(max-width: 700px)" srcSet={`/event-templates/${look.id}/hero-tall.webp?v=${look.v}`} />
+            <img src={`/event-templates/${look.id}/hero-wide.webp?v=${look.v}`} alt="" draggable={false} />
+          </picture>
+        )}
         {moving ? FLAKES.map((f, i) => <span key={i} className="xd-flake" aria-hidden style={{ left: f.left, width: f.size, height: f.size, ["--d" as string]: f.d, ["--dl" as string]: f.dl, ["--s" as string]: f.s, ["--o" as string]: f.o } as CSSProperties} />) : null}
         <div className="xd-sky">
           {customValue(content, "kicker") || E ? <Field as="p" className="xd-k" path="custom.kicker" value={customValue(content, "kicker")} placeholder="A small line above the name (optional)" editor={E} /> : null}
@@ -182,7 +194,7 @@ export function ChristmasInvite({ look, content, settings, editorPreview = false
               <Title c={content} />
             </h1>
           )}
-          <p className="xd-when">
+          <p className="xd-when" {...ed.open("dateVenue")}>
             {/* the date and the time each stay whole: on a phone the line breaks between them */}
             {day ? <span className="xd-nw">{day}</span> : null}
             {day && at ? <span className="xd-dot"> · </span> : null}
@@ -200,7 +212,7 @@ export function ChristmasInvite({ look, content, settings, editorPreview = false
             <HiddenSection k="faqs" label="Good to know" editor={E} />
           ) : faqs.length || E ? (
             <section className={`xv-faq ${rev}`} {...ed.section("faqs")}>
-              <h2>{customValue(content, "faqTitle") || "Good to know"}</h2>
+              <Field as="h2" path="custom.faqTitle" value={customValue(content, "faqTitle")} fallback="Good to know" placeholder="" editor={E} />
               <div {...ed.list("faqs")}>
                 {faqs.map((f) => (
                   <div key={f.id} {...ed.item(f.id)} className="xv-faq__item">
@@ -287,7 +299,9 @@ function Exchange({ b, className }: { b: Bits; className: string }) {
           ? "Bring one wrapped gift. We draw at the party."
           : x.join_mode === "list"
             ? "The names are in. Your link to see who you drew is in the group chat."
-            : `RSVP yes and you’re in the draw${x.draw_on && !x.drawn ? `, names drawn ${niceDate(x.draw_on, true)}` : ""}.`}
+            : vis.rsvp === false
+              ? "Your organizer adds everyone to the draw."
+              : `RSVP yes and you’re in the draw${x.draw_on && !x.drawn ? `, names drawn ${niceDate(x.draw_on, true)}` : ""}.`}
       </p>
     </section>
   );
@@ -320,7 +334,7 @@ function DeskBody({ b }: { b: Bits }) {
       {vis.schedule !== false ? (
         <section className="dk-spread" {...ed.section("schedule")}>
           {/* a tear-off desk calendar */}
-          <div className={`dk-cal ${rev}`}>
+          <div className={`dk-cal ${rev}`} {...ed.open("dateVenue")}>
             <span className="dk-cal__rings" aria-hidden>
               <i />
               <i />
@@ -332,7 +346,7 @@ function DeskBody({ b }: { b: Bits }) {
           {/* sticky notes */}
           <div className="dk-notes">
             {at ? (
-              <div className={`dk-note dk-note--y ${rev}`}>
+              <div className={`dk-note dk-note--y ${rev}`} {...ed.open("dateVenue")}>
                 <span>Time</span>
                 <b>{at}</b>
               </div>
@@ -351,7 +365,7 @@ function DeskBody({ b }: { b: Bits }) {
           {/* the night as a to-do list on a notepad */}
           {schedule.length || E ? (
             <div className={`dk-pad ${rev}`}>
-              <p className="dk-pad__h">{customValue(content, "detailsTitle") || "Tonight"}</p>
+              <Field as="p" className="dk-pad__h" path="custom.detailsTitle" value={customValue(content, "detailsTitle")} fallback="Tonight" placeholder="" editor={E} />
               <ul {...ed.list("schedule")}>
                 {schedule.map((s) => (
                   <li key={s.id} {...ed.item(s.id)}>
@@ -387,8 +401,12 @@ function TableBody({ b }: { b: Bits }) {
             ✦ ❦ ✦
           </p>
           <Field as="p" className="tb-k" path="custom.detailsTitle" value={customValue(content, "detailsTitle")} fallback="The menu" placeholder="" editor={E} />
-          <h2 className="tb-date">{d ? d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) : E ? "Set the date" : ""}</h2>
-          {at ? <p className="tb-time">from {at}</p> : null}
+          <h2 className="tb-date" {...ed.open("dateVenue")}>{d ? d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) : E ? "Set the date" : ""}</h2>
+          {at ? (
+            <p className="tb-time" {...ed.open("dateVenue")}>
+              from {at}
+            </p>
+          ) : null}
           <div className="tb-rule" aria-hidden>
             <i />✦<i />
           </div>
@@ -436,8 +454,14 @@ function RaffleBody({ b }: { b: Bits }) {
           <p className="rf-bill__top">
             <span>Tonight’s</span> programme
           </p>
-          <h2 className="rf-bill__title">{d ? d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) : E ? "Set the date" : ""}</h2>
-          {at ? <p className="rf-bill__date">Doors at {at}</p> : <p className="rf-bill__date" />}
+          <h2 className="rf-bill__title" {...ed.open("dateVenue")}>{d ? d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) : E ? "Set the date" : ""}</h2>
+          {at ? (
+            <p className="rf-bill__date" {...ed.open("dateVenue")}>
+              Doors at {at}
+            </p>
+          ) : (
+            <p className="rf-bill__date" />
+          )}
           {schedule.length || E ? (
             <ol className="rf-lineup" {...ed.list("schedule")}>
               {schedule.map((s) => (
@@ -524,7 +548,7 @@ function Reply({ content, editorPreview, exchange, variant }: { content: EventCo
         <dl className="dk-memo__lines">
           <div>
             <dt>To</dt>
-            <dd>{customValue(content, "memoTo") || "The party committee"}</dd>
+            <Field as="dd" path="custom.memoTo" value={customValue(content, "memoTo")} fallback="The party committee" placeholder="" editor={editorPreview} />
           </div>
           <div>
             <dt>

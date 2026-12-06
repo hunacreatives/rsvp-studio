@@ -167,10 +167,12 @@ export function editorGroups({ content, onChange, eventId, template, premium = f
       vis: "venue",
       summary: [shortDate(content.eventDate), content.primaryLocation.name].filter(Boolean).join(" · "),
       empty: !content.eventDate && !where,
-      essential: { done: !!content.eventDate && !!where, next: "Add the date and venue", hint: "Guests see these first, and get a map from the address." },
+      essential: template?.askTime
+        ? { done: !!content.eventDate && content.eventDate.includes("T") && !!where, next: "Add the date, start time and venue", hint: "Guests see these first, and get a map from the address." }
+        : { done: !!content.eventDate && !!where, next: "Add the date and venue", hint: "Guests see these first, and get a map from the address." },
       render: () => withExtra("dateVenue", <DateVenueFields content={content} onChange={onChange} />),
     },
-    { title: named("schedule", "Schedule"), section: "schedule", vis: "schedule", summary: count(content.schedule.length, "item"), empty: !content.schedule.length, render: () => withExtra("schedule", <ScheduleFields content={content} onChange={onChange} />, true) },
+    { title: named("schedule", "Schedule"), section: "schedule", vis: "schedule", summary: count(content.schedule.length, "item"), empty: !content.schedule.length, render: () => withExtra("schedule", <ScheduleFields content={content} onChange={onChange} details={template?.scheduleDetails !== false} />, true) },
     { title: named("accommodations", "Where to stay"), section: "accommodations", vis: "accommodations", summary: count(content.accommodations.length, "place"), empty: !content.accommodations.length, render: () => withExtra("accommodations", <AccommodationsFields content={content} onChange={onChange} />, true) },
     { title: named("travelInformation", "Getting there"), section: "travel", vis: "travelInformation", summary: count(content.travelInformation.length, "note"), empty: !content.travelInformation.length, render: () => withExtra("travel", <TravelFields content={content} onChange={onChange} />, true) },
     {
@@ -199,7 +201,8 @@ export function editorGroups({ content, onChange, eventId, template, premium = f
             follow: "rsvp",
             summary: [content.rsvpDeadline ? `Closes ${shortDate(content.rsvpDeadline)}` : "", count(questions, "question")].filter(Boolean).join(" · "),
             empty: !content.rsvpDeadline && !questions,
-            essential: { done: !!content.rsvpDeadline, next: "Set when replies close", hint: "Guests see the date on the form. It closes the day after." },
+            // with an event date, replies close the day after it on their own: not a missing step
+            essential: { done: !!content.rsvpDeadline || !!content.eventDate, next: "Set when replies close", hint: "Guests see the date on the form. It closes the day after." },
             render: () => (
               <>
                 <FormField label="Replies close on" hint="Guests see the date on the form. It closes the day after. With no date set, it closes the day after your event.">

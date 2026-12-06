@@ -26,6 +26,9 @@ export const xmasTableTemplateDefinition: TemplateDefinition<BaseTemplateSetting
   tier: "free",
   entourage: false,
   names: false,
+  // the schedule shows each item's name and time only; the checklist asks for the party's start time
+  scheduleDetails: false,
+  askTime: true,
   demoContent: xmasTableDemo,
   uses: ["dateVenue", "schedule", "faqs"],
   hideable: [
@@ -37,9 +40,10 @@ export const xmasTableTemplateDefinition: TemplateDefinition<BaseTemplateSetting
   customFields: [
     { key: "title", label: "The party’s name", hint: "Big, on the green wall above the table. The last word is in italics.", placeholder: "Reyes Family Noche Buena", maxLength: 60 },
     { key: "kicker", label: "Small line above the name (optional)", placeholder: "You’re invited", maxLength: 40 },
-    { key: "detailsTitle", label: "Details: heading", section: "schedule", hint: "Leave empty for the date.", maxLength: 40 },
-    { key: "dressCode", label: "What to wear", section: "schedule", placeholder: "Red, green or anything sparkly", maxLength: 100 },
-    { key: "rsvpTitle", label: "RSVP heading", section: "rsvp", placeholder: "Will you be there?", maxLength: 40 },
+    { key: "detailsTitle", label: "Details: heading", section: "schedule", hint: "Leave empty for “The menu”.", maxLength: 40 },
+    { key: "dressCode", label: "What to wear", section: "schedule", placeholder: "Something red", maxLength: 100 },
+    { key: "rsvpTitle", label: "RSVP heading", section: "rsvp", placeholder: "Save me a seat", maxLength: 40 },
+    { key: "faqTitle", label: "Good to know: heading", section: "faqs", placeholder: "Good to know", maxLength: 40 },
     { key: "rsvpButton", label: "Send button", section: "rsvp", placeholder: "Send my reply", maxLength: 24 },
     { key: "thankYou", label: "After they reply yes", section: "rsvp", placeholder: "Merry Christmas. Bring your appetite.", maxLength: 90 },
   ],
