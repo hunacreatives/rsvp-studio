@@ -11,6 +11,7 @@ import { clearDraft, createGroup, emptyDraft, errorText, iso, isDraw, loadDraft,
 import InvitePicker, { type InvitePick } from "./InvitePicker";
 import { demoInvites, previewing } from "./demo";
 import "./bunot.css";
+import DateInput from "@/components/fields/DateInput";
 
 const AuthModal = lazy(() => import("@/pages/home/components/AuthModal"));
 
@@ -101,6 +102,21 @@ export default function NewExchange() {
   const invites = CHRISTMAS_INVITES.filter((c) => templateRegistry[c.id]);
   const parsed = useMemo(() => parseNames(d.names), [d.names]);
   const today = iso(new Date());
+  // "On a date" starts with a real date (a week before the party, never before today). An empty date
+  // box looked filled in Safari (it shows today, faded), and Next waited for a date that wasn't set.
+  const drawPending = draw && d.drawWhen === "date" && !d.drawOn;
+  useEffect(() => {
+    if (!drawPending) return;
+    const day = (base: string, add: number) => {
+      const t = new Date(`${base}T12:00:00`);
+      t.setDate(t.getDate() + add);
+      return iso(t);
+    };
+    const week = d.partyDate ? day(d.partyDate, -7) : day(today, 7);
+    const pick = week < today ? today : week;
+    set({ drawOn: d.partyDate && pick > d.partyDate ? d.partyDate : pick });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drawPending, d.partyDate]);
 
   if (!ready) return <div className="bn-app" />;
   if (!userId)
@@ -230,14 +246,12 @@ export default function NewExchange() {
                 <label className="bn-label" htmlFor="bn-date">
                   Party date
                 </label>
-                <input
+                <DateInput
                   id="bn-date"
-                  type="date"
                   min={today}
                   className="bn-input"
                   value={d.partyDate}
-                  onChange={(e) => {
-                    const partyDate = e.target.value;
+                  onChange={(partyDate) => {
                     // weekly themes follow the party date when they still carry the suggested dates
                     set({ partyDate, ...(d.themes.length ? { themes: suggestThemes(partyDate, d.themes.map((t) => t.theme)) } : {}) });
                   }}
@@ -352,7 +366,7 @@ export default function NewExchange() {
                   </span>
                 </button>
                 {d.drawWhen === "date" ? (
-                  <input type="date" className="bn-input" style={{ marginTop: 10 }} min={today} max={d.partyDate || undefined} value={d.drawOn} onChange={(e) => set({ drawOn: e.target.value })} aria-label="Draw date" />
+                  <DateInput className="bn-input" style={{ marginTop: 10 }} min={today} max={d.partyDate || undefined} value={d.drawOn} onChange={(v) => set({ drawOn: v })} aria-label="Draw date" />
                 ) : null}
                 {d.drawWhen === "date" && !d.drawOn ? (
                   <p className="bn-hint" style={{ marginTop: 6 }}>Pick the day names are drawn.</p>
@@ -444,7 +458,7 @@ function Themes({ d, set }: { d: Draft; set: (p: Partial<Draft>) => void }) {
       </div>
       {d.themes.map((t, i) => (
         <div key={i} className="bn-theme-row">
-          <input type="date" className="bn-input" value={t.date} onChange={(e) => set({ themes: d.themes.map((x, j) => (j === i ? { ...x, date: e.target.value } : x)) })} aria-label={`Week ${i + 1} date`} />
+          <DateInput className="bn-input" value={t.date} onChange={(v) => set({ themes: d.themes.map((x, j) => (j === i ? { ...x, date: v } : x)) })} aria-label={`Week ${i + 1} date`} />
           <input className="bn-input" value={t.theme} maxLength={80} onChange={(e) => set({ themes: d.themes.map((x, j) => (j === i ? { ...x, theme: e.target.value } : x)) })} aria-label={`Week ${i + 1} theme`} />
           <button type="button" className="bn-x" aria-label="Remove this week" onClick={() => set({ themes: d.themes.filter((_, j) => j !== i) })}>
             ×

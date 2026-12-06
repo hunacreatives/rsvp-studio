@@ -5,6 +5,8 @@ import { parseEventDate } from "../../content/parseEventDate";
 import { FormField, inputStyle, textareaStyle } from "../components/FormField";
 import { ListEditor } from "../components/ListEditor";
 import { LISTS } from "../pageEdit";
+import TimeSelect from "@/components/fields/TimeSelect";
+import DateInput from "@/components/fields/DateInput";
 
 interface ScheduleFieldsProps {
   content: EventContent;
@@ -37,15 +39,15 @@ function TimeRow({ item, eventDate, update }: { item: ScheduleItem; eventDate: s
     <>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
         <FormField label="Time">
-          <input type="time" style={inputStyle} value={clockOf(item.startTime)} disabled={!day} onChange={(e) => update({ startTime: atClock(day, e.target.value), ...(e.target.value ? {} : { endTime: undefined }) })} />
+          <TimeSelect style={inputStyle} value={clockOf(item.startTime)} disabled={!day} onChange={(v) => update({ startTime: atClock(day, v), ...(v ? {} : { endTime: undefined }) })} />
         </FormField>
         <FormField label="Ends (optional)">
-          <input type="time" style={inputStyle} value={clockOf(item.endTime)} disabled={!day || !clockOf(item.startTime)} onChange={(e) => update({ endTime: e.target.value ? atClock(day, e.target.value) : undefined })} />
+          <TimeSelect style={inputStyle} emptyLabel="No end time" value={clockOf(item.endTime)} disabled={!day || !clockOf(item.startTime)} onChange={(v) => update({ endTime: v ? atClock(day, v) : undefined })} />
         </FormField>
       </div>
       {showDay ? (
         <FormField label="Day" hint={!day ? "Set your event’s date in Date & venue, or pick this item’s day here." : undefined}>
-          <input type="date" style={inputStyle} value={day} onChange={(e) => setDay(e.target.value)} />
+          <DateInput style={inputStyle} value={day} onChange={setDay} />
         </FormField>
       ) : (
         <p style={{ margin: "-4px 0 14px", fontSize: 13, color: "var(--slate)" }}>

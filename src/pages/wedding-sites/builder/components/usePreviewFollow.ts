@@ -368,12 +368,20 @@ function editTimeInPlace(el: HTMLElement, site: SiteOps) {
     boxShadow: "0 18px 40px -14px rgba(0,7,39,.45), 0 0 0 1px rgba(0,7,39,.08)",
     font: "400 13px/1.35 Inter, system-ui, sans-serif",
   } as Partial<CSSStyleDeclaration>);
-  const field = (label: string, value: string) => {
+  // the same 15-minute dropdown as the panel (components/fields/TimeSelect): it holds exactly what it
+  // shows, unlike a time box, which keeps a half-typed time as nothing
+  const field = (label: string, value: string, empty: string) => {
     const wrap = document.createElement("label");
     Object.assign(wrap.style, { display: "grid", gap: "4px", fontWeight: "500" });
     wrap.textContent = label;
-    const input = document.createElement("input");
-    input.type = "time";
+    const input = document.createElement("select");
+    const opts = Array.from({ length: 96 }, (_, i) => `${String(Math.floor(i / 4)).padStart(2, "0")}:${String((i % 4) * 15).padStart(2, "0")}`);
+    if (value && !opts.includes(value)) opts.push(value), opts.sort();
+    input.add(new Option(empty, ""));
+    for (const o of opts) {
+      const h = Number(o.slice(0, 2));
+      input.add(new Option(`${h % 12 || 12}:${o.slice(3)} ${h < 12 ? "AM" : "PM"}`, o));
+    }
     input.value = value;
     Object.assign(input.style, { height: "40px", padding: "0 10px", border: "1px solid #d6d6ce", borderRadius: "10px", font: "400 15px Inter, system-ui, sans-serif", color: "#000727", background: "#fff" });
     wrap.appendChild(input);
@@ -384,8 +392,8 @@ function editTimeInPlace(el: HTMLElement, site: SiteOps) {
     card.innerHTML = '<p style="margin:0 0 10px">Set your event’s date first (Date &amp; venue). Times go on that day.</p>';
   } else {
     site.begin();
-    const a = field("Starts", clockOf(start0));
-    const b = field("Ends (optional)", clockOf(site.get(list, id, "endTime")));
+    const a = field("Starts", clockOf(start0), "Pick a time");
+    const b = field("Ends (optional)", clockOf(site.get(list, id, "endTime")), "No end time");
     const row = document.createElement("div");
     Object.assign(row.style, { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginBottom: "12px" });
     row.append(a.wrap, b.wrap);
@@ -394,8 +402,8 @@ function editTimeInPlace(el: HTMLElement, site: SiteOps) {
       site.set(list, id, "startTime", atClock(day, a.input.value));
       site.set(list, id, "endTime", a.input.value ? atClock(day, b.input.value) : "");
     };
-    a.input.addEventListener("input", write);
-    b.input.addEventListener("input", write);
+    a.input.addEventListener("change", write);
+    b.input.addEventListener("change", write);
     a.input.addEventListener("keydown", (e) => e.key === "Enter" && close());
     b.input.addEventListener("keydown", (e) => e.key === "Enter" && close());
     requestAnimationFrame(() => a.input.focus({ preventScroll: true }));

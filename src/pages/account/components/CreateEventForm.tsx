@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type FormEvent } from "react";
 import type { CreateEventInput, EventType } from "../useCreateEvent";
 import { manilaToday } from "@/pages/wedding-sites/content/rsvpDeadline";
+import DateInput from "@/components/fields/DateInput";
 
 interface CreateEventFormProps {
   eventType: EventType;
@@ -171,13 +172,12 @@ export default function CreateEventForm({ eventType, onSubmit, onBack, submittin
 
         <div>
           <Label htmlFor="ce-date">Event date</Label>
-          <input
+          <DateInput
             id="ce-date"
-            type="date"
             value={eventDate}
             min={today}
             disabled={dateUndecided}
-            onChange={(e) => setEventDate(e.target.value)}
+            onChange={setEventDate}
             style={{ ...inputStyle, opacity: dateUndecided ? 0.5 : 1 }}
           />
           {datePast ? (

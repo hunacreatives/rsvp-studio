@@ -37,6 +37,7 @@ const AuthModal = lazy(() => import("@/pages/home/components/AuthModal"));
 import { demoInvites, previewing } from "./demo";
 import { OutlineCard, PillButton, ProgressBar } from "@/pages/account/portal/ui";
 import "./bunot.css";
+import DateInput from "@/components/fields/DateInput";
 
 // /tools/monito-monita/:id — the organizer's page for one exchange. Share (the group link, or
 // the party invite), draw, see who has opened their paper (never who drew who), copy this
@@ -178,21 +179,39 @@ export default function Dashboard() {
   const week = currentTheme(group.themes);
   const inviteUrl = site ? `${window.location.origin}/invite/${site.slug}` : null;
   const link = group.join_mode === "list" ? groupLink(group.code) : inviteUrl;
-  const gcMessage =
+  // The message for the group chat: the party, when and where, the exchange in one plain line,
+  // and what to do with the link. In lines, the way people post in a GC.
+  const when = [group.party_date ? niceDate(group.party_date, true) : "", group.venue?.trim() ?? ""].filter(Boolean).join(" · ");
+  const gift = group.budget ? peso(group.budget) : "";
+  const exchangeLine =
+    group.kind === "weekly"
+      ? `Monito monita: a small gift each week${group.weekly_budget ? ` (around ${peso(group.weekly_budget)})` : ""}, then ${gift ? `a ${gift} gift` : "the big gift"} at the party.`
+      : group.kind === "once"
+        ? `Monito monita${gift ? `, ${gift} gift` : ""}.`
+        : group.kind === "numbers"
+          ? `Bring a wrapped gift${gift ? `, around ${gift}` : ""}. We draw numbers at the party.`
+          : `White elephant: bring a wrapped gift${gift ? `, around ${gift}` : ""}. Open one or steal one at the party.`;
+  const themesLine = group.kind === "weekly" && group.themes.length ? `Themes: ${group.themes.map((t) => `${t.theme}${t.date ? ` (${niceDate(t.date)})` : ""}`).join(", ")}.` : "";
+  const gcMessage = [
+    `${group.name} 🎄`,
+    when,
+    exchangeLine,
+    themesLine,
     group.join_mode === "list"
-      ? [
-          `${group.name}${group.party_date ? `, ${niceDate(group.party_date, true)}` : ""}.`,
-          group.budget ? `${peso(group.budget)} budget${group.kind === "weekly" && group.weekly_budget ? `, ${peso(group.weekly_budget)} each week` : ""}.` : "",
-          group.kind === "weekly" && group.themes.length ? `Weekly themes: ${group.themes.map((t) => `${t.theme}${t.date ? ` (${niceDate(t.date)})` : ""}`).join(", ")}.` : "",
-          drawKind ? `Open this, tap your name and set a 4-digit PIN to see your monito/monita: ${groupLink(group.code)}` : `Open this for the details: ${groupLink(group.code)}`,
-          inviteUrl && site?.live ? `Party details and RSVP: ${inviteUrl}` : "",
-        ]
-          .filter(Boolean)
-          .join(" ")
-      : `You’re invited: ${group.name}${group.party_date ? `, ${niceDate(group.party_date, true)}` : ""}. RSVP here${drawKind ? " and you’re in the monito monita" : ""}: ${inviteUrl ?? ""}`;
+      ? drawKind
+        ? `Tap your name and set a PIN to see who you got. Keep it to yourself:\n${groupLink(group.code)}`
+        : `Everything’s here:\n${groupLink(group.code)}`
+      : `${drawKind ? "RSVP yes and you’re in the draw:" : "RSVP here:"}\n${inviteUrl ?? ""}`,
+    group.join_mode === "list" && inviteUrl && site?.live ? `Party details and RSVP:\n${inviteUrl}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
   const themeMessage =
     week >= 0
-      ? `This week’s monito monita theme: ${group.themes[week].theme}${group.weekly_budget ? ` (around ${peso(group.weekly_budget)})` : ""}${group.themes[week].date ? `, on ${niceDate(group.themes[week].date, true)}` : ""}. Check your monito’s wishlist: ${link ?? ""}`
+      ? [
+          `Monito monita, this week: ${group.themes[week].theme}${group.weekly_budget ? ` (around ${peso(group.weekly_budget)})` : ""}${group.themes[week].date ? `, ${niceDate(group.themes[week].date, true)}` : ""}.`,
+          `Your monito’s wishlist is on your paper:\n${link ?? ""}`,
+        ].join("\n")
       : "";
 
   const kindLine = [KIND_LABEL[group.kind], niceDate(group.party_date, true), group.budget ? `${peso(group.budget)} budget` : ""].filter(Boolean).join(" · ");
@@ -666,7 +685,7 @@ function EditDetails({ group, onSave }: { group: Group; onSave: (patch: Partial<
       <div className="bn-pair">
         <div>
           <label className="bn-label">Party date</label>
-          <input type="date" className="bn-input" value={f.party_date} onChange={(e) => setF({ ...f, party_date: e.target.value })} />
+          <DateInput className="bn-input" value={f.party_date} onChange={(v) => setF({ ...f, party_date: v })} />
         </div>
         <div>
           <label className="bn-label">Venue</label>
@@ -697,7 +716,7 @@ function EditDetails({ group, onSave }: { group: Group; onSave: (patch: Partial<
       {isDraw(group.kind) && !group.drawn_at ? (
         <>
           <label className="bn-label">Draw date</label>
-          <input type="date" className="bn-input" value={f.draw_on} onChange={(e) => setF({ ...f, draw_on: e.target.value })} />
+          <DateInput className="bn-input" value={f.draw_on} onChange={(v) => setF({ ...f, draw_on: v })} />
         </>
       ) : null}
       {group.kind === "weekly" ? (
@@ -705,7 +724,7 @@ function EditDetails({ group, onSave }: { group: Group; onSave: (patch: Partial<
           <label className="bn-label">Weekly themes</label>
           {f.themes.map((t, i) => (
             <div key={i} className="bn-theme-row">
-              <input type="date" className="bn-input" value={t.date} onChange={(e) => setF({ ...f, themes: f.themes.map((x, j) => (j === i ? { ...x, date: e.target.value } : x)) })} />
+              <DateInput className="bn-input" value={t.date} onChange={(v) => setF({ ...f, themes: f.themes.map((x, j) => (j === i ? { ...x, date: v } : x)) })} />
               <input className="bn-input" value={t.theme} maxLength={80} onChange={(e) => setF({ ...f, themes: f.themes.map((x, j) => (j === i ? { ...x, theme: e.target.value } : x)) })} />
               <button type="button" className="bn-x" aria-label="Remove" onClick={() => setF({ ...f, themes: f.themes.filter((_, j) => j !== i) })}>
                 ×

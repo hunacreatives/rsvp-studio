@@ -9,6 +9,7 @@ import { META, metaFor } from "./_lib/page-meta.js";
 import { BRAND_LINE, HOME_H1, HOME_SUB, SITE_URL, brandLd } from "./_lib/brand.js";
 import { LANDINGS, PRICING, type Faq } from "./_lib/landing-copy.js";
 import { tagInvitePage } from "./_lib/link-preview.js";
+import { artPreview, type ArtCard } from "./_lib/og-art.js";
 import { BUNOT_DESCRIPTION, BUNOT_FACTS, BUNOT_FAQ, BUNOT_H1, BUNOT_NAME, BUNOT_PATH, BUNOT_STEPS, BUNOT_SUB, BUNOT_THEMES, BUNOT_TITLE } from "./_lib/bunot-copy.js";
 import { SEATING_NAME, SEATING_DESCRIPTION, SEATING_FACTS, SEATING_FAQ, SEATING_H1, SEATING_LAYOUT, SEATING_PATH, SEATING_STEPS, SEATING_SUB, SEATING_TITLE } from "./_lib/seating-copy.js";
 
@@ -49,7 +50,7 @@ function longDate(iso?: string) {
 // The preview card: names in the title; the description is the facts a guest looks for
 // (what, when, where) and kept under ~110 characters, where Messenger and Facebook cut it.
 function describe(c: Content, ended: boolean) {
-  const names = joinNames((c.hosts ?? []).map((h) => h.name?.trim() ?? "").filter(Boolean));
+  const names = joinNames((c.hosts ?? []).map((h) => h.name?.trim() ?? "").filter(Boolean)) || c.custom?.title?.trim() || "";
   const title = names ? `${names} — You’re Invited` : "You’re Invited";
   const loc = c.primaryLocation;
   // The town from the address: "Tagaytay, Cavite" → Tagaytay; "32nd Street, BGC, Taguig" → Taguig.
@@ -57,9 +58,28 @@ function describe(c: Content, ended: boolean) {
   const town = parts.length >= 3 ? parts[parts.length - 1] : parts[0] ?? "";
   const where = loc?.name?.trim() ? (town && !loc.name.includes(town) ? `${loc.name.trim()}, ${town}` : loc.name.trim()) : loc?.addressLine?.trim() ?? "";
   const kind = c.occasion === "baby" ? BABY[c.custom?.babyEvent ?? ""] ?? "Christening" : c.occasion ? KIND[c.occasion] ?? "" : "";
-  const facts = [kind, longDate(c.eventDate), where].filter(Boolean).join(" · ");
+  const facts = [kind, [longDate(c.eventDate), timeOf(c.eventDate)].filter(Boolean).join(", "), where].filter(Boolean).join(" · ");
   const ask = ended ? "Thank you for celebrating with us." : "Tap for the details and to RSVP.";
   return { title, description: facts ? `${facts}. ${ask}` : ask };
+}
+
+/** "6:00 PM" from "2026-12-19T18:00"; "" without a time. */
+function timeOf(iso?: string) {
+  const m = /T(\d{2}):(\d{2})/.exec(iso ?? "");
+  if (!m) return "";
+  const h = Number(m[1]);
+  return `${h % 12 || 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
+}
+
+/** An invite with no photo: its design's art, with the party's name, date and place on it (og-art.ts). */
+function artCardOf(c: Content, pres: Presentation | undefined): ArtCard | null {
+  const templateId = pres?.activeTemplateId ?? "";
+  if (!/^[a-z0-9-]{1,40}$/.test(templateId)) return null;
+  const title = joinNames((c.hosts ?? []).map((h) => h.name?.trim() ?? "").filter(Boolean)) || c.custom?.title?.trim() || "You’re invited";
+  const day = /^\d{4}-\d{2}-\d{2}/.test(c.eventDate ?? "")
+    ? new Date(`${c.eventDate!.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })
+    : "";
+  return { templateId, title, when: [day, timeOf(c.eventDate)].filter(Boolean).join(" · "), where: c.primaryLocation?.name?.trim() ?? "" };
 }
 
 /** The photo guests see first: the design's cover photo, else the first photo in the couple's order. */
@@ -87,7 +107,15 @@ async function ogImage(req: VercelRequest, res: VercelResponse) {
   const card = row.std_live && row.std?.image?.url ? row.std.image.url : undefined;
   const cover = card || !row.published_content ? undefined : coverOf(row.published_content, row.published_presentation);
   const url = card ?? cover?.masterUrl;
-  if (!url || !/^https:\/\//.test(url)) return fail();
+  if (!url || !/^https:\/\//.test(url)) {
+    const art = row.published_content ? artCardOf(row.published_content, row.published_presentation) : null;
+    const made = art ? await artPreview(art).catch(() => null) : null;
+    if (!made) return fail();
+    res.setHeader("Content-Type", "image/jpeg");
+    res.setHeader("Content-Length", String(made.length));
+    res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800");
+    return res.status(200).send(made);
+  }
   const r = await fetch(url).catch(() => null);
   const type = r?.headers.get("content-type") ?? "";
   if (!r?.ok || !type.startsWith("image/")) return fail();
@@ -215,7 +243,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const { title, description } = std ? describeStd(std) : describe(c, ended);
       const cover: Img | undefined = std ? { masterUrl: std.image!.url!, width: std.image!.width, height: std.image!.height } : coverOf(c, row?.published_presentation);
       // Ended sites' photos are removed later, so their previews don't use them.
-      const image = !ended && cover?.masterUrl && /^https:\/\//.test(cover.masterUrl) ? cover : null;
+      const photo = !ended && cover?.masterUrl && /^https:\/\//.test(cover.masterUrl) ? cover : null;
+      // no photo: the design's art with the party's name (/og/<slug>.jpg makes it); ?v= follows the words
+      const art = !photo && !ended && !std ? artCardOf(c, row?.published_presentation) : null;
+      const image: Img | null = photo ?? (art ? { masterUrl: `art:${JSON.stringify(art)}|art1`, alt: art.title } : null);
       const tags = [
         `<title>${esc(title)}</title>`,
         `<meta name="description" content="${esc(description)}" />`,

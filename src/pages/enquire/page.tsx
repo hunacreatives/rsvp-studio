@@ -27,6 +27,7 @@ import {
 } from "./occasions";
 import { trackEvent } from "@/lib/analytics";
 import { supabase } from "@/lib/supabase";
+import DateInput from "@/components/fields/DateInput";
 
 const processSteps = [
   { num: "01", title: "Inquiry", desc: "Once we receive your form, we'll reply within 1 business day to talk through your ideas, plans, and creative direction." },
@@ -426,7 +427,7 @@ export default function ProjectInquiry() {
                     <SectionTitle>Event details</SectionTitle>
                     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                       <Field label="Event date" name="event_date" required error={err("event_date")}>
-                        <input type="date" min={today} value={getStr("event_date")} onChange={(e) => set("event_date", e.target.value)} className={DATE_INPUT} />
+                        <DateInput min={today} value={getStr("event_date")} onChange={(v) => set("event_date", v)} className={DATE_INPUT} />
                       </Field>
                       <Field label="Event location" name="event_location" required error={err("event_location")}>
                         <input type="text" value={getStr("event_location")} onChange={(e) => set("event_location", e.target.value)} placeholder="City, Country" autoCapitalize="words" className={INPUT} />

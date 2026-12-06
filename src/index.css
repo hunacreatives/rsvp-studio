@@ -580,3 +580,9 @@ h1, h2, h3, h4 { text-wrap: balance; }
   .mono-caption { animation: none; }
 }
 
+
+/* DateInput (src/components/fields/DateInput.tsx): an empty, unfocused date box hides the browser's
+   ghost digits (Safari shows today's date, faded) so our "Pick a date" label is the only thing there */
+.rs-date-empty { color: transparent !important; }
+.rs-date-empty::-webkit-datetime-edit { color: transparent; }
+.rs-date-empty::-webkit-datetime-edit-fields-wrapper { color: transparent; }

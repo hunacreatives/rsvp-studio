@@ -5,6 +5,8 @@ import { mapHref } from "../../templates/shared/VenueLinks";
 import { useRef, useState } from "react";
 import { MAPS_ON, VenueSearch, isPickedMapUrl } from "../components/VenueSearch";
 import { manilaToday } from "../../content/rsvpDeadline";
+import TimeSelect from "@/components/fields/TimeSelect";
+import DateInput from "@/components/fields/DateInput";
 
 interface DateVenueFieldsProps {
   content: EventContent;
@@ -28,13 +30,11 @@ export default function DateVenueFields({ content, onChange }: DateVenueFieldsPr
     <div>
       <div className="rb-stack" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
         <FormField label="Event date" hint={pastTried ? "Pick today or a later date." : undefined}>
-          <input
-            type="date"
+          <DateInput
             style={inputStyle}
             min={today}
             value={content.eventDate.slice(0, 10)}
-            onChange={(e) => {
-              const v = e.target.value;
+            onChange={(v) => {
               if (v && v < today && v !== content.eventDate.slice(0, 10)) return setPastTried(true);
               setPastTried(false);
               if (!v) return onChange({ ...content, eventDate: "" });
@@ -45,12 +45,12 @@ export default function DateVenueFields({ content, onChange }: DateVenueFieldsPr
           />
         </FormField>
         <FormField label="Start time (optional)">
-          <input
-            type="time"
+          <TimeSelect
             style={inputStyle}
+            emptyLabel={content.eventDate ? "No start time" : "Pick the date first"}
             value={content.eventDate.length > 10 ? content.eventDate.slice(11, 16) : ""}
             disabled={!content.eventDate}
-            onChange={(e) => onChange({ ...content, eventDate: content.eventDate.slice(0, 10) + (e.target.value ? `T${e.target.value}` : "") })}
+            onChange={(v) => onChange({ ...content, eventDate: content.eventDate.slice(0, 10) + (v ? `T${v}` : "") })}
           />
         </FormField>
       </div>
