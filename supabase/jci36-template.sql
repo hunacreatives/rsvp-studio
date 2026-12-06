@@ -135,5 +135,28 @@ where slug = 'jci36';
 select published_content->'guestGroupBy' as group_by from wedding_sites where slug = 'jci36';
 
 
--- PART 3 — LATER, once the client has an account (don't run now): ask Claude for the hand-over SQL
---   (moves the event to their account and keeps the link, design and replies as they are).
+-- PART 3 — HAND-OVER (Dec 5): the client is Crystal Roche, crystal.roche09@gmail.com.
+--   Takes the event out of hello@thersvpstudio.com and records Crystal as the client. The link, design,
+--   content and replies don't change. Next, Studio → this project → Client access → "Send their invite":
+--   that makes her account if she has none, makes her the owner and emails her a sign-in link.
+--   (The invite refuses while another account owns the event, which is why the owner is cleared here.)
+--   Until then, reply alerts pause, because they go to the owner. Run this, then press Send right away.
+
+-- Preview: one row, owner hello@thersvpstudio.com.
+select e.id, e.name, p.email as owner, e.client_name, e.client_email, e.project_status, ws.slug
+from wedding_sites ws join events e on e.id = ws.event_id left join profiles p on p.id = e.owner_id
+where ws.slug = 'jci36';
+
+update events e
+set owner_id = null,
+    client_name = 'Crystal Roche',
+    client_email = 'crystal.roche09@gmail.com',
+    managed_by_studio = true,
+    project_status = coalesce(e.project_status, 'in_progress'),
+    updated_at = now()
+from wedding_sites ws
+where ws.event_id = e.id and ws.slug = 'jci36';
+
+-- Check: owner empty · Crystal Roche · crystal.roche09@gmail.com · still published.
+select e.name, e.owner_id, e.client_name, e.client_email, e.managed_by_studio, ws.published_at is not null as published
+from wedding_sites ws join events e on e.id = ws.event_id where ws.slug = 'jci36';

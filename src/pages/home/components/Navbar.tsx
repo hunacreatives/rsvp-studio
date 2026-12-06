@@ -5,6 +5,7 @@ import { FAQ_CATEGORIES } from "@/pages/faqs/faq-data";
 import { lenisRef } from "@/lib/lenis";
 import { supabase } from "@/lib/supabase";
 import AuthModal from "./AuthModal";
+import Snowfall from "./Snowfall";
 import { defaultAvatar } from "@/pages/account/portal/format";
 import { goTo } from "@/lib/goTo";
 
@@ -36,6 +37,9 @@ export default function Navbar({
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const matchesPath = (path: string) => pathname === path || pathname.startsWith(path + "/");
+  // Christmas snow on every public page except Build (and its /pickleball theme page), the
+  // account screens, and Bunot, which has its own snow in the scene.
+  const snow = !["/build", "/pickleball", "/account", "/tools/bunot"].some(matchesPath);
   const isCurrent = (to: string, activePrefixes?: string[]) => {
     const path = to.split("#")[0];
     if (activePrefixes?.some(matchesPath)) return true;
@@ -202,6 +206,7 @@ export default function Navbar({
   );
 
   return (
+    <>
     <header
       ref={headerRef}
       className="sticky top-0 z-50"
@@ -614,6 +619,8 @@ export default function Navbar({
         initialEmail={authPreset?.email}
       />
     </header>
+    {snow && <Snowfall />}
+    </>
   );
 }
 
