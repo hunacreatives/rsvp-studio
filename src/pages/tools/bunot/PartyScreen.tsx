@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useSignedIn } from "../seating/cloud";
-import { errorText, getGroup, isDraw, reveal, status as loadStatus, type ChainLink, type Group, type Member } from "./api";
+import { errorText, getGroup, isDraw, niceDate, reveal, status as loadStatus, type ChainLink, type Group, type Member } from "./api";
+import { useAsk } from "./Ask";
 import { previewing } from "./demo";
 import { NightBand } from "./BunotScene";
 import "./bunot.css";
@@ -102,6 +103,10 @@ function Reveal({ group }: { group: Group }) {
   const [pos, setPos] = keep<{ c: number; i: number; shown: boolean }>(`bunot:party:${group.id}:pos`, { c: 0, i: 0, shown: false });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { ask, sheet } = useAsk();
+  // who drew who opens on the party date (Philippine time), for the organizer too (bunot_reveal)
+  const today = new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);
+  const early = !previewing() && (!group.party_date || today < group.party_date);
   if (!group.drawn_at)
     return (
       <Frame group={group} foot={null}>
@@ -115,9 +120,9 @@ function Reveal({ group }: { group: Group }) {
         foot={
           <button
             className="bn-btn primary"
-            disabled={busy}
+            disabled={busy || early}
             onClick={async () => {
-              if (!window.confirm("Start the reveal? This screen will show who drew who, one at a time.")) return;
+              if (!(await ask({ title: "Start the reveal?", body: "This screen shows who drew who, one at a time.", ok: "Start" }))) return;
               setBusy(true);
               try {
                 setChains(await reveal(group.id));
@@ -134,8 +139,15 @@ function Reveal({ group }: { group: Group }) {
       >
         <p className="bn-party-k">Monito monita</p>
         <p className="bn-party-big">Reveal time</p>
-        <p className="bn-party-mid">One by one: describe your monito, the room guesses, then they come up and go next.</p>
+        <p className="bn-party-mid">
+          {early
+            ? group.party_date
+              ? `Who drew who stays hidden until the party. The reveal opens on ${niceDate(group.party_date, true)}.`
+              : "Who drew who stays hidden until the party. Add the party date on your dashboard to open the reveal that day."
+            : "One by one: describe your monito, the room guesses, then they come up and go next."}
+        </p>
         {error ? <p className="bn-party-mid">{error}</p> : null}
+        {sheet}
       </Frame>
     );
   const chain = chains[pos.c];
@@ -205,6 +217,7 @@ function Reveal({ group }: { group: Group }) {
 function Numbers({ group, people }: { group: Group; people: Member[] }) {
   const [order, setOrder] = keep<string[] | null>(`bunot:party:${group.id}:order`, null);
   const [results, setResults] = keep<{ name: string; n: number }[]>(`bunot:party:${group.id}:nums`, []);
+  const { ask, sheet } = useAsk();
   const [rolling, setRolling] = useState<number | null>(null);
   const names = people.map((p) => p.name);
   const count = order?.length ?? names.length;
@@ -246,9 +259,12 @@ function Numbers({ group, people }: { group: Group; people: Member[] }) {
             {`Draw for ${who.split(" ")[0]}`}
           </button>
         ) : (
-          <button className="bn-btn" onClick={() => (setOrder(null), setResults([]))}>
-            Start over
-          </button>
+          <>
+            <button className="bn-btn" onClick={async () => (await ask({ title: "Start over?", body: "Everyone’s numbers are cleared.", ok: "Start over", danger: true })) && (setOrder(null), setResults([]))}>
+              Start over
+            </button>
+            {sheet}
+          </>
         )
       }
     >
@@ -301,6 +317,7 @@ interface StealState {
 
 function Steal({ group, people }: { group: Group; people: Member[] }) {
   const [s, setS] = keep<StealState | null>(`bunot:party:${group.id}:steal`, null);
+  const { ask, sheet } = useAsk();
   const max = group.steals_max;
   const names = people.map((p) => p.name);
   if (!s)
@@ -348,9 +365,12 @@ function Steal({ group, people }: { group: Group; people: Member[] }) {
       group={group}
       foot={
         over ? (
-          <button className="bn-btn" onClick={() => setS(null)}>
-            Start over
-          </button>
+          <>
+            <button className="bn-btn" onClick={async () => (await ask({ title: "Start over?", body: "Who has which gift is cleared.", ok: "Start over", danger: true })) && setS(null)}>
+              Start over
+            </button>
+            {sheet}
+          </>
         ) : finalRound ? (
           <button className="bn-btn primary" onClick={() => setS({ ...s, finalDone: true })}>
             {s.order[0].split(" ")[0]} keeps their gift

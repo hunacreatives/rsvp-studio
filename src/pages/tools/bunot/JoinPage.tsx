@@ -57,7 +57,7 @@ export default function JoinPage() {
         const saved = recallMe(where);
         const person = saved && (g.personal ? g.people[0] : g.people.find((p) => p.id === saved.person));
         if (saved && person && isDraw(g.kind)) {
-          const r = await openMine({ code, person: person.id, token, pin: saved.pin });
+          const r = await openMine({ code, person: person.id, token, pin: saved.pin, claim: false });
           if (!alive) return;
           if ("error" in r) forgetMe(where);
           else {
@@ -114,8 +114,9 @@ export default function JoinPage() {
           mine={mine}
           where={where}
           onSave={async (wishes, pin) => {
-            const r = await openMine({ code, person: mine.me.id, token, pin, wishes });
-            if (!("error" in r)) setMine(r);
+            const r = await openMine({ code, person: mine.me.id, token, pin, wishes, claim: false });
+            if ("error" in r) throw new Error(r.error);
+            setMine(r);
           }}
           pin={recallMe(where)?.pin ?? ""}
           onSwitch={
@@ -416,7 +417,8 @@ function MinePage({ mine, where, onSave, pin, onSwitch }: { mine: Mine; where: s
         </section>
       ) : null}
 
-      {mine.pick ? (
+      {/* not before the paper is opened: it says who they drew */}
+      {mine.pick && opened ? (
         <section className="bn-card">
           <h3 className="bn-h3">At the party</h3>
           <p className="bn-muted">
@@ -488,7 +490,7 @@ function downloadCalendar(mine: Mine) {
 
 function Wishlist({ initial, onSave }: { initial: string[]; onSave: (w: string[]) => Promise<void> }) {
   const [rows, setRows] = useState<string[]>(() => [...initial, "", "", ""].slice(0, Math.max(3, initial.length)));
-  const [state, setState] = useState<"idle" | "saving" | "saved">("idle");
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   const dirty = rows.filter((r) => r.trim()).join("\n") !== initial.join("\n");
   const savedAlready = !dirty && initial.length > 0;
   return (
@@ -524,13 +526,18 @@ function Wishlist({ initial, onSave }: { initial: string[]; onSave: (w: string[]
           disabled={!dirty || state === "saving"}
           onClick={async () => {
             setState("saving");
-            await onSave(rows.filter((r) => r.trim()));
-            setState("saved");
+            try {
+              await onSave(rows.filter((r) => r.trim()));
+              setState("saved");
+            } catch {
+              setState("failed");
+            }
           }}
         >
           {state === "saving" ? "Saving…" : (state === "saved" && !dirty) || savedAlready ? "Saved" : "Save wishlist"}
         </button>
       </div>
+      {state === "failed" ? <p className="bn-error" role="alert">Couldn’t save. Check your connection and try again, or reopen your link.</p> : null}
     </section>
   );
 }

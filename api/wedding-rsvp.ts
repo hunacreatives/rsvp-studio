@@ -328,12 +328,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Nothing happens when there's no exchange on this event, when it joins by pasted names, or when
   // the live invite isn't a Christmas design (supabase/bunot-invite-link.sql).
   let exchange: { kind: string; url: string } | null = null;
+  let exchangeByMailOnly = false;
   const rsvpRowId = prior?.id ?? ((write.data as { id?: string } | null)?.id ?? null);
   if (!legacy && rsvpRowId) {
     const join = attending !== false && body.bunot !== false;
     const { data: bx, error: bxError } = await supabaseAdmin.rpc("bunot_rsvp", { p_event: site.event_id, p_rsvp: rsvpRowId, p_name: name, p_join: join });
-    const joined = bx as { token?: string; kind?: string } | null;
-    if (!bxError && joined?.token) exchange = { kind: joined.kind ?? "weekly", url: `https://thersvpstudio.com/bunot/p/${joined.token}` };
+    const joined = bx as { token?: string; kind?: string; fresh?: boolean } | null;
+    if (!bxError && joined?.token) {
+      exchange = { kind: joined.kind ?? "weekly", url: `https://thersvpstudio.com/bunot/p/${joined.token}` };
+      // The form only gets the link when this reply just put them in. A repeat reply matched by email
+      // and name could be anyone who knows those: their link goes to the guest's own email or phone.
+      if (!joined.fresh) exchangeByMailOnly = true;
+    }
   }
 
   const content = site.published_content as PublishedContentForEmail;
@@ -478,7 +484,7 @@ ${[
   const textResult = textSend ? results[sends.indexOf(textSend)] : null;
   const texted = textResult?.status === "fulfilled" && (textResult.value as { status: string }).status === "sent";
 
-  res.status(200).json({ ok: true, updated: !!prior, emailed, texted, badEmail, ...(team ? { team } : {}), ...(exchange ? { exchange } : {}) });
+  res.status(200).json({ ok: true, updated: !!prior, emailed, texted, badEmail, ...(team ? { team } : {}), ...(exchange ? (exchangeByMailOnly ? { exchange: { kind: exchange.kind, url: null, sent: emailed || texted } } : { exchange }) : {}) });
 }
 
 // --- When RSVPs close (mirrors src/pages/wedding-sites/content/rsvpDeadline.ts) -------------------

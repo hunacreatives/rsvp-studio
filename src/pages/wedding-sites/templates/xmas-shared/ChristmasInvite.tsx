@@ -11,7 +11,7 @@ import { parseEventDate } from "../../content/parseEventDate";
 import { useRsvpForm } from "../../spec/runtime/useRsvpForm";
 import VenueLinks from "../shared/VenueLinks";
 import RsvpQuestions from "../shared/RsvpQuestions";
-import { AddItem, Field, HiddenSection, siteEdit } from "../shared/siteEdit";
+import { AddItem, Field, HiddenSection, siteEdit, TimeField } from "../shared/siteEdit";
 import { eventIsOver, timeOf } from "../under-glass/content";
 import { exchangeForInvite, niceDate, peso, type ExchangeInfo } from "@/pages/tools/bunot/api";
 import { XMAS_CSS } from "./styles";
@@ -183,7 +183,11 @@ export function ChristmasInvite({ look, content, settings, editorPreview = false
             </h1>
           )}
           <p className="xd-when">
-            {[day, at].filter(Boolean).join(" · ") || (E ? "Your date" : "")}
+            {/* the date and the time each stay whole: on a phone the line breaks between them */}
+            {day ? <span className="xd-nw">{day}</span> : null}
+            {day && at ? <span className="xd-dot"> · </span> : null}
+            {at ? <span className="xd-nw xd-at">{at}</span> : null}
+            {!day && !at && E ? "Your date" : null}
             {venue ? <span className="xd-where">{venue}</span> : null}
           </p>
         </div>
@@ -192,7 +196,9 @@ export function ChristmasInvite({ look, content, settings, editorPreview = false
       {gallery ? null : (
         <div className="xv-body">
           {variant === "desk" ? <DeskBody b={bits} /> : variant === "table" ? <TableBody b={bits} /> : <RaffleBody b={bits} />}
-          {vis.faqs !== false && (faqs.length || E) ? (
+          {vis.faqs === false ? (
+            <HiddenSection k="faqs" label="Good to know" editor={E} />
+          ) : faqs.length || E ? (
             <section className={`xv-faq ${rev}`} {...ed.section("faqs")}>
               <h2>{customValue(content, "faqTitle") || "Good to know"}</h2>
               <div {...ed.list("faqs")}>
@@ -351,7 +357,7 @@ function DeskBody({ b }: { b: Bits }) {
                   <li key={s.id} {...ed.item(s.id)}>
                     <i aria-hidden />
                     <Field as="b" path="label" value={s.label} placeholder="What’s happening" editor={E} />
-                    <span>{timeOf(s.startTime) || (E ? "Time" : "")}</span>
+                    <TimeField start={s.startTime} end={s.endTime} editor={E} />
                   </li>
                 ))}
               </ul>
@@ -391,7 +397,7 @@ function TableBody({ b }: { b: Bits }) {
               {schedule.map((s) => (
                 <li key={s.id} {...ed.item(s.id)}>
                   <Field as="b" path="label" value={s.label} placeholder="What’s happening" editor={E} />
-                  <span>{timeOf(s.startTime) || (E ? "Time" : "")}</span>
+                  <TimeField start={s.startTime} end={s.endTime} editor={E} />
                 </li>
               ))}
             </ol>
@@ -438,7 +444,7 @@ function RaffleBody({ b }: { b: Bits }) {
                 <li key={s.id} {...ed.item(s.id)}>
                   <Field as="b" path="label" value={s.label} placeholder="What’s happening" editor={E} />
                   <i aria-hidden />
-                  <span>{timeOf(s.startTime) || (E ? "Time" : "")}</span>
+                  <TimeField start={s.startTime} end={s.endTime} editor={E} />
                 </li>
               ))}
             </ol>
@@ -492,10 +498,12 @@ function Reply({ content, editorPreview, exchange, variant }: { content: EventCo
       {form.exchange ? (
         <div className="xv-done__x">
           <p>{form.exchange.kind === "weekly" || form.exchange.kind === "once" ? "You’re in the monito monita. This link is yours alone: set a PIN and write your wishlist." : "You’re in the exchange gift."}</p>
-          {form.exchange.kind === "weekly" || form.exchange.kind === "once" ? (
+          {(form.exchange.kind === "weekly" || form.exchange.kind === "once") && form.exchange.url ? (
             <a className="xv-btn xv-btn--gold" href={form.exchange.url}>
               Open my paper
             </a>
+          ) : form.exchange.kind === "weekly" || form.exchange.kind === "once" ? (
+            <p className="xv-dim">{form.exchange.sent ? "Your link is in your email (or texts). Open it on your own phone." : "Your link was sent when you first replied. Check your email or texts."}</p>
           ) : null}
         </div>
       ) : null}

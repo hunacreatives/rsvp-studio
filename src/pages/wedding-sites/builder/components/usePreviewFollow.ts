@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
+import { atClock, clockOf, dayOf } from "../../content/scheduleTime";
 import { openPanelPage } from "../DetailsPanel";
 
 // The preview follows what's being edited: focus or type in a field and the preview scrolls
@@ -340,6 +341,98 @@ export interface SiteOps {
   show: (keys: string[]) => void;
 }
 
+/**
+ * A schedule item's time, set right on the page (data-site-time): a small card under it with
+ * "Starts" and "Ends (optional)". The day is the item's own, else the event's; hosts never type one.
+ */
+function editTimeInPlace(el: HTMLElement, site: SiteOps) {
+  const itemEl = el.closest<HTMLElement>("[data-site-item]");
+  const list = itemEl?.closest<HTMLElement>("[data-site-list]")?.dataset.siteList ?? null;
+  const id = itemEl?.dataset.siteItem ?? null;
+  if (!list || !id) return;
+  document.querySelector("[data-site-time-card]")?.remove();
+  const start0 = site.get(list, id, "startTime");
+  const day = dayOf(start0) || dayOf(site.get(null, null, "eventDate"));
+  const card = document.createElement("div");
+  card.setAttribute("data-site-time-card", "");
+  card.setAttribute("role", "dialog");
+  card.setAttribute("aria-label", "Set the time");
+  Object.assign(card.style, {
+    position: "fixed",
+    zIndex: "72",
+    width: "248px",
+    padding: "14px",
+    borderRadius: "14px",
+    background: "#fffff9",
+    color: "#000727",
+    boxShadow: "0 18px 40px -14px rgba(0,7,39,.45), 0 0 0 1px rgba(0,7,39,.08)",
+    font: "400 13px/1.35 Inter, system-ui, sans-serif",
+  } as Partial<CSSStyleDeclaration>);
+  const field = (label: string, value: string) => {
+    const wrap = document.createElement("label");
+    Object.assign(wrap.style, { display: "grid", gap: "4px", fontWeight: "500" });
+    wrap.textContent = label;
+    const input = document.createElement("input");
+    input.type = "time";
+    input.value = value;
+    Object.assign(input.style, { height: "40px", padding: "0 10px", border: "1px solid #d6d6ce", borderRadius: "10px", font: "400 15px Inter, system-ui, sans-serif", color: "#000727", background: "#fff" });
+    wrap.appendChild(input);
+    return { wrap, input };
+  };
+  let close = () => {};
+  if (!day) {
+    card.innerHTML = '<p style="margin:0 0 10px">Set your event’s date first (Date &amp; venue). Times go on that day.</p>';
+  } else {
+    site.begin();
+    const a = field("Starts", clockOf(start0));
+    const b = field("Ends (optional)", clockOf(site.get(list, id, "endTime")));
+    const row = document.createElement("div");
+    Object.assign(row.style, { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginBottom: "12px" });
+    row.append(a.wrap, b.wrap);
+    card.appendChild(row);
+    const write = () => {
+      site.set(list, id, "startTime", atClock(day, a.input.value));
+      site.set(list, id, "endTime", a.input.value ? atClock(day, b.input.value) : "");
+    };
+    a.input.addEventListener("input", write);
+    b.input.addEventListener("input", write);
+    a.input.addEventListener("keydown", (e) => e.key === "Enter" && close());
+    b.input.addEventListener("keydown", (e) => e.key === "Enter" && close());
+    requestAnimationFrame(() => a.input.focus({ preventScroll: true }));
+  }
+  const done = document.createElement("button");
+  done.type = "button";
+  done.textContent = "Done";
+  Object.assign(done.style, { width: "100%", height: "40px", border: "0", borderRadius: "999px", background: "#000727", color: "#fff", font: "600 14px Inter, system-ui, sans-serif", cursor: "pointer" });
+  card.appendChild(done);
+  const place = () => {
+    if (!el.isConnected) return close();
+    const r = el.getBoundingClientRect();
+    const h = card.offsetHeight || 160;
+    const below = r.bottom + 10 + h < window.innerHeight;
+    card.style.left = `${Math.min(Math.max(8, r.left + r.width / 2 - 124), window.innerWidth - 256)}px`;
+    card.style.top = `${below ? r.bottom + 10 : Math.max(8, r.top - h - 10)}px`;
+  };
+  const outside = (e: PointerEvent) => {
+    if (!card.contains(e.target as Node) && e.target !== el) close();
+  };
+  const esc = (e: KeyboardEvent) => e.key === "Escape" && close();
+  close = () => {
+    card.remove();
+    document.removeEventListener("pointerdown", outside, true);
+    document.removeEventListener("keydown", esc);
+    document.removeEventListener("scroll", place, true);
+    window.removeEventListener("resize", place);
+  };
+  done.addEventListener("click", () => close());
+  document.body.appendChild(card);
+  place();
+  document.addEventListener("pointerdown", outside, true);
+  document.addEventListener("keydown", esc);
+  document.addEventListener("scroll", place, true);
+  window.addEventListener("resize", place);
+}
+
 /** Edit a marked field (data-site-field) in place. `fresh`: a just-added item, dropped again if left empty. */
 function editSiteField(el: HTMLElement, site: SiteOps, fresh = false) {
   const itemEl = el.closest<HTMLElement>("[data-site-item]");
@@ -357,6 +450,11 @@ function editSiteField(el: HTMLElement, site: SiteOps, fresh = false) {
     revert: () => site.set(list, id, path, saved),
     onDone: (value) => {
       if (fresh && !value && list && id && !/\.\d+$/.test(path)) site.remove(list, id);
+      // a new item with a time on the page ("Dinner" → 7:00 PM): ask for it straight away
+      else if (fresh && value && itemEl?.isConnected) {
+        const t = itemEl.querySelector<HTMLElement>("[data-site-time]");
+        if (t) requestAnimationFrame(() => editTimeInPlace(t, site));
+      }
       // a cleared name in a group of names ("people.2") is removed by set("") itself
       else if (fresh && !value && /\.\d+$/.test(path)) site.set(list, id, path, "");
     },
@@ -405,6 +503,12 @@ export function usePreviewClickToEdit(editor: RefObject<HTMLElement | null>, con
             editSiteField(field, siteRef.current, true);
           }),
         );
+        return;
+      }
+      const time = el.closest<HTMLElement>("[data-site-time]");
+      if (time && root.contains(time)) {
+        e.preventDefault();
+        editTimeInPlace(time, siteRef.current);
         return;
       }
       const marked = el.closest<HTMLElement>("[data-site-field]");

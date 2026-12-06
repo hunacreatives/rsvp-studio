@@ -162,6 +162,10 @@ export interface TemplateDefinition<S extends BaseTemplateSettings = BaseTemplat
   /** False for a design with no entourage or motif colours on the page: the builder leaves out
    *  the "Entourage & motif" group. */
   entourage?: false;
+  /** False for a design named by its own title field (the Christmas parties): the builder's first
+   *  group is "The party" (that field and its neighbours), with no names to add and no "Add your
+   *  names" step. */
+  names?: false;
   /**
    * Sections the host can move on the page, in the design's own order. `key` is what the
    * design marks with siteEdit().section; `vis` the SectionVisibility keys that show it (the

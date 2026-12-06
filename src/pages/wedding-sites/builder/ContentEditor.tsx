@@ -142,7 +142,17 @@ export function editorGroups({ content, onChange, eventId, template, premium = f
   const named = (key: string | undefined, general: string) => (key && own?.find((h) => h.key === key)?.label) || general;
   const storyName = template?.storyLabel?.trim();
   const all: Group[] = [
-    {
+    template?.names === false
+      ? {
+          // a design named by its own title (Christmas parties): the party's name, no hosts
+          title: "The party",
+          follow: "hosts",
+          summary: (content.custom?.title ?? "").trim(),
+          empty: !(content.custom?.title ?? "").trim(),
+          essential: { done: !!(content.custom?.title ?? "").trim(), next: "Name the party", hint: "It’s the big line on your invite." },
+          render: () => extra("hosts") ?? null,
+        }
+      : {
       title: shows("story") ? `Names & ${(storyName || "story").replace(/^(Your|Our|A|The) /i, "").toLowerCase()}` : "Names",
       follow: "hosts",
       vis: shows("story") ? "hostIntro" : undefined,
@@ -150,7 +160,7 @@ export function editorGroups({ content, onChange, eventId, template, premium = f
       empty: !names.length,
       essential: { done: names.length > 0, next: "Add your names", hint: "They lead your site and every invite you send." },
       render: () => withExtra("hosts", <HostsFields content={content} onChange={onChange} hideStory={!shows("story")} storyLabel={template?.storyLabel} storyHint={template?.storyHint} />),
-    },
+        },
     {
       title: "Date & venue",
       section: "dateVenue",

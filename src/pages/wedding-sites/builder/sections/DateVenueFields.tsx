@@ -1,4 +1,5 @@
 import type { EventContent } from "../../content/types";
+import { moveScheduleDay } from "../../content/scheduleTime";
 import { FormField, inputStyle } from "../components/FormField";
 import { mapHref } from "../../templates/shared/VenueLinks";
 import { useState } from "react";
@@ -32,7 +33,8 @@ export default function DateVenueFields({ content, onChange }: DateVenueFieldsPr
               const v = e.target.value;
               if (v && v < today && v !== content.eventDate.slice(0, 10)) return setPastTried(true);
               setPastTried(false);
-              onChange({ ...content, eventDate: v + (content.eventDate.length > 10 ? content.eventDate.slice(10) : "") });
+              // the schedule's times were on the old day: they move with it
+              onChange({ ...content, eventDate: v + (content.eventDate.length > 10 ? content.eventDate.slice(10) : ""), schedule: moveScheduleDay(content.schedule, content.eventDate.slice(0, 10), v) });
             }}
           />
         </FormField>

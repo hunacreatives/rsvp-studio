@@ -34,7 +34,8 @@ export function useRsvpForm(content: EventContent, editorPreview: boolean | unde
   // A team draw (Last Save): the team the server put this guest in (api/wedding-rsvp.ts).
   const [team, setTeam] = useState<string | null>(null);
   // A Christmas exchange on this invite (Bunot): the guest's own link to their paper, once they're in.
-  const [exchange, setExchange] = useState<{ kind: string; url: string } | null>(null);
+  // url is null when the link went to their email or phone only (a repeat reply; api/wedding-rsvp.ts)
+  const [exchange, setExchange] = useState<{ kind: string; url: string | null; sent?: boolean } | null>(null);
   // The server didn't send a copy because the address can't receive mail (the thank-you asks them to check it).
   const [badEmail, setBadEmail] = useState(false);
   // An address we questioned ("Did you mean …?") and the guest sent again unchanged: they're sure, so it goes.
@@ -147,7 +148,7 @@ export function useRsvpForm(content: EventContent, editorPreview: boolean | unde
         }),
       });
       let res = await post();
-      let data = (await res.json().catch(() => ({}))) as { error?: string; emailed?: boolean; texted?: boolean; badEmail?: boolean; retry?: boolean; team?: string; exchange?: { kind: string; url: string } };
+      let data = (await res.json().catch(() => ({}))) as { error?: string; emailed?: boolean; texted?: boolean; badEmail?: boolean; retry?: boolean; team?: string; exchange?: { kind: string; url: string | null; sent?: boolean } };
       for (let attempt = 0; res.status === 429 && data.retry && attempt < 3; attempt++) {
         await new Promise((r) => setTimeout(r, 4000 + attempt * 3000));
         res = await post();
@@ -158,7 +159,7 @@ export function useRsvpForm(content: EventContent, editorPreview: boolean | unde
       setTexted(data.texted === true);
       setBadEmail(data.badEmail === true);
       setTeam(typeof data.team === "string" && data.team ? data.team : null);
-      setExchange(data.exchange && typeof data.exchange.url === "string" ? data.exchange : null);
+      setExchange(data.exchange && typeof data.exchange.kind === "string" ? data.exchange : null);
       setState("success");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong — please try again.");

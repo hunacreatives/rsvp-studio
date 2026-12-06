@@ -201,6 +201,8 @@ const ERRORS: Record<string, string> = {
   BUNOT_NEEDS_REDRAW: "Removing them leaves a couple drawing each other. Redraw everyone instead.",
   BUNOT_NOT_YOURS: "This exchange belongs to another account.",
   BUNOT_NOT_A_DRAW: "This exchange doesn’t draw names ahead.",
+  BUNOT_TOO_EARLY: "Who drew who stays hidden until the party. The reveal opens on the party date.",
+  BUNOT_NO_PARTY_DATE: "Add the party date first. The reveal opens that day.",
   BUNOT_EVENT_TAKEN: "That invite already has an exchange. Open it from the invite’s page in your account.",
 };
 export function errorText(e: unknown): string {
@@ -366,7 +368,7 @@ export interface Mine extends Omit<Opened, "people" | "personal" | "closed"> {
   pick: { name: string; wishes: string[] } | null;
 }
 
-export type MeResult = Mine | { error: "wrong_pin"; left: number } | { error: "locked"; minutes: number } | { error: "not_found" | "pin_format" };
+export type MeResult = Mine | { error: "wrong_pin"; left: number } | { error: "locked"; minutes: number } | { error: "not_found" | "pin_format" | "unclaimed" };
 
 export async function openGroup(code: string | null, token: string | null): Promise<Opened | null> {
   if (previewing()) return demoOpened();
@@ -375,7 +377,9 @@ export async function openGroup(code: string | null, token: string | null): Prom
   return (data as Opened | null) ?? null;
 }
 
-export async function openMine(args: { code: string | null; person: string | null; token: string | null; pin: string; wishes?: string[] }): Promise<MeResult> {
+/** `claim: false` (a PIN saved on this phone): reopen a paper, never claim one that has no PIN
+ *  (it was reset, maybe because whoever saved this PIN had opened someone else's name). */
+export async function openMine(args: { code: string | null; person: string | null; token: string | null; pin: string; wishes?: string[]; claim?: boolean }): Promise<MeResult> {
   if (previewing()) return args.pin === "0000" ? { error: "wrong_pin", left: 3 } : demoMine(!args.wishes);
   const { data, error } = await supabase.rpc("bunot_me", {
     p_code: args.code,
@@ -383,6 +387,7 @@ export async function openMine(args: { code: string | null; person: string | nul
     p_token: args.token,
     p_pin: args.pin,
     p_wishes: args.wishes ?? null,
+    ...(args.claim === false ? { p_claim: false } : {}),
   });
   if (error) throw error;
   return data as MeResult;

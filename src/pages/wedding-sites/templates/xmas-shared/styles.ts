@@ -21,8 +21,9 @@ export const XMAS_CSS = `
 .xd-k{font-size:clamp(11px,1.05cqw,14px);letter-spacing:.32em;text-transform:uppercase;color:var(--gold);font-weight:600}
 .xd-title{margin-top:.45em!important;font-family:var(--xd-serif);font-weight:600;font-size:clamp(32px,5cqw,78px);line-height:1.02;letter-spacing:-.01em;color:var(--cream);text-wrap:balance;text-shadow:0 2px 24px rgba(10,14,32,.55)}
 .xd-title em{font-style:italic;color:#ffe3a3}
-.xd-when{margin-top:.9em!important;font-size:clamp(14px,1.35cqw,19px);color:var(--cream-muted);letter-spacing:.02em;line-height:1.5}
-.xd-where{display:block}
+.xd-when{margin-top:.75em!important;font-size:clamp(19px,2.1cqw,30px);font-weight:500;color:var(--cream);letter-spacing:.01em;line-height:1.35;text-wrap:balance;text-shadow:0 2px 16px rgba(10,14,32,.6)}
+.xd-nw{white-space:nowrap}
+.xd-where{display:block;margin-top:.2em;font-size:.78em;font-weight:400;color:var(--cream-muted)}
 .xd-cta{display:inline-flex;align-items:center;justify-content:center;margin-top:1.4em;min-height:46px;padding:0 24px;border-radius:999px;background:var(--gold);color:#2a1d05;font-weight:600;font-size:15px;text-decoration:none;border:0;cursor:pointer}
 .xd-flake{position:absolute;top:-4%;border-radius:50%;background:#fff;pointer-events:none;z-index:1;animation:xd-fall var(--d) linear var(--dl) infinite;opacity:var(--o)}
 @keyframes xd-fall{0%{top:-4%;transform:translateX(0)}50%{transform:translateX(var(--s))}100%{top:104%;transform:translateX(0)}}
@@ -31,7 +32,9 @@ export const XMAS_CSS = `
   .xd-sky{top:var(--sky-top-m);width:var(--sky-w-m)}
   .xd-title{font-size:clamp(28px,9cqw,48px)}
   .xd-k{font-size:11px;letter-spacing:.26em}
-  .xd-when{font-size:14px}
+  .xd-when{font-size:19px}
+  .xd-dot{display:none}
+  .xd-at{display:block}
 }
 
 /* ── below the theatre ──────────────────────────────────────────────────── */

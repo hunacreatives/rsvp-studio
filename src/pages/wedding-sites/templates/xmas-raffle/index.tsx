@@ -25,6 +25,7 @@ export const xmasRaffleTemplateDefinition: TemplateDefinition<BaseTemplateSettin
   defaultSettings,
   tier: "free",
   entourage: false,
+  names: false,
   demoContent: xmasRaffleDemo,
   uses: ["dateVenue", "schedule", "faqs"],
   hideable: [

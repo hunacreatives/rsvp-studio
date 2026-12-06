@@ -32,6 +32,7 @@ import {
   type MyInvite,
   type Status,
 } from "./api";
+import { useAsk } from "./Ask";
 import { demoInvites, previewing } from "./demo";
 import { OutlineCard, PillButton, ProgressBar } from "@/pages/account/portal/ui";
 import "./bunot.css";
@@ -58,6 +59,7 @@ export default function Dashboard() {
   const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState<"people" | "weeks">("people");
   const toastTimer = useRef<number | undefined>(undefined);
+  const { ask, sheet } = useAsk();
 
   const say = (t: string) => {
     setToast(t);
@@ -99,14 +101,16 @@ export default function Dashboard() {
       if (done) say(done);
       await reload();
     } catch (e) {
-      setError(errorText(e));
+      const text = errorText(e);
+      setError(text);
+      say(text); // where they are on the page, not only at its top
     } finally {
       setBusy(false);
     }
   };
   // A leaked name: a new PIN and a different name. Says truthfully whether anyone else's changed.
-  const newPick = (p: Member) => {
-    if (!window.confirm(`Reset ${p.name}? They set a new PIN and get a different name, so whoever opened theirs saw the wrong one.`)) return;
+  const newPick = async (p: Member) => {
+    if (!(await ask({ title: `Reset ${p.name}?`, body: "They set a new PIN and get a different name, so whoever opened theirs saw the wrong one.", ok: "Reset" }))) return;
     void act(async () => {
       const r = await resetPerson(p.id, true);
       say(r.other_changed ? `${p.name} gets a new name. One other person’s name changed too; they’ll see a note on their paper.` : `${p.name} can set a new PIN and gets a new name`);
@@ -117,7 +121,8 @@ export default function Dashboard() {
       await navigator.clipboard.writeText(text);
       say(done);
     } catch {
-      window.prompt("Copy this:", text);
+      // the clipboard was refused (some in-app browsers): the text, selected, to copy by hand
+      await ask({ title: "Copy this", body: "Press and hold the text, then Copy.", ok: "Done", text });
     }
   };
 
@@ -331,7 +336,8 @@ export default function Dashboard() {
         </div>
 
         {tab === "people" ? (
-          <OutlineCard className="mt-4 overflow-hidden">
+          // not overflow-hidden: a person's ⋯ menu opens below its row and must not be cut off (the last rows)
+          <OutlineCard className="mt-4">
             <AddPeople
               disabled={busy}
               onAdd={(names) =>
@@ -345,7 +351,7 @@ export default function Dashboard() {
             />
             <ul>
               {people.map((p) => (
-                <PersonRow key={p.id} p={p} drawKind={drawKind} drawn={st.drawn} busy={busy} act={act} copy={copy} newPick={newPick} />
+                <PersonRow key={p.id} p={p} drawKind={drawKind} drawn={st.drawn} busy={busy} act={act} copy={copy} newPick={newPick} ask={ask} />
               ))}
             </ul>
           </OutlineCard>
@@ -361,7 +367,12 @@ export default function Dashboard() {
           </OutlineCard>
         )}
 
-        {group.join_mode === "list" && drawKind ? <p className="mt-4 text-[14px] text-[var(--slate)]">In the draw too? Open the link and tap your name like everyone else. This page never shows your pick.</p> : null}
+        {drawKind ? (
+          <p className="mt-4 text-[14px] text-[var(--slate)]">
+            {group.join_mode === "list" ? "In the draw too? Open the link and tap your name like everyone else. " : ""}
+            Who drew who stays hidden from everyone, you included, until the party{group.party_date ? ` on ${niceDate(group.party_date, true)}` : ""}. Then the Party screen reveals it.
+          </p>
+        ) : null}
 
         {addingInvite && !site ? (
           <OutlineCard className="mt-14 p-5 md:p-6">
@@ -385,8 +396,8 @@ export default function Dashboard() {
             <button
               className="text-[var(--slate)] underline underline-offset-4 hover:text-[var(--ink)]"
               disabled={busy}
-              onClick={() => {
-                if (window.confirm(`Draw again for everyone? ${opened ? `${opened} ${opened === 1 ? "person has" : "people have"} already seen a name and will get a new one.` : ""}`)) void act(() => draw(group.id), "Drawn again");
+              onClick={async () => {
+                if (await ask({ title: "Draw again for everyone?", body: opened ? `${opened} ${opened === 1 ? "person has" : "people have"} already seen a name and will get a new one.` : undefined, ok: "Redraw" })) void act(() => draw(group.id), "Drawn again");
               }}
             >
               Redraw everyone
@@ -394,14 +405,15 @@ export default function Dashboard() {
           ) : null}
           <button
             className="text-[#c2412d] underline underline-offset-4"
-            onClick={() => {
-              if (window.confirm(`Delete “${group.name}”? Everyone’s papers and wishlists go with it.`)) void deleteGroup(group.id).then(() => navigate("/tools/monito-monita", { replace: true }));
+            onClick={async () => {
+              if (await ask({ title: `Delete “${group.name}”?`, body: "Everyone’s papers and wishlists go with it.", ok: "Delete", danger: true })) void act(() => deleteGroup(group.id).then(() => navigate("/tools/monito-monita", { replace: true })));
             }}
           >
             Delete this exchange
           </button>
         </div>
       </main>
+      {sheet}
       {toast ? (
         <div className="fixed bottom-6 left-1/2 z-50 max-w-[calc(100vw-32px)] -translate-x-1/2 rounded-full bg-[var(--ink)] px-5 py-3 text-[14px] text-white shadow-lg" role="status">
           {toast}
@@ -440,7 +452,7 @@ function Cell({ label, value, sub, action, onClick, bar, mono = false }: { label
   );
 }
 
-function PersonRow({ p, drawKind, drawn, busy, act, copy, newPick }: { p: Member; drawKind: boolean; drawn: boolean; busy: boolean; act: (fn: () => Promise<unknown>, done?: string) => Promise<void>; copy: (t: string, done: string) => Promise<void>; newPick: (p: Member) => void }) {
+function PersonRow({ p, drawKind, drawn, busy, act, copy, newPick, ask }: { p: Member; drawKind: boolean; drawn: boolean; busy: boolean; act: (fn: () => Promise<unknown>, done?: string) => Promise<void>; copy: (t: string, done: string) => Promise<void>; newPick: (p: Member) => void; ask: ReturnType<typeof useAsk>["ask"] }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -482,9 +494,9 @@ function PersonRow({ p, drawKind, drawn, busy, act, copy, newPick }: { p: Member
           <div className="bn-menu-pop" onClick={() => setOpen(false)}>
             {drawKind && p.token ? <button onClick={() => copy(personalLink(p.token!), `${p.name}’s link copied. Send it only to them`)}>Copy their personal link</button> : null}
             <button
-              onClick={() => {
-                const name = window.prompt("Name", p.name);
-                if (name && name.trim() && name.trim() !== p.name) void act(() => renamePerson(p.id, name.trim()), "Renamed");
+              onClick={async () => {
+                const name = await ask({ title: "Rename", ok: "Save", input: p.name });
+                if (typeof name === "string" && name !== p.name) void act(() => renamePerson(p.id, name), "Renamed");
               }}
             >
               Rename
@@ -494,8 +506,8 @@ function PersonRow({ p, drawKind, drawn, busy, act, copy, newPick }: { p: Member
             <button
               className="red"
               disabled={busy}
-              onClick={() => {
-                if (window.confirm(`Remove ${p.name}?${drawKind && drawn ? " Whoever drew them takes over their pick." : ""}`)) void act(() => removePerson(p.id), `${p.name} removed`);
+              onClick={async () => {
+                if (await ask({ title: `Remove ${p.name}?`, body: drawKind && drawn ? "Whoever drew them takes over their pick." : undefined, ok: "Remove", danger: true })) void act(() => removePerson(p.id), `${p.name} removed`);
               }}
             >
               Remove
@@ -519,7 +531,7 @@ function AddPeople({ onAdd, disabled }: { onAdd: (people: { name: string; pair?:
     setText("");
   };
   return (
-    <form onSubmit={submit} className="flex items-center gap-2 bg-[var(--paper)] px-4 py-3 md:px-5">
+    <form onSubmit={submit} className="flex items-center gap-2 rounded-t-[inherit] bg-[var(--paper)] px-4 py-3 md:px-5">
       <i className="ri-user-add-line text-[18px] text-[var(--slate)]" aria-hidden />
       <input className="min-h-10 min-w-0 flex-1 bg-transparent text-[15px] text-[var(--ink)] outline-none placeholder:text-[rgba(0,7,39,0.4)]" value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a name (a latecomer, or “Ana & Ben”)" aria-label="Add someone" />
       <PillButton tone="dark" disabled={disabled || !text.trim()}>

@@ -41,13 +41,19 @@ export default function InvitePicker({ mine, pick, onPick, disabled = false }: {
         {designs.map((c) => {
           const p = { template: c.id };
           return (
-            <button key={c.id} type="button" disabled={disabled} className={`bn-invite${samePick(pick, p) ? " on" : ""}`} onClick={() => onPick(p)}>
-              <div className="bn-invite-pic" style={{ backgroundImage: `url(/event-templates/cards/${c.id}.webp)` }} />
-              <div className="t">
-                <b>{c.label}</b>
-                <p>{c.line}</p>
-              </div>
-            </button>
+            <div key={c.id} className="bn-invite-cell">
+              <button type="button" disabled={disabled} className={`bn-invite${samePick(pick, p) ? " on" : ""}`} onClick={() => onPick(p)}>
+                <div className="bn-invite-pic" style={{ backgroundImage: `url(/event-templates/cards/${c.id}.webp)` }} />
+                <div className="t">
+                  <b>{c.label}</b>
+                  <p>{c.line}</p>
+                </div>
+              </button>
+              {/* the whole invite, as guests see it (opens beside this page, so nothing here is lost) */}
+              <a className="bn-invite-prev" href={`/build/preview/${c.id}`} target="_blank" rel="noopener">
+                See the whole invite ↗
+              </a>
+            </div>
           );
         })}
       </div>

@@ -31,6 +31,7 @@ import { inOrder } from "../templates/shared/siteEdit";
 import { addItem, addSub, getField, removeItem, setField, type ListKey } from "./pageEdit";
 import { DEFAULT_HIDEABLE, PageEditProvider, UndoToast, useUndoToast, type PageEdit } from "./pageEdit";
 import "./builder.css";
+import { exchangeForEvent } from "@/pages/tools/bunot/api";
 
 // V1 builder shell: template picker + content editing forms + a live
 // preview, all against a real Supabase-backed draft. Requires
@@ -84,6 +85,16 @@ export default function BuilderShellPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
   const flow = usePublishFlow(eventId, publish, save, !publishedAt);
+  // A party invite made for a Bunot exchange: the way back to it (header, ⋯ menu, after publishing).
+  const [exchange, setExchange] = useState<{ id: string } | null>(null);
+  useEffect(() => {
+    if (!eventId) return;
+    let alive = true;
+    void exchangeForEvent(eventId).then((x) => alive && setExchange(x ? { id: x.id } : null), () => {});
+    return () => {
+      alive = false;
+    };
+  }, [eventId]);
   const domainReturn = useDomainReturn(eventId);
   const { plan, reload: reloadPlan } = useSitePlan(eventId);
   const upgrade = useUpgradeFlow(eventId, reloadPlan);
@@ -384,7 +395,7 @@ export default function BuilderShellPage() {
           </button>
         </div>
       ) : null}
-      <PublishDialog flow={flow} slug={slug} onHelp={() => setHelpOpen(true)} canPay={plan?.canBill !== false} upsell={canUpgrade ? { price: peso(plan!.upgradeCentavos), open: upgrade.open } : null} />
+      <PublishDialog flow={flow} slug={slug} exchange={exchange} onHelp={() => setHelpOpen(true)} canPay={plan?.canBill !== false} upsell={canUpgrade ? { price: peso(plan!.upgradeCentavos), open: upgrade.open } : null} />
       <UpgradeDialog
         flow={upgrade}
         plan={plan}
@@ -453,6 +464,12 @@ export default function BuilderShellPage() {
       <button type="button" role="menuitem" onClick={() => { closeMoreMenu(); void save(); setStartingAnother(true); }} style={menuItem}>
         Start another event
       </button>
+    ) : null}
+    {exchange ? (
+      <Link role="menuitem" to={`/tools/monito-monita/${exchange.id}`} onClick={closeMoreMenu} style={{ ...menuItem, display: "block", textDecoration: "none" }}>
+        Your monito monita &rarr;
+        <span style={{ display: "block", fontSize: 12, color: "var(--slate)", fontWeight: 400 }}>Who’s in, the link for the group chat</span>
+      </Link>
     ) : null}
     <button type="button" role="menuitem" onClick={() => { closeMoreMenu(); setHelpOpen(true); }} style={menuItem}>
       Need a hand?
@@ -620,10 +637,17 @@ export default function BuilderShellPage() {
       {/* One row: the design (back to templates), the preview size, then undo/redo, the save
           state, ⋯ (plan, design help, live site) and Publish. Everything saves on its own. */}
       <header style={{ position: "relative", display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", gap: 16, height: 60, padding: "0 16px 0 12px", borderBottom: "1px solid var(--line)", background: "#fff" }}>
-        <Link to={`/account/events/${eventId}/site-builder`} title="Change design" style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0, justifySelf: "start", padding: "6px 10px", borderRadius: 8, fontSize: 14, fontWeight: 600, color: "var(--ink)", textDecoration: "none" }} className="dp-hover">
-          <span aria-hidden style={{ color: "var(--slate)" }}>&larr;</span>
-          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{activeDefinition?.label ?? "Choose a design"}</span>
-        </Link>
+        <div style={{ display: "flex", alignItems: "center", gap: 4, minWidth: 0, justifySelf: "start" }}>
+          <Link to={`/account/events/${eventId}/site-builder`} title="Change design" style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0, padding: "6px 10px", borderRadius: 8, fontSize: 14, fontWeight: 600, color: "var(--ink)", textDecoration: "none" }} className="dp-hover">
+            <span aria-hidden style={{ color: "var(--slate)" }}>&larr;</span>
+            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{activeDefinition?.label ?? "Choose a design"}</span>
+          </Link>
+          {exchange ? (
+            <Link to={`/tools/monito-monita/${exchange.id}`} title="Back to your monito monita" style={{ flexShrink: 0, padding: "6px 10px", borderRadius: 8, fontSize: 14, fontWeight: 500, color: "var(--slate)", textDecoration: "none", whiteSpace: "nowrap" }} className="dp-hover">
+              Monito monita
+            </Link>
+          ) : null}
+        </div>
         <span data-tour="size" style={{ display: "inline-flex", border: "1px solid var(--line)", borderRadius: 999, padding: 2 }} role="group" aria-label="Preview size">
           {(["desktop", "phone"] as const).map((d) => (
             <button

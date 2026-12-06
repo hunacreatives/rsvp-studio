@@ -1,4 +1,5 @@
 import { createElement, type CSSProperties, type ElementType, type ReactNode } from "react";
+import { timeRange } from "../../content/scheduleTime";
 
 // Builder-only hooks a design puts on its own markup so the builder can edit the page itself
 // (builder/components/PreviewSectionTools.tsx and usePreviewFollow.ts). On the published site
@@ -105,4 +106,15 @@ export function HiddenSection({ k, vis, label, editor }: { k: string; vis?: stri
 export function inOrder(defaults: string[], order?: string[]): string[] {
   const saved = (order ?? []).filter((k) => defaults.includes(k));
   return [...saved, ...defaults.filter((k) => !saved.includes(k))];
+}
+
+/**
+ * A schedule item's time ("7:00 PM", or "7:00 – 9:00 PM" with an end). In the builder it's tappable:
+ * a small card opens right there to set it (builder/components/usePreviewFollow.ts, data-site-time),
+ * so "Dinner at 7" never needs the side panel. Put it inside the item (siteEdit().item).
+ */
+export function TimeField({ as = "span", start, end, editor, placeholder = "Set time", className }: { as?: ElementType; start: string; end?: string; editor?: boolean; placeholder?: string; className?: string }) {
+  const text = timeRange(start, end);
+  if (!editor) return text ? createElement(as, { className }, text) : null;
+  return createElement(as, { className, "data-site-time": "", "data-site-empty": text ? undefined : "", title: "Set the time" }, text || placeholder);
 }

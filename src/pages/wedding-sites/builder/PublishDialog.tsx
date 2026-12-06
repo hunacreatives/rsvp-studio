@@ -122,7 +122,7 @@ export function usePublishFlow(eventId: string | undefined, publish: Publish, be
 
 /** `upsell`: a free site — after it goes live, offer Premium (no credit, an email per RSVP). */
 /** canPay false: a coordinator, who can publish but not pay (the couple does). */
-export function PublishDialog({ flow, slug, upsell, canPay = true, onHelp }: { flow: ReturnType<typeof usePublishFlow>; slug: string; upsell?: { price: string; open: () => void } | null; canPay?: boolean; /** "Need a hand?" when something went wrong. */ onHelp?: () => void }) {
+export function PublishDialog({ flow, slug, upsell, canPay = true, onHelp, exchange }: { flow: ReturnType<typeof usePublishFlow>; slug: string; upsell?: { price: string; open: () => void } | null; canPay?: boolean; /** "Need a hand?" when something went wrong. */ onHelp?: () => void; /** The Bunot exchange this invite is for: "Back to your monito monita" leads the next steps. */ exchange?: { id: string } | null }) {
   const { step } = flow;
   const [copied, setCopied] = useState(false);
   if (step.kind === "closed") return null;
@@ -261,6 +261,12 @@ export function PublishDialog({ flow, slug, upsell, canPay = true, onHelp }: { f
               <i className="ri-qr-code-line" aria-hidden style={{ fontSize: 18 }} /> Download a QR code for printed invites
             </button>
 
+            {/* Made from Bunot: back to the exchange, where the group-chat message and who's in are. */}
+            {exchange ? (
+              <a href={`/tools/monito-monita/${exchange.id}`} style={{ ...btn(true), width: "100%", justifyContent: "center", gap: 8, marginTop: 16, minHeight: 50, borderRadius: 14, background: "#a3223a", textDecoration: "none" }}>
+                <i className="ri-gift-line" aria-hidden style={{ fontSize: 18 }} /> Back to your monito monita
+              </a>
+            ) : null}
             {/* What they can do next, as two tidy rows instead of paragraphs. */}
             {flow.eventId ? (
               <div style={{ marginTop: 18 }}>

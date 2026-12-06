@@ -25,6 +25,7 @@ export const xmasDeskTemplateDefinition: TemplateDefinition<BaseTemplateSettings
   defaultSettings,
   tier: "free",
   entourage: false,
+  names: false,
   demoContent: xmasDeskDemo,
   uses: ["dateVenue", "schedule", "faqs"],
   hideable: [

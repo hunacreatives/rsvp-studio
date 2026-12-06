@@ -106,7 +106,8 @@ export default function NewExchange() {
     );
 
   const canNext =
-    step === 0 ? !!d.kind : step === 1 ? d.name.trim().length > 0 : step === 2 ? (d.joinMode === "rsvp" ? true : parsed.people.length >= (draw ? 3 : 2)) : true;
+    step === 0 ? !!d.kind : step === 1 ? d.name.trim().length > 0 : step === 2 ? (d.joinMode === "rsvp" ? true : parsed.people.length >= (draw ? 3 : 2)) && !(draw && d.drawWhen === "date" && !d.drawOn) : true;
+  // "On a date" with no date would never draw (bunot_maybe_draw needs draw_on): Next waits for one
 
   const finish = async (chosen: InvitePick | null) => {
     if (busy) return;
@@ -331,6 +332,9 @@ export default function NewExchange() {
                 </button>
                 {d.drawWhen === "date" ? (
                   <input type="date" className="bn-input" style={{ marginTop: 10 }} min={today} max={d.partyDate || undefined} value={d.drawOn} onChange={(e) => set({ drawOn: e.target.value })} aria-label="Draw date" />
+                ) : null}
+                {d.drawWhen === "date" && !d.drawOn ? (
+                  <p className="bn-hint" style={{ marginTop: 6 }}>Pick the day names are drawn.</p>
                 ) : null}
               </>
             ) : null}

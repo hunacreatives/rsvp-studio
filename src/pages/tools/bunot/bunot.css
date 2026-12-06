@@ -160,6 +160,9 @@
 .bn-invite b { font-family: var(--font-display, Lora, Georgia, serif); font-size: 18px; font-weight: 600; }
 .bn-invite p { margin: 3px 0 0; font-size: 13.5px; color: var(--slate); }
 .bn-invite:disabled, .bn-mine-row:disabled { opacity: 0.6; cursor: default; }
+.bn-invite-cell { display: grid; min-width: 0; }
+.bn-invite-cell .bn-invite { width: 100%; }
+.bn-invite-prev { justify-self: start; display: inline-flex; align-items: center; min-height: 40px; padding: 0 4px; font-size: 14px; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
 /* invites the host already made: rows above the three new designs (InvitePicker) */
 .bn-mine { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .bn-mine-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 16px 10px 10px; border-radius: 16px; border: 1.5px solid rgba(0, 7, 39, 0.12); background: #fff; font: inherit; color: inherit; text-align: left; cursor: pointer; }
@@ -321,7 +324,9 @@
 /* QA round 1 */
 .bn-pin { -webkit-text-security: disc; }
 .bn-pin:disabled { background: #f4f4f1; color: var(--slate); }
-.bn-slips.is-open { height: 200px; transition: height 0.4s ease; }
+/* the open paper sits below "Your monito/monita", never over it (180px tall, tilted) */
+.bn-slips.is-open { height: 216px; margin-top: 18px; transition: height 0.4s ease, margin-top 0.4s ease; }
+.bn-slips.is-open .bn-paper.is-chosen { top: 50%; }
 .bn-slips.is-open .bn-paper:not(.is-chosen) { visibility: hidden; }
 .bn-wishes { text-align: center; }
 .bn-input::placeholder, .bn-textarea::placeholder { color: rgba(0, 7, 39, 0.32); }
