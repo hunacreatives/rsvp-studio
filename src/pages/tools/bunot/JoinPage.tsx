@@ -153,6 +153,8 @@ export default function JoinPage() {
                   ? `That PIN doesn’t match. ${r.left} ${r.left === 1 ? "try" : "tries"} left.`
                   : r.error === "locked"
                     ? `Too many tries. Wait ${r.minutes} minutes, or ask your organizer to reset your PIN.`
+                    : r.error === "locked_out"
+                      ? "Too many wrong PINs. Ask your organizer to reset your PIN, then set a new one."
                     : r.error === "pin_format"
                       ? "Use 4 numbers."
                       : "We couldn’t find you in this exchange. Ask your organizer.",

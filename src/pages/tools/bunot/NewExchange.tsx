@@ -45,8 +45,27 @@ export default function NewExchange() {
     // joining by RSVP needs a Christmas invite; until one is live, it's pasted names
     return CHRISTMAS_INVITES.some((c) => templateRegistry[c.id]) ? draft : { ...draft, joinMode: "list", drawWhen: draft.joinMode === "list" ? draft.drawWhen : "now" };
   });
-  const [step, setStep] = useState(() => (!fromEvent && loadDraft()?.kind ? 1 : 0));
-  const [pick, setPick] = useState<InvitePick | null>(fromEvent ? { event: fromEvent } : null);
+  // back from "See the whole invite" (often the same tab in Messenger): the step they were on
+  const [step, setStep] = useState(() => {
+    if (fromEvent || !loadDraft()?.kind) return 0;
+    try {
+      return Math.min(3, Math.max(1, Number(sessionStorage.getItem("bunot:new:step")) || 1));
+    } catch {
+      return 1;
+    }
+  });
+  useEffect(() => {
+    try {
+      sessionStorage.setItem("bunot:new:step", String(step));
+    } catch {
+      /* the first step again next time */
+    }
+  }, [step]);
+  // made on a first try that failed further on (the invite): a retry reuses it, never a second exchange
+  const [made, setMade] = useState<{ id: string } | null>(null);
+  // ?pick=xmas-desk: "Use this design" on that design's full preview
+  const picked = params.get("pick");
+  const [pick, setPick] = useState<InvitePick | null>(fromEvent ? { event: fromEvent } : picked && CHRISTMAS_INVITES.some((c) => c.id === picked) ? { template: picked } : null);
   // the host's own Christmas invites that don't have an exchange yet
   const [mine, setMine] = useState<MyInvite[]>([]);
   const [busy, setBusy] = useState(false);
@@ -117,8 +136,11 @@ export default function NewExchange() {
       const existing = chosen && "event" in chosen ? mine.find((m) => m.eventId === chosen.event) : undefined;
       const withInvite = chosen && "template" in chosen ? chosen.template : null;
       // an invite they already made: its date and venue fill any the exchange left empty
-      const g = await createGroup(existing ? { ...d, partyDate: d.partyDate || existing.date || "", venue: d.venue || existing.venue || "" } : d);
-      trackEvent("bunot_create", { kind: d.kind, join: d.joinMode, invite: existing ? "existing" : (withInvite ?? "none") });
+      const g = made ?? (await createGroup(existing ? { ...d, partyDate: d.partyDate || existing.date || "", venue: d.venue || existing.venue || "" } : d));
+      if (!made) {
+        setMade(g);
+        trackEvent("bunot_create", { kind: d.kind, join: d.joinMode, invite: existing ? "existing" : (withInvite ?? "none") });
+      }
       if (existing) {
         await setEvent(g.id, existing.eventId);
         clearDraft();
@@ -134,12 +156,11 @@ export default function NewExchange() {
           venueName: d.venue.trim() || undefined,
           templateId: withInvite,
         });
-        if (eventId) {
-          await setEvent(g.id, eventId);
-          clearDraft();
-          navigate(`/account/events/${eventId}/site-builder/edit`);
-          return;
-        }
+        if (!eventId) throw new Error("Your exchange is saved, but the invite couldn’t be made. Tap again to try once more.");
+        await setEvent(g.id, eventId);
+        clearDraft();
+        navigate(`/account/events/${eventId}/site-builder/edit`);
+        return;
       }
       clearDraft();
       navigate(`/tools/monito-monita/${g.id}`);

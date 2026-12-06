@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import { useSignedIn } from "../seating/cloud";
@@ -33,6 +33,7 @@ import {
   type Status,
 } from "./api";
 import { useAsk } from "./Ask";
+const AuthModal = lazy(() => import("@/pages/home/components/AuthModal"));
 import { demoInvites, previewing } from "./demo";
 import { OutlineCard, PillButton, ProgressBar } from "@/pages/account/portal/ui";
 import "./bunot.css";
@@ -48,6 +49,7 @@ export default function Dashboard() {
   const signed = useSignedIn();
   const { userId, ready } = previewing() ? { userId: "preview", ready: true } : signed;
   const navigate = useNavigate();
+  const [authOpen, setAuthOpen] = useState(false);
   const [group, setGroup] = useState<Group | null | undefined>(undefined);
   const [st, setSt] = useState<Status | null>(null);
   const [site, setSite] = useState<{ slug: string; live: boolean; templateId: string | null } | null>(null);
@@ -93,17 +95,20 @@ export default function Dashboard() {
     if (group) document.title = `${group.name} · Bunot`;
   }, [group]);
 
-  const act = async (fn: () => Promise<unknown>, done?: string) => {
+  /** Runs an organizer action; true when it worked (forms keep what was typed when it didn't). */
+  const act = async (fn: () => Promise<unknown>, done?: string): Promise<boolean> => {
     setBusy(true);
     setError(null);
     try {
       await fn();
       if (done) say(done);
       await reload();
+      return true;
     } catch (e) {
       const text = errorText(e);
       setError(text);
       say(text); // where they are on the page, not only at its top
+      return false;
     } finally {
       setBusy(false);
     }
@@ -113,7 +118,8 @@ export default function Dashboard() {
     if (!(await ask({ title: `Reset ${p.name}?`, body: "They set a new PIN and get a different name, so whoever opened theirs saw the wrong one.", ok: "Reset" }))) return;
     void act(async () => {
       const r = await resetPerson(p.id, true);
-      say(r.other_changed ? `${p.name} gets a new name. One other person’s name changed too; they’ll see a note on their paper.` : `${p.name} can set a new PIN and gets a new name`);
+      const n = r.changed ?? (r.other_changed ? 1 : 0);
+      say(n ? `${p.name} gets a new name. ${n === 1 ? "One other person’s name" : `${n} other people’s names`} changed too; they’ll see a note on their paper.` : `${p.name} can set a new PIN and gets a new name`);
     });
   };
   const copy = async (text: string, done: string) => {
@@ -127,6 +133,26 @@ export default function Dashboard() {
   };
 
   if (group === undefined) return <div className="bn-app" />;
+  // Signed out (Messenger's browser keeps its own sign-in): sign in, and land back here.
+  if (ready && !userId)
+    return (
+      <div className="bn-app">
+        <main className="bn-app-main">
+          <div className="bn-card bn-center" style={{ marginTop: 40 }}>
+            <h1 className="bn-h1">Sign in to open your exchange</h1>
+            <p className="bn-muted">Use the account you made it with. If this opened inside Messenger or Facebook, you may need to sign in again here.</p>
+            <button type="button" className="bn-btn primary wide" onClick={() => setAuthOpen(true)}>
+              Sign in
+            </button>
+          </div>
+        </main>
+        {authOpen ? (
+          <Suspense fallback={null}>
+            <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} initialMode="signin" next={`/tools/monito-monita/${id}`} />
+          </Suspense>
+        ) : null}
+      </div>
+    );
   if (group === null || !st)
     return (
       <div className="bn-app">
@@ -317,7 +343,7 @@ export default function Dashboard() {
             onClick={() => setEditing((v) => !v)}
           />
         </OutlineCard>
-        {editing ? <EditDetails group={group} onSave={(patch) => act(() => updateGroup(group.id, patch), "Saved").then(() => setEditing(false))} /> : null}
+        {editing ? <EditDetails group={group} onSave={(patch) => act(() => updateGroup(group.id, patch), "Saved").then((ok) => ok && setEditing(false))} /> : null}
 
         {/* people | weeks, as filter pills over one outlined list */}
         <div className="mt-10 flex flex-wrap items-center gap-2">
@@ -452,7 +478,7 @@ function Cell({ label, value, sub, action, onClick, bar, mono = false }: { label
   );
 }
 
-function PersonRow({ p, drawKind, drawn, busy, act, copy, newPick, ask }: { p: Member; drawKind: boolean; drawn: boolean; busy: boolean; act: (fn: () => Promise<unknown>, done?: string) => Promise<void>; copy: (t: string, done: string) => Promise<void>; newPick: (p: Member) => void; ask: ReturnType<typeof useAsk>["ask"] }) {
+function PersonRow({ p, drawKind, drawn, busy, act, copy, newPick, ask }: { p: Member; drawKind: boolean; drawn: boolean; busy: boolean; act: (fn: () => Promise<unknown>, done?: string) => Promise<boolean>; copy: (t: string, done: string) => Promise<void>; newPick: (p: Member) => void; ask: ReturnType<typeof useAsk>["ask"] }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -519,23 +545,37 @@ function PersonRow({ p, drawKind, drawn, busy, act, copy, newPick, ask }: { p: M
   );
 }
 
-function AddPeople({ onAdd, disabled }: { onAdd: (people: { name: string; pair?: string }[]) => Promise<void>; disabled: boolean }) {
+function AddPeople({ onAdd, disabled }: { onAdd: (people: { name: string; pair?: string }[]) => Promise<boolean>; disabled: boolean }) {
+  // one name, or a list pasted from the group chat (one per line): a textarea keeps the lines
   const [text, setText] = useState("");
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const many = parseNames(text).people.length;
+  const submit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     const { people } = parseNames(text);
     if (!people.length) return;
     // each added couple gets its own key, so it never collides with the original list's
     const stamp = Date.now().toString(36);
-    await onAdd(people.map((p) => (p.pair ? { ...p, pair: `${p.pair}-${stamp}` } : p)));
-    setText("");
+    if (await onAdd(people.map((p) => (p.pair ? { ...p, pair: `${p.pair}-${stamp}` } : p)))) setText("");
   };
   return (
     <form onSubmit={submit} className="flex items-center gap-2 rounded-t-[inherit] bg-[var(--paper)] px-4 py-3 md:px-5">
       <i className="ri-user-add-line text-[18px] text-[var(--slate)]" aria-hidden />
-      <input className="min-h-10 min-w-0 flex-1 bg-transparent text-[15px] text-[var(--ink)] outline-none placeholder:text-[rgba(0,7,39,0.4)]" value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a name (a latecomer, or “Ana & Ben”)" aria-label="Add someone" />
+      <textarea
+        rows={Math.min(6, Math.max(1, text.split("\n").length))}
+        className="min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2 text-[15px] leading-[1.4] text-[var(--ink)] outline-none placeholder:text-[rgba(0,7,39,0.4)]"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey && !text.includes("\n")) {
+            e.preventDefault();
+            void submit();
+          }
+        }}
+        placeholder="Add a name (a latecomer, or “Ana & Ben”)"
+        aria-label="Add someone"
+      />
       <PillButton tone="dark" disabled={disabled || !text.trim()}>
-        Add
+        {many > 1 ? `Add ${many}` : "Add"}
       </PillButton>
     </form>
   );

@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useSignedIn } from "../seating/cloud";
 import { errorText, getGroup, isDraw, niceDate, reveal, status as loadStatus, type ChainLink, type Group, type Member } from "./api";
 import { useAsk } from "./Ask";
+const AuthModal = lazy(() => import("@/pages/home/components/AuthModal"));
 import { previewing } from "./demo";
 import { NightBand } from "./BunotScene";
 import "./bunot.css";
@@ -50,6 +51,7 @@ export default function PartyScreen() {
   const { userId, ready } = previewing() ? { userId: "preview", ready: true } : signed;
   const [group, setGroup] = useState<Group | null | undefined>(undefined);
   const [people, setPeople] = useState<Member[]>([]);
+  const [authOpen, setAuthOpen] = useState(false);
   useEffect(() => {
     if (!ready) return;
     if (!userId) return setGroup(null);
@@ -70,9 +72,19 @@ export default function PartyScreen() {
       <div className="bn-party">
         <div />
         <div className="bn-party-stage">
-          <p className="bn-party-mid">Sign in with the organizer’s account to open the party screen.</p>
+          <p className="bn-party-mid">{ready && !userId ? "Sign in with the organizer’s account to open the party screen." : "We couldn’t open this exchange. It belongs to another account, or it was deleted."}</p>
+          {ready && !userId ? (
+            <button type="button" className="bn-btn primary" style={{ marginTop: 18 }} onClick={() => setAuthOpen(true)}>
+              Sign in
+            </button>
+          ) : null}
         </div>
         <div />
+        {authOpen ? (
+          <Suspense fallback={null}>
+            <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} initialMode="signin" next={`/tools/monito-monita/${id}/party`} />
+          </Suspense>
+        ) : null}
       </div>
     );
   return isDraw(group.kind) ? <Reveal group={group} /> : group.kind === "numbers" ? <Numbers group={group} people={people} /> : <Steal group={group} people={people} />;

@@ -28,7 +28,14 @@ export default function TemplatePreviewPage() {
   const framed = params.get("frame") === "1";
   // Opened from a theme page (/pickleball): the back button returns there.
   const from = params.get("from");
-  const back = isDesignTheme(from) ? { to: DESIGN_THEMES[from].path, label: DESIGN_THEMES[from].back } : { to: "/build#designs", label: "All designs" };
+  // Opened from Bunot's invite picker (?from=bunot): back to the exchange setup, and "Use this
+  // design" picks it there (a separate event here would be one the exchange doesn't know about).
+  const bunot = from === "bunot";
+  const back = bunot
+    ? { to: "/tools/monito-monita/new", label: "Back to your exchange" }
+    : isDesignTheme(from)
+      ? { to: DESIGN_THEMES[from].path, label: DESIGN_THEMES[from].back }
+      : { to: "/build#designs", label: "All designs" };
   const navigate = useNavigate();
   const { ready } = useTemplateCatalog();
   // a design that's no longer offered (hidden from the gallery) has no preview to start from
@@ -86,7 +93,7 @@ export default function TemplatePreviewPage() {
           </span>
           <span className="ml-2 hidden truncate text-[13px] font-normal text-[var(--slate)] md:inline">A sample. Your names, photos and details go in its place.</span>
         </p>
-        <button onClick={() => navigate(`/build?start=${encodeURIComponent(templateId)}`)} className="btn btn-primary !px-5 !py-2.5 !text-[12px]">
+        <button onClick={() => navigate(bunot ? `/tools/monito-monita/new?pick=${encodeURIComponent(templateId)}` : `/build?start=${encodeURIComponent(templateId)}`)} className="btn btn-primary !px-5 !py-2.5 !text-[12px]">
           {/* Narrow phones: shorter, so the design's name and badge keep their room. */}
           <span className="hidden min-[380px]:inline">Use this design</span>
           <span className="min-[380px]:hidden">Use design</span>

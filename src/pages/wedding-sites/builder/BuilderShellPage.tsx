@@ -31,7 +31,8 @@ import { inOrder } from "../templates/shared/siteEdit";
 import { addItem, addSub, getField, removeItem, setField, type ListKey } from "./pageEdit";
 import { DEFAULT_HIDEABLE, PageEditProvider, UndoToast, useUndoToast, type PageEdit } from "./pageEdit";
 import "./builder.css";
-import { exchangeForEvent } from "@/pages/tools/bunot/api";
+import { exchangeForEvent, updateGroup } from "@/pages/tools/bunot/api";
+import { useAsk } from "@/pages/tools/bunot/Ask";
 
 // V1 builder shell: template picker + content editing forms + a live
 // preview, all against a real Supabase-backed draft. Requires
@@ -84,7 +85,6 @@ export default function BuilderShellPage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
-  const flow = usePublishFlow(eventId, publish, save, !publishedAt);
   // A party invite made for a Bunot exchange: the way back to it (header, ⋯ menu, after publishing).
   const [exchange, setExchange] = useState<{ id: string } | null>(null);
   useEffect(() => {
@@ -95,6 +95,21 @@ export default function BuilderShellPage() {
       alive = false;
     };
   }, [eventId]);
+  // Publishing an invite that has an exchange: its date, venue and name go to the exchange too, so
+  // the group-chat message and the reveal date (party_date) follow what guests see.
+  const publishAndSync = useCallback(async () => {
+    const r = await publish();
+    if (r.ok && exchange) {
+      const day = content.eventDate.slice(0, 10);
+      const venue = content.primaryLocation.name?.trim();
+      const title = content.custom?.title?.trim();
+      await updateGroup(exchange.id, { ...(day ? { party_date: day } : {}), ...(venue ? { venue } : {}), ...(title ? { name: title } : {}) }).catch(() => {});
+    }
+    return r;
+  }, [publish, exchange, content]);
+  const flow = usePublishFlow(eventId, publishAndSync, save, !publishedAt);
+  // an on-page confirm (in-app browsers like Messenger's block window.confirm)
+  const { ask, sheet: askSheet } = useAsk();
   const domainReturn = useDomainReturn(eventId);
   const { plan, reload: reloadPlan } = useSitePlan(eventId);
   const upgrade = useUpgradeFlow(eventId, reloadPlan);
@@ -375,6 +390,7 @@ export default function BuilderShellPage() {
   ];
   const dialogs = (
     <>
+      {askSheet}
       {touring ? <BuilderTour steps={tourSteps} onClose={() => setTouring(false)} /> : null}
       {startingAnother ? <CreateEventModal onClose={() => setStartingAnother(false)} /> : null}
       <NeedHand
@@ -487,9 +503,9 @@ export default function BuilderShellPage() {
         <button
           type="button"
           role="menuitem"
-          onClick={() => {
+          onClick={async () => {
             closeMoreMenu();
-            if (window.confirm("Take your site offline? Guests won’t be able to open it or RSVP until you publish again (free).")) unpublish();
+            if (await ask({ title: "Take your site offline?", body: "Guests won’t be able to open it or RSVP until you publish again (free).", ok: "Unpublish", danger: true })) unpublish();
           }}
           style={{ ...menuItem, color: "#b3382c" }}
         >
@@ -548,16 +564,23 @@ export default function BuilderShellPage() {
     return (
       <div data-lenis-prevent className="rb-shell" style={{ display: "flex", flexDirection: "column" }}>
         <header style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, height: 56, flexShrink: 0, padding: "0 8px 0 4px", borderBottom: "1px solid var(--line)", background: "#fff" }}>
+          {/* An invite made for a monito monita: ← goes back to the exchange; the design's name changes it. */}
           <Link
-            to={`/account/events/${eventId}/site-builder`}
-            aria-label="Back to templates"
+            to={exchange ? `/tools/monito-monita/${exchange.id}` : `/account/events/${eventId}/site-builder`}
+            aria-label={exchange ? "Back to your monito monita" : "Back to templates"}
             style={{ width: 44, height: 44, flexShrink: 0, display: "grid", placeItems: "center", fontSize: 22, color: "var(--ink)", textDecoration: "none" }}
           >
             &larr;
           </Link>
           <div style={{ flex: 1, minWidth: 0, lineHeight: 1.3 }}>
             <div style={{ fontSize: 14, fontWeight: 600, color: "var(--ink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {activeDefinition?.label ?? "No template selected"}
+              {exchange ? (
+                <Link to={`/account/events/${eventId}/site-builder`} style={{ color: "inherit", textDecoration: "none" }} title="Change design">
+                  {activeDefinition?.label ?? "Choose a design"} <span style={{ fontWeight: 400, color: "var(--slate)" }}>· change</span>
+                </Link>
+              ) : (
+                (activeDefinition?.label ?? "No template selected")
+              )}
             </div>
             <div aria-live="polite" style={{ fontSize: 12, color: statusColor, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {phoneStatus}

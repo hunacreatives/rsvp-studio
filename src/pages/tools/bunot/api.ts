@@ -274,7 +274,7 @@ export const addPerson = (group: string, name: string, pair?: string | null) => 
 export const putIn = (person: string) => call<{ giver_had_looked: boolean }>("bunot_put_in", { p_person: person });
 export const removePerson = (person: string) => call<null>("bunot_remove", { p_person: person });
 export const renamePerson = (person: string, name: string) => call<null>("bunot_rename", { p_person: person, p_name: name });
-export const resetPerson = (person: string, swap = false) => call<{ swapped: boolean; other_changed: boolean }>("bunot_reset", { p_person: person, p_swap: swap });
+export const resetPerson = (person: string, swap = false) => call<{ swapped: boolean; other_changed: boolean; changed?: number }>("bunot_reset", { p_person: person, p_swap: swap });
 export const clearFlag = (person: string) => call<null>("bunot_clear_flag", { p_person: person });
 export const setEvent = (group: string, event: string | null) => call<null>("bunot_set_event", { p_group: group, p_event: event });
 
@@ -368,7 +368,7 @@ export interface Mine extends Omit<Opened, "people" | "personal" | "closed"> {
   pick: { name: string; wishes: string[] } | null;
 }
 
-export type MeResult = Mine | { error: "wrong_pin"; left: number } | { error: "locked"; minutes: number } | { error: "not_found" | "pin_format" | "unclaimed" };
+export type MeResult = Mine | { error: "wrong_pin"; left: number } | { error: "locked"; minutes: number } | { error: "not_found" | "pin_format" | "unclaimed" | "locked_out" };
 
 export async function openGroup(code: string | null, token: string | null): Promise<Opened | null> {
   if (previewing()) return demoOpened();

@@ -50,7 +50,7 @@ export default function InvitePicker({ mine, pick, onPick, disabled = false }: {
                 </div>
               </button>
               {/* the whole invite, as guests see it (opens beside this page, so nothing here is lost) */}
-              <a className="bn-invite-prev" href={`/build/preview/${c.id}`} target="_blank" rel="noopener">
+              <a className="bn-invite-prev" href={`/build/preview/${c.id}?from=bunot`}>
                 See the whole invite ↗
               </a>
             </div>
