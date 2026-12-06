@@ -208,7 +208,7 @@ export function editorGroups({ content, onChange, eventId, template, premium = f
                 <FormField label="Replies close on" hint="Guests see the date on the form. It closes the day after. With no date set, it closes the day after your event.">
                   <input type="date" style={inputStyle} value={content.rsvpDeadline ?? ""} min={manilaToday()} max={content.eventDate ? content.eventDate.slice(0, 10) : undefined} onChange={(e) => { const v = e.target.value; if (v && v < manilaToday() && v !== content.rsvpDeadline) return; onChange({ ...content, rsvpDeadline: v || undefined }); }} />
                 </FormField>
-                <RsvpQuestionsFields content={content} onChange={onChange} premium={premium} onUpgrade={onUpgrade} />
+                <RsvpQuestionsFields content={content} onChange={onChange} premium={premium} onUpgrade={onUpgrade} plusOnes={template?.plusOnes !== false} />
                 {extra("rsvp") ? (
                   <>
                     <div style={{ height: 1, background: "var(--line)", margin: "18px 0 14px" }} />

@@ -18,8 +18,8 @@ const AuthModal = lazy(() => import("@/pages/home/components/AuthModal"));
 // (the server puts the same text in the HTML for Google).
 
 const KINDS: [string, string][] = [
-  ["Monito monita", "Names drawn ahead, small gifts on themed weeks, the big one at the party."],
-  ["One-time name draw", "Names drawn ahead, one gift each at the party."],
+  ["Monito monita, weekly gifts", "Names drawn ahead, small gifts on themed weeks, the big one at the party."],
+  ["Monito monita, one gift", "Names drawn ahead, one gift each at the party."],
   ["Bring a gift, draw a number", "Everyone brings one. At the party, draw a number and take that gift."],
   ["White elephant", "Turns by number: open a new gift or steal one. Three steals and it’s safe."],
 ];
@@ -193,7 +193,7 @@ export default function BunotPage() {
         <section className="bn-close">
           <NightBand parol flakes={36} className="bn-close-band">
             <div className="container-x">
-              <h2 className="bn-h2-big">Bunutan na.</h2>
+              <h2 className="bn-h2-big">Draw names in two minutes.</h2>
               <p className="bn-section-sub">
                 <Lines text={"Set it up in two minutes.\nFree, with a free party invite."} />
               </p>

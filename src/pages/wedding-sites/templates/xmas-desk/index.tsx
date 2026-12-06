@@ -29,6 +29,7 @@ export const xmasDeskTemplateDefinition: TemplateDefinition<BaseTemplateSettings
   // the schedule shows each item's name and time only; the checklist asks for the party's start time
   scheduleDetails: false,
   askTime: true,
+  plusOnes: false,
   demoContent: xmasDeskDemo,
   uses: ["dateVenue", "schedule", "faqs"],
   hideable: [

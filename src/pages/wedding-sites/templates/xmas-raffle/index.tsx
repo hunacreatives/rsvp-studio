@@ -29,6 +29,7 @@ export const xmasRaffleTemplateDefinition: TemplateDefinition<BaseTemplateSettin
   // the schedule shows each item's name and time only; the checklist asks for the party's start time
   scheduleDetails: false,
   askTime: true,
+  plusOnes: false,
   demoContent: xmasRaffleDemo,
   uses: ["dateVenue", "schedule", "faqs"],
   hideable: [

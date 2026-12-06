@@ -26,8 +26,8 @@ const AuthModal = lazy(() => import("@/pages/home/components/AuthModal"));
 
 // Short, two rows at most; the picture does the explaining (KindArt).
 const KINDS: { id: Kind; title: string; line: string; tint: string }[] = [
-  { id: "weekly", title: "Monito monita with themes", line: "Small gifts on themed weeks,\nthe big one at the party.", tint: "t-pink" },
-  { id: "once", title: "Monito monita", line: "Draw names now,\none gift at the party.", tint: "t-sky" },
+  { id: "weekly", title: "Monito monita, weekly gifts", line: "Small gifts on themed weeks,\nthe big one at the party.", tint: "t-pink" },
+  { id: "once", title: "Monito monita, one gift", line: "Draw names now,\none gift at the party.", tint: "t-sky" },
   { id: "numbers", title: "Bring a gift, draw a number", line: "Everyone brings one.\nYour number is your gift.", tint: "t-butter" },
   { id: "steal", title: "White elephant", line: "Open a gift or steal one.\nThree steals and it’s safe.", tint: "t-mint" },
 ];
@@ -347,7 +347,7 @@ export default function NewExchange() {
                   <span>
                     <b>On a date</b>
                     <span className="sub">
-                      {d.joinMode === "rsvp" ? "Make it the day RSVPs close. Anyone who replies after still gets slotted in." : "Gives everyone time to be added first."} You can also draw early from your dashboard.
+                      {d.joinMode === "rsvp" ? "Make it the day RSVPs close. Anyone who replies after still gets slotted in, until 3 days before the party. After that, you add them." : "Gives everyone time to be added first."} You can also draw early from your dashboard.
                     </span>
                   </span>
                 </button>

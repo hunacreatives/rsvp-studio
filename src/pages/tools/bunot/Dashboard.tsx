@@ -42,7 +42,7 @@ import "./bunot.css";
 // the party invite), draw, see who has opened their paper (never who drew who), copy this
 // week's theme for the group chat, and fix the list: add, rename, reset a PIN, remove.
 
-const KIND_LABEL: Record<string, string> = { weekly: "Monito monita with themes", once: "Monito monita", numbers: "Bring a gift, draw a number", steal: "White elephant" };
+const KIND_LABEL: Record<string, string> = { weekly: "Monito monita, weekly gifts", once: "Monito monita, one gift", numbers: "Bring a gift, draw a number", steal: "White elephant" };
 
 export default function Dashboard() {
   const { id = "" } = useParams();
@@ -181,10 +181,10 @@ export default function Dashboard() {
   const gcMessage =
     group.join_mode === "list"
       ? [
-          `${drawKind ? "Bunutan na! " : ""}${group.name}${group.party_date ? `, ${niceDate(group.party_date, true)}` : ""}.`,
+          `${group.name}${group.party_date ? `, ${niceDate(group.party_date, true)}` : ""}.`,
           group.budget ? `${peso(group.budget)} budget${group.kind === "weekly" && group.weekly_budget ? `, ${peso(group.weekly_budget)} each week` : ""}.` : "",
           group.kind === "weekly" && group.themes.length ? `Weekly themes: ${group.themes.map((t) => `${t.theme}${t.date ? ` (${niceDate(t.date)})` : ""}`).join(", ")}.` : "",
-          `Open this, tap your name and set a 4-digit PIN${drawKind ? " to see your monito/monita" : ""}: ${groupLink(group.code)}`,
+          drawKind ? `Open this, tap your name and set a 4-digit PIN to see your monito/monita: ${groupLink(group.code)}` : `Open this for the details: ${groupLink(group.code)}`,
           inviteUrl && site?.live ? `Party details and RSVP: ${inviteUrl}` : "",
         ]
           .filter(Boolean)
@@ -308,14 +308,14 @@ export default function Dashboard() {
             label={group.join_mode === "list" ? "Share with the group" : "Your party invite"}
             value={link && (group.join_mode === "list" || site?.live) ? link.replace(/^https?:\/\//, "") : "Not published yet"}
             mono={!!link}
-            action={link && (group.join_mode === "list" || site?.live) ? "Copy the message for the GC" : group.event_id ? "Finish the invite" : undefined}
+            action={link && (group.join_mode === "list" || site?.live) ? "Copy the message for the group chat" : group.event_id ? "Finish the invite" : undefined}
             onClick={link && (group.join_mode === "list" || site?.live) ? () => copy(gcMessage, "Copied. Paste it in the group chat") : group.event_id ? () => navigate(`/account/events/${group.event_id}/site-builder/edit`) : undefined}
           />
           {group.kind === "weekly" && group.themes.length ? (
             <Cell
               label={week >= 0 && group.themes[week].date ? `This week · ${niceDate(group.themes[week].date, true)}` : "This week"}
               value={week >= 0 ? group.themes[week].theme : "No theme yet"}
-              action={week >= 0 ? "Copy the reminder for the GC" : undefined}
+              action={week >= 0 ? "Copy the reminder for the group chat" : undefined}
               onClick={week >= 0 ? () => copy(themeMessage, "This week’s reminder copied") : undefined}
             />
           ) : (

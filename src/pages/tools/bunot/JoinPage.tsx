@@ -387,7 +387,11 @@ function MinePage({ mine, where, onSave, pin, onSwitch }: { mine: Mine; where: s
         <section className="bn-card">
           <h2 className="bn-h2">You’re in, {mine.me.name.split(" ")[0]}</h2>
           <p className="bn-muted">
-            {mine.draw_on ? `Names are drawn on ${niceDate(mine.draw_on, true)}. Come back then to pick your paper.` : "Names haven’t been drawn yet. Come back once your organizer draws."} Write your wishlist now so your monito knows what to get.
+            {mine.drawn
+              ? "Your organizer will add you to the draw. Check back here soon."
+              : mine.draw_on
+                ? `Names are drawn on ${niceDate(mine.draw_on, true)}. Come back then to pick your paper.`
+                : "Names haven’t been drawn yet. Come back once your organizer draws."} Write your wishlist now so your monito knows what to get.
           </p>
         </section>
       )}

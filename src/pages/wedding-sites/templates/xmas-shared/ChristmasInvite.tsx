@@ -32,7 +32,7 @@ import type { ChristmasLook } from "./looks";
  * replies yes is counted in (unless they untick it) and gets their own paper link.
  */
 
-const KIND: Record<string, string> = { weekly: "Monito monita, with weekly themes", once: "Monito monita", numbers: "Bring a gift, draw a number", steal: "White elephant" };
+const KIND: Record<string, string> = { weekly: "Monito monita, weekly gifts", once: "Monito monita, one gift", numbers: "Bring a gift, draw a number", steal: "White elephant" };
 
 const FLAKES = Array.from({ length: 34 }, (_, i) => {
   const r = (n: number) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1;
@@ -601,7 +601,7 @@ function Reply({ content, editorPreview, exchange, variant }: { content: EventCo
         <label className="xv-count">
           <input type="checkbox" checked={form.values.bunot !== "no"} onChange={(e) => form.set("bunot", e.target.checked ? "yes" : "no")} />
           <span>
-            Count me in for the {draw ? "monito monita" : "exchange gift"}
+            Count me in for the {draw ? "monito monita" : "gift exchange"}
             {exchange.budget ? <em> · {peso(exchange.budget)}</em> : null}
           </span>
         </label>

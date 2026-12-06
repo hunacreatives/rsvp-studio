@@ -13,7 +13,7 @@ const TYPES: { id: RsvpQuestion["type"]; label: string }[] = [
   { id: "text", label: "Short answer" },
 ];
 
-export default function RsvpQuestionsFields({ content, onChange, premium, onUpgrade }: { content: EventContent; onChange: (next: EventContent) => void; premium: boolean; onUpgrade?: () => void }) {
+export default function RsvpQuestionsFields({ content, onChange, premium, onUpgrade, plusOnes = true }: { content: EventContent; onChange: (next: EventContent) => void; premium: boolean; onUpgrade?: () => void; /** false: the design's reply doesn't ask how many are coming */ plusOnes?: boolean }) {
   const qs = content.rsvpQuestions ?? [];
   const max = premium ? 5 : 1;
   const set = (next: RsvpQuestion[]) => onChange({ ...content, rsvpQuestions: next });
@@ -81,6 +81,8 @@ export default function RsvpQuestionsFields({ content, onChange, premium, onUpgr
         </p>
       ) : null}
 
+      {plusOnes ? (
+      <>
       <p style={{ margin: "26px 0 4px", fontSize: 12, fontWeight: 500, color: "var(--slate)" }}>Plus-ones</p>
       <div style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 44 }}>
         <span style={{ flex: 1, minWidth: 0 }}>
@@ -89,6 +91,8 @@ export default function RsvpQuestionsFields({ content, onChange, premium, onUpgr
         </span>
         <Switch on={!!content.askPartyNames} onChange={(v) => onChange({ ...content, askPartyNames: v || undefined })} label="Ask for everyone’s names" />
       </div>
+      </>
+      ) : null}
     </div>
   );
 }

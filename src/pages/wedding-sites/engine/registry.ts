@@ -172,6 +172,9 @@ export interface TemplateDefinition<S extends BaseTemplateSettings = BaseTemplat
   /** True when the design leans on the start time (cover, notes, "Doors at"): the builder's
    *  "Date & venue" step asks for it too. */
   askTime?: true;
+  /** False for a design whose reply has no "how many are coming": the builder leaves out
+   *  Plus-ones ("Ask for everyone's names"), which would do nothing there. */
+  plusOnes?: false;
   /**
    * Sections the host can move on the page, in the design's own order. `key` is what the
    * design marks with siteEdit().section; `vis` the SectionVisibility keys that show it (the

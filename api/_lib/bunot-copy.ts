@@ -1,12 +1,12 @@
 // Bunot's page words, in one place: the app shows them, and api/invite-page.ts (?op=page&path=bunot)
 // puts the same text in the page's HTML for search engines and link previews.
 // Bunot = "to draw (lots)". The tool is Bunot by The RSVP Studio: the monito monita /
-// Kris Kringle draw for Filipino office and barkada Christmas parties.
+// Kris Kringle draw for Filipino office, family and friends' Christmas parties.
 
 export const BUNOT_PATH = "/tools/monito-monita";
 export const BUNOT_TITLE = "Bunot: Free Monito Monita & Kris Kringle Name Draw — The RSVP Studio";
 export const BUNOT_DESCRIPTION =
-  "Bunot is a free monito monita name draw for office and barkada Christmas parties. Paste the names, draw, and post one link in the group chat. Nobody sees who drew who, not even the organizer.";
+  "Bunot is a free monito monita name draw for office, family and friends' Christmas parties. Paste the names, draw, and post one link in the group chat. Nobody sees who drew who, not even the organizer.";
 
 export const BUNOT_NAME = "Bunot";
 export const BUNOT_H1 = "Bunot by The RSVP Studio";
@@ -39,5 +39,5 @@ export const BUNOT_FAQ: [string, string][] = [
   ["What if two people are a couple, or sit together?", "Write them on one line, like “Ana & Ben”. They’ll never draw each other."],
   ["Someone joined late or dropped out. Do we draw again?", "No. Add or remove them and Bunot slots them into the circle, changing only one other person’s pick, and it picks someone who hasn’t looked yet when it can."],
   ["What if someone forgets their PIN?", "The organizer resets it from the list. They set a new PIN and see the same name as before."],
-  ["Is Bunot free?", "Yes, for groups of up to 300. Set it up without signing up; drawing and getting the link needs a free account."],
+  ["Is Bunot free?", "Yes, for groups of up to 300. You make a free account to draw the names and get the link."],
 ];
