@@ -173,6 +173,33 @@ ${p(draw ? "You’re in the exchange. Open your link, set a 4-digit PIN, and wri
 ${draw ? buttons([{ label: "Open my paper", url: x.url, solid: true }]) : ""}`;
 }
 
+/** Bunot draw day (api/_lib/bunot-draw-day.ts): names are drawn, so each guest who joined the party's
+ *  monito monita by RSVP gets their own paper link. Free sites: from us, with the promo card;
+ *  Premium: in the hosts' names, with the quiet credit. */
+export function drawDayGuest(o: Common & { premium: boolean; paperUrl: string; exchangeName: string }): { subject: string; html: string } {
+  const b = basics(o);
+  return {
+    subject: `Names are drawn for ${o.exchangeName}`,
+    html: frame({
+      tagline: false,
+      preheader: "Open your paper to see who you got. Keep it to yourself until the party.",
+      spot: "confirm-spot.png",
+      spotAlt: b.cover ? esc(o.eventName) : "An RSVP card in an envelope",
+      cover: b.cover,
+      footer: `You’re receiving this because you RSVP’d to ${esc(o.eventName)} and joined its monito monita.<br />Sent by The RSVP Studio for ${b.hosts}.`,
+      content: `<tr><td class="pad" align="center" style="padding:24px 56px 6px;text-align:center;">
+${pill("Monito monita", "#fff1ec", CORAL)}
+${h1(`Your monito is waiting,&nbsp;${b.first}.`)}
+${p(`Names are drawn for ${esc(o.exchangeName)}. Open your paper to see who you got, and keep it to yourself until the&nbsp;party.`, 22)}
+${buttons([{ label: "Open my paper", url: o.paperUrl, solid: true }])}
+${p("While you’re there, write your wishlist so whoever drew you knows what to&nbsp;get.", 26)}
+${signed(b.hosts)}
+${promo(o.slug, o.premium)}
+</td></tr>`,
+    }),
+  };
+}
+
 /** "You're on the list" (or "Thank you for letting us know"), sent right after an RSVP. */
 export function guestConfirmation(
   o: Common & { /** Bunot: the guest is in this party's exchange; their own link. */ exchange?: { kind: string; url: string }; attending: boolean | null; guestCount: number | null; dietary?: string; message?: string; premium: boolean; remindsLater: boolean },

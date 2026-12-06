@@ -9,6 +9,7 @@ import { sendFollowups } from "./_lib/followups.js";
 import { sendLeadFollowups } from "./_lib/lead-followups.js";
 import { sendGuestReminders } from "./_lib/guest-reminders.js";
 import { sendInvoiceReminders } from "./_lib/invoice-reminders.js";
+import { sendBunotDrawDay } from "./_lib/bunot-draw-day.js";
 import { domainsDaily } from "./_lib/domains.js";
 import { smsDaily } from "./_lib/sms.js";
 import { eventPeopleEmails } from "./_lib/hosts.js";
@@ -29,6 +30,7 @@ import { captureError } from "./_lib/sentry.js";
 //      before, a thank-you after (_lib/followups.ts). Leads who haven't answered our reply (_lib/lead-followups.ts).
 //      Premium guest reminders, 2 days before (_lib/guest-reminders.ts).
 //      Invoice reminders from the due date (_lib/invoice-reminders.ts).
+//      Bunot draw day: draws the names, emails the guests their paper and the organizer a reminder (_lib/bunot-draw-day.ts).
 //      Texts: refunds for late failures, "running low" to hosts, our Semaphore balance (_lib/sms.ts).
 //   8. Heartbeat, shown in the Studio, so a job that stops running gets noticed.
 // The database claims each reminder / close in one UPDATE, and Resend drops repeat
@@ -63,7 +65,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.headers.authorization !== `Bearer ${secret}`) return res.status(401).json({ error: "Unauthorized" });
 
   const started = Date.now();
-  const report = { inboundCaughtUp: 0, reminders: 0, remindersSkipped: 0, closed: 0, closedQuietly: 0, digest: false, rsvpDigests: 0, rsvpDigestsSkipped: 0, endNotices: 0, photoPurges: 0, photoMode: "", guestPurges: 0, purges: 0, domainsAdvanced: 0, domainRenewNotices: 0, domainsExpired: 0, followups: 0, followupsSkipped: 0, leadFollowups: 0, guestReminders: 0, guestReminderTexts: 0, smsRefunded: 0, smsLowNotices: 0, smsBalance: null as number | null, invoiceReminders: 0, errors: [] as string[] };
+  const report = { inboundCaughtUp: 0, reminders: 0, remindersSkipped: 0, closed: 0, closedQuietly: 0, digest: false, rsvpDigests: 0, rsvpDigestsSkipped: 0, endNotices: 0, photoPurges: 0, photoMode: "", guestPurges: 0, purges: 0, domainsAdvanced: 0, domainRenewNotices: 0, domainsExpired: 0, followups: 0, followupsSkipped: 0, leadFollowups: 0, guestReminders: 0, guestReminderTexts: 0, smsRefunded: 0, smsLowNotices: 0, smsBalance: null as number | null, invoiceReminders: 0, bunotDrawDayEmails: 0, errors: [] as string[] };
 
   // ?only=photos: just the photo step (e.g. to check a dry run), no emails.
   if (req.query.only === "photos") {
@@ -289,6 +291,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const ir = await sendInvoiceReminders(supabaseAdmin, sendMail, SITE, { deadline: started + 42_000 });
   report.invoiceReminders = ir.sent;
   report.errors.push(...ir.errors);
+  // Bunot draw day (on each exchange's draw date): names drawn, guests get their paper, the organizer a reminder.
+  const bd = await sendBunotDrawDay(supabaseAdmin, sendMail, SITE, { deadline: started + 43_000 });
+  report.bunotDrawDayEmails = bd.guestEmails + bd.ownerEmails;
+  report.errors.push(...bd.errors);
 
   // 6. Project lifecycle (deleting stops ~45s in; the rest carries over to tomorrow)
   const life = await runLifecycle(supabaseAdmin, sendMail, SITE, { deadline: started + 45_000 });

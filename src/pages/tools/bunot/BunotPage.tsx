@@ -7,7 +7,7 @@ import { trackEvent } from "@/lib/analytics";
 import { useSignedIn } from "../seating/cloud";
 import BunotScene, { NightBand } from "./BunotScene";
 import { listGroups, niceDate, type Group } from "./api";
-import { BUNOT_FACTS, BUNOT_FAQ, BUNOT_H1, BUNOT_NAME, BUNOT_STEPS, BUNOT_SUB, BUNOT_THEMES } from "../../../../api/_lib/bunot-copy";
+import { BUNOT_CLOSE, BUNOT_FACTS, BUNOT_FAQ, BUNOT_GUIDE, BUNOT_H1, BUNOT_KINDS, BUNOT_KINDS_HEAD, BUNOT_NAME, BUNOT_PRIVACY, BUNOT_STEPS, BUNOT_SUB, BUNOT_THEMES } from "../../../../api/_lib/bunot-copy";
 import "./bunot.css";
 
 const AuthModal = lazy(() => import("@/pages/home/components/AuthModal"));
@@ -17,12 +17,6 @@ const AuthModal = lazy(() => import("@/pages/home/components/AuthModal"));
 // weekly theme ideas, questions. Signed in: your exchanges first. Words: api/_lib/bunot-copy.ts
 // (the server puts the same text in the HTML for Google).
 
-const KINDS: [string, string][] = [
-  ["Monito monita, weekly gifts", "Names drawn ahead, small gifts on themed weeks, the big one at the party."],
-  ["Monito monita, one gift", "Names drawn ahead, one gift each at the party."],
-  ["Bring a gift, draw a number", "Everyone brings one. At the party, draw a number and take that gift."],
-  ["White elephant", "Turns by number: open a new gift or steal one. Three steals and it’s safe."],
-];
 
 function Lines({ text }: { text: string }) {
   return (
@@ -119,13 +113,13 @@ export default function BunotPage() {
         <section className="bn-section alt">
           <div className="container-x bn-split">
             <Reveal>
-              <h2 className="bn-h2-big">Whatever your party is doing</h2>
+              <h2 className="bn-h2-big">{BUNOT_KINDS_HEAD[0]}</h2>
               <p className="bn-section-sub">
-                <Lines text={"Pick one when you start.\nThe invite and the party screen follow it."} />
+                <Lines text={BUNOT_KINDS_HEAD[1]} />
               </p>
             </Reveal>
             <dl className="bn-kind-list">
-              {KINDS.map(([t, d]) => (
+              {BUNOT_KINDS.map(([t, d]) => (
                 <div key={t}>
                   <dt>{t}</dt>
                   <dd>{d}</dd>
@@ -138,9 +132,9 @@ export default function BunotPage() {
         <section className="bn-section">
           <div className="container-x bn-split">
             <Reveal>
-              <h2 className="bn-h2-big">Nobody sees who drew who</h2>
+              <h2 className="bn-h2-big">{BUNOT_PRIVACY[0]}</h2>
               <p className="bn-section-sub">
-                <Lines text={"Not the organizer, not us. Each person sees only their own paper.\nAt the party, the TV reveals them one by one."} />
+                <Lines text={BUNOT_PRIVACY[1]} />
               </p>
             </Reveal>
             <Reveal delay={0.08}>
@@ -173,6 +167,11 @@ export default function BunotPage() {
                 </div>
               ))}
             </dl>
+            <p className="mt-8 text-center">
+              <Link to={BUNOT_GUIDE.href} className="bn-link">
+                {BUNOT_GUIDE.label} →
+              </Link>
+            </p>
           </div>
         </section>
 
@@ -193,9 +192,9 @@ export default function BunotPage() {
         <section className="bn-close">
           <NightBand parol flakes={36} className="bn-close-band">
             <div className="container-x">
-              <h2 className="bn-h2-big">Draw names in two minutes.</h2>
+              <h2 className="bn-h2-big">{BUNOT_CLOSE[0]}</h2>
               <p className="bn-section-sub">
-                <Lines text={"Set it up in two minutes.\nFree, with a free party invite."} />
+                <Lines text={BUNOT_CLOSE[1]} />
               </p>
               <button className="bn-btn primary" onClick={start} style={{ marginTop: 22 }}>
                 Start your exchange

@@ -10,7 +10,7 @@ import { BRAND_LINE, HOME_H1, HOME_SUB, SITE_URL, brandLd } from "./_lib/brand.j
 import { LANDINGS, PRICING, type Faq } from "./_lib/landing-copy.js";
 import { tagInvitePage } from "./_lib/link-preview.js";
 import { artPreview, type ArtCard } from "./_lib/og-art.js";
-import { BUNOT_DESCRIPTION, BUNOT_FACTS, BUNOT_FAQ, BUNOT_H1, BUNOT_NAME, BUNOT_PATH, BUNOT_STEPS, BUNOT_SUB, BUNOT_THEMES, BUNOT_TITLE } from "./_lib/bunot-copy.js";
+import { BUNOT_CLOSE, BUNOT_DESCRIPTION, BUNOT_FACTS, BUNOT_FAQ, BUNOT_GUIDE, BUNOT_H1, BUNOT_IMAGE, BUNOT_IMAGE_ALT, BUNOT_KINDS, BUNOT_KINDS_HEAD, BUNOT_NAME, BUNOT_PATH, BUNOT_PRIVACY, BUNOT_STEPS, BUNOT_SUB, BUNOT_THEMES, BUNOT_TITLE } from "./_lib/bunot-copy.js";
 import { SEATING_NAME, SEATING_DESCRIPTION, SEATING_FACTS, SEATING_FAQ, SEATING_H1, SEATING_LAYOUT, SEATING_PATH, SEATING_STEPS, SEATING_SUB, SEATING_TITLE } from "./_lib/seating-copy.js";
 
 // /invite/:slug, served with the event's own title, description and photo in the
@@ -338,10 +338,43 @@ function toolPage(req: VercelRequest, res: VercelResponse, shellHtml: string, or
  *  (the app replaces it on load with the same words, api/_lib/bunot-copy.ts). */
 function bunotPage(res: VercelResponse, shellHtml: string) {
   const url = `${SITE_URL}${BUNOT_PATH}`;
+  const image = `${SITE_URL}${BUNOT_IMAGE}`;
+  const line = (t: string) => t.replace(/\n/g, " ");
   const ld = {
     "@context": "https://schema.org",
     "@graph": [
-      { "@type": "WebApplication", name: `${BUNOT_NAME} by The RSVP Studio`, alternateName: ["Monito monita name draw", "Kris Kringle name picker"], url, applicationCategory: "LifestyleApplication", operatingSystem: "Any (web browser)", description: BUNOT_DESCRIPTION, offers: { "@type": "Offer", price: "0", priceCurrency: "PHP" } },
+      {
+        "@type": "WebApplication",
+        "@id": `${url}#app`,
+        name: `${BUNOT_NAME} by The RSVP Studio`,
+        alternateName: ["Bunot", "Monito monita name draw", "Kris Kringle name draw", "Online bunutan"],
+        url,
+        image,
+        description: BUNOT_DESCRIPTION,
+        applicationCategory: "LifestyleApplication",
+        operatingSystem: "Any (web browser)",
+        browserRequirements: "Any modern browser, including Messenger's",
+        inLanguage: "en-PH",
+        isAccessibleForFree: true,
+        featureList: [
+          "Draw names for monito monita, Kris Kringle, a number draw or white elephant",
+          "Couples on one line never draw each other",
+          "Each person sees only their own name, with a PIN",
+          "Wishlists for whoever drew you",
+          "Weekly theme reminders for the group chat",
+          "A party screen for the reveal on the TV",
+          "Up to 300 people per exchange",
+        ],
+        offers: { "@type": "Offer", price: "0", priceCurrency: "PHP" },
+        publisher: { "@type": "Organization", name: "The RSVP Studio", url: SITE_URL },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "The RSVP Studio", item: SITE_URL },
+          { "@type": "ListItem", position: 2, name: "Bunot", item: url },
+        ],
+      },
       { "@type": "FAQPage", mainEntity: BUNOT_FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
     ],
   };
@@ -354,23 +387,36 @@ function bunotPage(res: VercelResponse, shellHtml: string) {
     `<meta property="og:type" content="website" />`,
     `<meta property="og:site_name" content="The RSVP Studio" />`,
     `<meta property="og:url" content="${esc(url)}" />`,
+    `<meta property="og:locale" content="en_PH" />`,
+    `<meta property="og:image" content="${esc(image)}" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
+    `<meta property="og:image:alt" content="${esc(BUNOT_IMAGE_ALT)}" />`,
+    `<meta name="twitter:image" content="${esc(image)}" />`,
     `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
   ].join("\n    ");
+  // the page's words, in the order the page shows them
   const body = [
     `<main>`,
     `<h1>${esc(BUNOT_H1)}</h1>`,
-    `<p>${esc(BUNOT_SUB.replace("\n", " "))}</p>`,
+    `<p>${esc(line(BUNOT_SUB))}</p>`,
+    `<img src="${esc(BUNOT_IMAGE)}" alt="${esc(BUNOT_IMAGE_ALT)}" width="1200" height="630" />`,
     `<p>${esc(BUNOT_FACTS)}</p>`,
-    `<h2>How it works</h2><ol>${BUNOT_STEPS.map(([h, p]) => `<li><h3>${esc(h)}</h3><p>${esc(p.replace("\n", " "))}</p></li>`).join("")}</ol>`,
+    `<h2>How it works</h2><ol>${BUNOT_STEPS.map(([h, p]) => `<li><h3>${esc(h)}</h3><p>${esc(line(p))}</p></li>`).join("")}</ol>`,
+    `<h2>${esc(BUNOT_KINDS_HEAD[0])}</h2><p>${esc(line(BUNOT_KINDS_HEAD[1]))}</p><dl>${BUNOT_KINDS.map(([h, p]) => `<dt>${esc(h)}</dt><dd>${esc(p)}</dd>`).join("")}</dl>`,
+    `<h2>${esc(BUNOT_PRIVACY[0])}</h2><p>${esc(line(BUNOT_PRIVACY[1]))}</p>`,
     `<h2>Kris Kringle week themes</h2><dl>${BUNOT_THEMES.map(([h, p]) => `<dt>${esc(h)}</dt><dd>${esc(p)}</dd>`).join("")}</dl>`,
+    `<p><a href="${esc(BUNOT_GUIDE.href)}">${esc(BUNOT_GUIDE.label)}</a></p>`,
     `<h2>Questions</h2>${BUNOT_FAQ.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("")}`,
-    `<p><a href="/build">Make your party invite</a> · <a href="/tools/seating-chart-maker">Mesa seating chart maker</a></p>`,
+    `<h2>${esc(BUNOT_CLOSE[0])}</h2><p>${esc(line(BUNOT_CLOSE[1]))}</p>`,
+    `<p><a href="/tools/bunot/new">Start your exchange</a> · <a href="/build">Make your party invite</a> · <a href="/tools/seating-chart-maker">Mesa seating chart maker</a> · <a href="/blog">The Journal</a></p>`,
     `</main>`,
   ].join("");
   const html = shellHtml
     .replace(/<title>[\s\S]*?<\/title>/, "")
     .replace(/<meta\s+name="description"[\s\S]*?\/>/, "")
-    .replace(/<meta\s+property="og:(title|description|type|url|site_name)"[\s\S]*?\/>/g, "")
+    .replace(/<meta\s+property="og:[a-z:_]+"[\s\S]*?\/>/g, "")
+    .replace(/<meta\s+name="twitter:image"[\s\S]*?\/>/g, "")
     .replace("</head>", `    ${tags}\n  </head>`)
     .replace('<div id="root"></div>', `<div id="root">${body}</div>`);
   res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=3600");

@@ -283,6 +283,17 @@ export default function Dashboard() {
           </OutlineCard>
         ) : null}
 
+        {/* No draw date: nothing draws the names until the organizer taps Draw, and nobody gets the
+            draw-day emails (api/_lib/bunot-draw-day.ts). Shown until there's a date or a draw. */}
+        {drawKind && !st.drawn && !group.draw_on ? (
+          <DrawDateNudge
+            partyDate={group.party_date}
+            rsvp={group.join_mode === "rsvp"}
+            busy={busy}
+            onSet={(day) => act(() => updateGroup(group.id, { draw_on: day }), `Names are drawn on ${niceDate(day, true)}`)}
+          />
+        ) : null}
+
         {alerts ? (
           <OutlineCard className="mt-8 overflow-hidden">
             {flagged.map((p) => (
@@ -489,6 +500,39 @@ export default function Dashboard() {
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** "No draw date yet": pick the day right here (suggested: a week before the party, or tomorrow). */
+function DrawDateNudge({ partyDate, rsvp, busy, onSet }: { partyDate: string | null; rsvp: boolean; busy: boolean; onSet: (day: string) => unknown }) {
+  const manila = (offset: number, from?: string) => new Date((from ? Date.parse(`${from}T00:00:00Z`) : Date.now() + 8 * 3_600_000) + offset * 86_400_000).toISOString().slice(0, 10);
+  const tomorrow = manila(1);
+  const weekBefore = partyDate ? manila(-7, partyDate) : "";
+  const [day, setDay] = useState(weekBefore && weekBefore >= tomorrow ? weekBefore : tomorrow);
+  return (
+    <OutlineCard className="mt-8 p-5 md:p-6">
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
+        <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#f0b429]" aria-hidden />
+        <div className="min-w-0 flex-1 basis-[260px]">
+          <p className="text-[15px] font-semibold text-[var(--ink)]">No draw date yet</p>
+          <p className="mt-1 text-[14px] text-[var(--slate)]">
+            Names stay undrawn until you pick a day or tap Draw. On the day, Bunot draws them{rsvp ? " and emails everyone who RSVP’d their paper" : ""}, and we’ll send you a reminder for the group chat.
+          </p>
+        </div>
+      </div>
+      <form
+        className="mt-4 flex flex-wrap items-center gap-2 pl-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (day) void onSet(day);
+        }}
+      >
+        <DateInput className={`${FIELD} !w-auto min-w-[180px]`} style={FIELD_STYLE} value={day} onChange={setDay} />
+        <PillButton tone="dark" type="submit" disabled={busy || !day}>
+          Set the draw date
+        </PillButton>
+      </form>
+    </OutlineCard>
   );
 }
 

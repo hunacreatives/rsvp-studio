@@ -49,7 +49,7 @@ export default function Markdown({ source, newTab = false }: { source: string; n
   const lines = source.replace(/\r\n/g, "\n").split("\n");
   const blocks: ReactNode[] = [];
   let para: string[] = [];
-  let list: { ordered: boolean; items: string[] } | null = null;
+  let list: { ordered: boolean; start: number; items: string[] } | null = null;
   let quote: string[] = [];
 
   const flush = () => {
@@ -60,7 +60,7 @@ export default function Markdown({ source, newTab = false }: { source: string; n
     if (list) {
       const Tag = list.ordered ? "ol" : "ul";
       blocks.push(
-        <Tag key={blocks.length} className={list.ordered ? "list-decimal pl-6" : "list-disc pl-6"}>
+        <Tag key={blocks.length} start={list.ordered && list.start !== 1 ? list.start : undefined} className={list.ordered ? "list-decimal pl-6" : "list-disc pl-6"}>
           {list.items.map((it, j) => (
             <li key={j} className="mt-1.5 pl-1">{md(it)}</li>
           ))}
@@ -107,7 +107,7 @@ export default function Markdown({ source, newTab = false }: { source: string; n
     } else if ((m = /^[-*]\s+(.*)$/.exec(t)) || (m = /^\d+[.)]\s+(.*)$/.exec(t))) {
       const ordered = /^\d/.test(t);
       if (para.length || quote.length || (list && list.ordered !== ordered)) flush();
-      list ??= { ordered, items: [] };
+      list ??= { ordered, start: ordered ? parseInt(t, 10) || 1 : 1, items: [] };
       list.items.push(m[1]);
     } else if ((m = /^>\s?(.*)$/.exec(t))) {
       if (para.length || list) flush();

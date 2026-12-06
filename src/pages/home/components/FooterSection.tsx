@@ -33,6 +33,7 @@ const COLUMNS: { title: string; links: { label: string; to: string }[] }[] = [
       { label: "Contact us", to: "/contact" },
       { label: "Build your own website", to: "/build" },
       { label: "Mesa: free seating charts", to: "/tools/seating-chart-maker" },
+      { label: "Bunot: monito monita draw", to: "/tools/bunot" },
       { label: "For coordinators", to: "/partners" },
       { label: "For creators", to: "/partners?type=creator" },
     ],

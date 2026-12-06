@@ -46,11 +46,11 @@ function inline(text: string): string {
 export function markdownToHtml(source: string): string {
   const out: string[] = [];
   let para: string[] = [];
-  let list: { ordered: boolean; items: string[] } | null = null;
+  let list: { ordered: boolean; start: number; items: string[] } | null = null;
   let quote: string[] = [];
   const flush = () => {
     if (para.length) out.push(`<p>${inline(para.join(" "))}</p>`);
-    if (list) out.push(`<${list.ordered ? "ol" : "ul"}>${list.items.map((i) => `<li>${inline(i)}</li>`).join("")}</${list.ordered ? "ol" : "ul"}>`);
+    if (list) out.push(`<${list.ordered ? `ol${list.start !== 1 ? ` start="${list.start}"` : ""}` : "ul"}>${list.items.map((i) => `<li>${inline(i)}</li>`).join("")}</${list.ordered ? "ol" : "ul"}>`);
     if (quote.length) out.push(`<blockquote>${inline(quote.join(" "))}</blockquote>`);
     para = [];
     list = null;
@@ -73,7 +73,7 @@ export function markdownToHtml(source: string): string {
     } else if ((m = /^[-*]\s+(.*)$/.exec(t)) || (m = /^\d+[.)]\s+(.*)$/.exec(t))) {
       const ordered = /^\d/.test(t);
       if (para.length || quote.length || (list && list.ordered !== ordered)) flush();
-      list ??= { ordered, items: [] };
+      list ??= { ordered, start: ordered ? parseInt(t, 10) || 1 : 1, items: [] };
       list.items.push(m[1]);
     } else if ((m = /^>\s?(.*)$/.exec(t))) {
       if (para.length || list) flush();

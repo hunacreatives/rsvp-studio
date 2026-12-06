@@ -122,7 +122,7 @@ export function layout(
 ${preheaderHtml(opts.preheader ?? previewOf(body))}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f3f3f5" class="fpage" style="background:#f3f3f5;"><tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" class="fcard" style="max-width:560px;background:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#000727 !important;">
-<tr><td align="center" style="padding:34px 32px 6px;"><a href="${SITE_URL}"><img src="${SITE_URL}/brand/logotype-dark.png" alt="The RSVP Studio" width="118" style="display:block;height:auto;border:0;" /></a></td></tr>
+<tr><td align="center" style="padding:34px 32px 6px;"><a href="${SITE_URL}"><img src="${SITE_URL}/email/logo.png" alt="The RSVP Studio" width="146" style="display:block;width:146px;height:auto;border:0;" /></a></td></tr>
 <tr><td class="lpad" style="padding:22px 48px 34px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
 <tr><td class="lh fi" align="${align}" style="font-family:Georgia,'Times New Roman',serif;font-size:26px;line-height:1.25;color:#000727 !important;text-align:${align};">${heading}</td></tr>
