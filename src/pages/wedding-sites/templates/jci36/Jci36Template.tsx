@@ -97,7 +97,7 @@ export default function Jci36Template({ content, editorPreview = false, live = f
     }
 
     initJci(root, { intro, submit, closedText: win.closed && !sample && !editorPreview ? win.closedText : null });
-    if (!gallery) initMusic(root);
+    if (!gallery) initMusic(root, { autoplay: intro });
     return () => {
       document.documentElement.style.overflow = "";
     };

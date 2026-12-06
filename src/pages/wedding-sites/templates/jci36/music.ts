@@ -1,8 +1,11 @@
-// The jci36 music button (Dec 6): "Viva La Vida" (The Regency Philharmonic Orchestra) from Spotify, behind a round button in the
-// lower right, drawn in the invite's magenta and cream rather than Spotify green.
-// - It shows once the envelope has opened (.revealed), so the intro stays untouched.
-// - The first tap loads Spotify's player into a small card above the button and starts it; later taps
-//   just show or hide the card (the music keeps playing while the card is hidden).
+// The jci36 music (Dec 6): "Viva La Vida" (The Regency Philharmonic Orchestra) from Spotify, with a
+// round button in the lower right drawn in the invite's magenta and cream rather than Spotify green.
+// - Plays by itself when the guest taps the seal (Francis: "plays automatically"). Browsers don't let
+//   sound start before the visitor has tapped something, and the seal is everyone's first tap, so
+//   Spotify's player loads quietly while the envelope waits and starts the song on that tap.
+// - The button shows once the envelope has opened (.revealed): a ring pulses while the song plays, and
+//   a tap pauses or resumes it. If the browser still won't let the page start it (some iPhones), the
+//   tap opens Spotify's own small player above the button so the guest can press play there.
 // - Spotify plays the whole song to listeners signed in to Spotify in that browser, and a 30-second
 //   preview to everyone else: that's Spotify's rule for embedded players, not something the page sets.
 // - Not added to port.py (the generator): page.ts already carries hand edits, see the git log.
@@ -24,6 +27,7 @@ export const MUSIC_CSS = `
 @media (prefers-reduced-motion:no-preference){.jmusic.playing::after{animation:jring 2.2s ease-out infinite}}
 .jmusic.playing{box-shadow:0 0 0 3px var(--cream),0 6px 18px rgba(120,10,60,.3)}
 @keyframes jring{0%{opacity:.55;transform:scale(1)}100%{opacity:0;transform:scale(1.7)}}
+/* Spotify's player: loaded out of sight (it has to exist to play), shown only when the guest needs it */
 .jmusicp{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 62px);z-index:45;
   width:min(320px,calc(100vw - 36px));height:80px;border-radius:12px;overflow:hidden;background:var(--mag);
   box-shadow:0 10px 30px rgba(120,10,60,.28);transform-origin:100% 100%;
@@ -31,14 +35,13 @@ export const MUSIC_CSS = `
   opacity:0;transform:translateY(8px) scale(.96);visibility:hidden;pointer-events:none}
 .jmusicp.on{opacity:1;transform:none;visibility:visible;pointer-events:auto;transition-delay:0s}
 .jmusicp iframe{display:block;width:100%;height:80px;border:0}
-.jr:not(.revealed) .jmusicp{display:none}
 `;
 
 // Spotify's mark, simplified: a disc with three sound arcs, in the invite's colours
 const ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.6" fill="none" stroke="currentColor" stroke-width="1.5"/>
 <path d="M6.6 9.3c3.6-1.1 7.7-.8 10.9 1M7.2 12.4c3-.8 6.3-.5 8.9 1M7.8 15.3c2.3-.6 4.8-.4 6.8.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>`;
 
-type Controller = { play(): void; addListener(ev: string, fn: (e: { data: { isPaused: boolean } }) => void): void };
+type Controller = { play(): void; togglePlay(): void; addListener(ev: string, fn: (e: { data: { isPaused: boolean } }) => void): void };
 type SpotifyApi = { createController(el: HTMLElement, opts: object, cb: (c: Controller) => void): void };
 declare global { interface Window { onSpotifyIframeApiReady?: (api: SpotifyApi) => void; __jciSpotify?: Promise<SpotifyApi> } }
 
@@ -53,41 +56,68 @@ function loadApi(): Promise<SpotifyApi> {
   return window.__jciSpotify;
 }
 
-export function initMusic(root: ShadowRoot): void {
+/** autoplay: start the song on the guest's tap on the seal (the live invite; not the builder preview). */
+export function initMusic(root: ShadowRoot, { autoplay }: { autoplay: boolean }): void {
   const jr = root.querySelector(".jr");
   if (!jr) return;
   const btn = document.createElement("button");
   btn.type = "button"; btn.className = "jmusic"; btn.innerHTML = ICON;
-  btn.setAttribute("aria-label", "Play music: Viva La Vida on Spotify");
-  btn.setAttribute("aria-expanded", "false");
+  btn.setAttribute("aria-controls", "jmusicp");
   const panel = document.createElement("div");
   panel.className = "jmusicp"; panel.id = "jmusicp";
-  btn.setAttribute("aria-controls", "jmusicp");
+  const slot = document.createElement("div");
+  panel.append(slot);
   jr.append(panel, btn);
 
-  let started = false;
+  let ctrl: Controller | null = null, ready = false, want = false, started = false, playing = false, plain = false, loading = false;
+  const label = () => btn.setAttribute("aria-label", playing ? "Pause the music (Viva La Vida)" : "Play the music (Viva La Vida)");
   const show = (on: boolean) => { panel.classList.toggle("on", on); btn.setAttribute("aria-expanded", String(on)); };
-  // if Spotify's script can't load, the plain embed still lets the guest press play
-  const plain = () => {
-    panel.innerHTML = `<iframe title="Viva La Vida on Spotify" src="https://open.spotify.com/embed/track/${TRACK}?utm_source=generator&theme=0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>`;
-  };
+  label(); show(false);
 
-  btn.addEventListener("click", () => {
-    if (started) { show(!panel.classList.contains("on")); return; }
-    started = true; show(true);
-    const slot = document.createElement("div");
-    panel.append(slot);
-    let done = false;
-    const fallback = setTimeout(() => { if (!done) { done = true; plain(); } }, 6000);
+  // if Spotify's script can't load, the plain embed still lets the guest press play
+  const usePlain = () => {
+    if (ctrl || plain) return;
+    plain = true;
+    panel.innerHTML = `<iframe title="Viva La Vida on Spotify" src="https://open.spotify.com/embed/track/${TRACK}?utm_source=generator" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>`;
+  };
+  const load = () => {
+    if (loading) return;
+    loading = true;
+    const fallback = setTimeout(usePlain, 10000);
     loadApi().then((api) => {
-      if (done) return;
+      if (plain) return;
       api.createController(slot, { uri: `spotify:track:${TRACK}`, width: "100%", height: 80 }, (c) => {
-        done = true; clearTimeout(fallback);
-        c.addListener("ready", () => { try { c.play(); } catch { /* the guest presses play in the card */ } });
-        c.addListener("playback_update", (e) => btn.classList.toggle("playing", !e.data.isPaused));
+        ctrl = c; clearTimeout(fallback);
         const f = panel.querySelector("iframe");
         if (f) f.title = "Viva La Vida on Spotify";
+        c.addListener("ready", () => { ready = true; if (want && !started) { started = true; c.play(); } });
+        c.addListener("playback_update", (e) => { playing = !e.data.isPaused; btn.classList.toggle("playing", playing); label(); });
       });
-    }).catch(() => { if (!done) { done = true; clearTimeout(fallback); plain(); } });
+    }).catch(() => { clearTimeout(fallback); usePlain(); });
+  };
+  const play = () => {
+    want = true; load();
+    if (ctrl && ready && !started) { started = true; ctrl.play(); }
+  };
+
+  if (autoplay) {
+    // load while the guest looks at the envelope (after its own picture has had the line to itself)
+    setTimeout(load, 1200);
+    const op = root.getElementById("opener");
+    const onTap = () => { if (!want) play(); };
+    op?.addEventListener("click", onTap, { once: true });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      removeEventListener("keydown", onKey);
+      onTap();
+    };
+    addEventListener("keydown", onKey);
+  }
+
+  btn.addEventListener("click", () => {
+    if (plain || panel.classList.contains("on")) { show(!panel.classList.contains("on")); return; }
+    if (!started) play(); else ctrl?.togglePlay();
+    // the browser wouldn't let the page start it: hand the guest Spotify's own play button
+    if (!playing) setTimeout(() => { if (!playing) show(true); }, 1500);
   });
 }
