@@ -619,6 +619,42 @@ export async function loadDiySites(eventIds: string[]) {
   return out;
 }
 
+// ---------------------------------------------------------------------------
+// Free tools: Bunot exchanges and Mesa seating plans (supabase/studio-tool-usage.sql)
+
+type ToolOwner = { owner_id: string; email: string | null; owner_name: string | null; created_at: string; updated_at: string };
+export type BunotUse = ToolOwner & { id: string; name: string; kind: "weekly" | "once" | "numbers" | "steal"; join_mode: "list" | "rsvp"; people: number; opened: number; drawn: boolean; party_date: string | null; draw_on: string | null; invite_slug: string | null };
+export type MesaUse = ToolOwner & { id: string; title: string; kind: string | null; guests: number; seated: number; tables: number; shared: boolean; site_slug: string | null };
+export type ToolUsage = { bunot: BunotUse[]; mesa: MesaUse[] };
+
+/** null = the SQL hasn't been run yet. */
+export async function loadToolUsage(): Promise<ToolUsage | null> {
+  const { data, error } = await supabase.rpc("studio_tool_usage");
+  if (error) return null;
+  return data as ToolUsage;
+}
+
+export type BunotDetail = {
+  code: string; open_link: boolean; venue: string | null; budget: number | null; weekly_budget: number | null; note: string | null;
+  themes: { date?: string; theme?: string }[]; revealed_at: string | null; drawn_at: string | null;
+  people: { name: string; pair: boolean; by_rsvp: boolean; left: boolean; email: string | null; joined_at: string; opened_at: string | null; flagged: boolean; wishlist: boolean }[];
+};
+export async function loadBunotDetail(id: string): Promise<BunotDetail | null> {
+  const { data, error } = await supabase.rpc("studio_bunot_detail", { p_group: id });
+  return error ? null : (data as BunotDetail | null);
+}
+
+export type MesaDetail = {
+  tables: { id: string; label: string; seats: number; shape: string }[];
+  groups: { id: string; name: string }[];
+  guests: { id: string; name: string; groupId: string | null; tableId: string | null; seat: number | null; tags?: string[]; meal?: string; reply?: "yes" | "no" | "pending" }[];
+  share_token: string | null;
+};
+export async function loadMesaDetail(id: string): Promise<MesaDetail | null> {
+  const { data, error } = await supabase.rpc("studio_mesa_detail", { p_id: id });
+  return error ? null : (data as MesaDetail | null);
+}
+
 /** What a DIY customer put on their website, for the Studio's project page (the live version, else the draft). */
 export type DiyFacts = { hosts: string; time: string; venue: string };
 export async function loadDiyFacts(eventId: string): Promise<DiyFacts | null> {

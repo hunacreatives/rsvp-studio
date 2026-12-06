@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import GuestTable from "@/pages/account/components/GuestTable";
+import { loadGuests, type Guest } from "@/pages/account/portal/api";
+import { DEMO_GUESTS } from "@/pages/account/portal/demo";
 import type { ReactNode } from "react";
 import { usePortal } from "@/pages/account/portal/PortalContext";
 import { InvoicePill } from "@/pages/account/portal/components/blocks";
@@ -166,6 +169,7 @@ export default function ProjectEditor({
   return (
     <div className="space-y-5">
       <DetailsCard project={project} site={project.managed_by_studio ? undefined : sites[project.id]} />
+      <RsvpsCard project={project} />
       {project.managed_by_studio !== false ? <StudioSiteCard project={project} site={sites[project.id]} /> : null}
       <ProgressCard project={project} />
       {std ? <SaveTheDateEditor project={project} /> : null}
@@ -175,6 +179,62 @@ export default function ProjectEditor({
       <InvoicesCard project={project} />
       <DeleteCard project={project} onDeleted={onDeleted} />
     </div>
+  );
+}
+
+/** Every reply to the project's website, with their answers: the same table the client sees, read-only here. */
+function RsvpsCard({ project }: { project: Project }) {
+  const { demo } = usePortal();
+  const [guests, setGuests] = useState<Guest[] | null>(null);
+  const [groupBy, setGroupBy] = useState<string[]>([]);
+  const exportRef = useRef<(() => void) | null>(null);
+  const excelRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    let live = true;
+    setGuests(null);
+    if (demo) {
+      setGuests(DEMO_GUESTS);
+      return;
+    }
+    loadGuests(project).then((g) => live && setGuests(g));
+    supabase
+      .from("wedding_sites")
+      .select("groupBy:published_content->guestGroupBy")
+      .eq("event_id", project.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        const g = (data as { groupBy?: unknown } | null)?.groupBy;
+        if (live) setGroupBy(Array.isArray(g) ? g.filter((q): q is string => typeof q === "string" && !!q.trim()).slice(0, 3) : []);
+      });
+    return () => {
+      live = false;
+    };
+  }, [project, demo]);
+  return (
+    <OutlineCard className="p-5 md:p-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[15px] font-semibold text-[var(--ink)]">RSVPs{guests?.length ? ` (${guests.length})` : ""}</p>
+        {guests?.length ? (
+          <div className="flex gap-2">
+            <PillButton onClick={() => exportRef.current?.()}>
+              <i className="ri-download-2-line" /> CSV
+            </PillButton>
+            {groupBy.length ? (
+              <PillButton onClick={() => excelRef.current?.()}>
+                <i className="ri-file-excel-2-line" /> Excel
+              </PillButton>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+      {guests === null ? (
+        <p className="text-[13px] text-[var(--slate)]">Loading…</p>
+      ) : guests.length ? (
+        <GuestTable guests={guests} exportRef={exportRef} excelRef={excelRef} groupBy={groupBy} fileBase={`${project.name.replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "") || "rsvps"}-rsvps`} />
+      ) : (
+        <p className="text-[13px] text-[var(--slate)]">No replies yet.</p>
+      )}
+    </OutlineCard>
   );
 }
 
