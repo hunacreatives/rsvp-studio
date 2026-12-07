@@ -13,7 +13,7 @@ import { photosOf, useReveal } from "../shared/reveal";
 import { photoFit } from "../shared/photoFit";
 import { Paper, STATIONERY_CSS } from "../shared/stationery";
 import { AddItem, Field, HiddenSection, TimeField, siteEdit } from "../shared/siteEdit";
-import { Bow, Butterfly, Castle, Crown, CrownRule, EnvelopeBack, EnvelopeFlap, EnvelopePocket, FloralSpray, GownSketch, Seal, Sparkle, SuitSketch, TiaraVignette, WashEdge, WatercolorDefs } from "./art";
+import { Bow, Butterfly, Castle, Crown, CrownRule, EnvelopeBack, EnvelopeFlap, EnvelopePocket, FloralSpray, GownSketch, PortraitFrame, PortraitStandIn, Seal, Sparkle, SuitSketch, TiaraVignette, WashEdge, WatercolorDefs } from "./art";
 import { dateLine, dateParts, eventIsOver, princessName, sealLetter, timeSpan } from "./content";
 import { C } from "./colors";
 import RsvpCard from "./RsvpCard";
@@ -95,6 +95,8 @@ export default function CastleTemplate({ content, settings, editorPreview = fals
   const address = content.primaryLocation.addressLine?.trim() ?? "";
   const photos = photosOf(content);
   const photo = settings.heroImage?.masterUrl ? settings.heroImage : photos[0]?.image;
+  // her portrait: the next photo after the first page's, or the same one when there's only one
+  const portrait = (settings.heroImage?.masterUrl ? photos[0]?.image : photos[1]?.image) ?? photo;
   const story = (content.story ?? "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   const schedule = [...content.schedule].sort((a, b) => a.startTime.localeCompare(b.startTime)).filter((s) => E || s.label.trim());
   const dress = customValue(content, "dressCode");
@@ -264,6 +266,34 @@ export default function CastleTemplate({ content, settings, editorPreview = fals
         i,
         <>
           {head(["detailsKicker", "Save the date"], ["detailsTitle", "The Royal Celebration"])}
+          {vis.portrait !== false ? (
+            <figure className="cs-portrait" data-reveal {...ed.section("portrait")}>
+              <div className="cs-portrait__art">
+                <div className="cs-portrait__photo">
+                  {portrait?.masterUrl ? (
+                    <img src={portrait.masterUrl} alt={portrait.alt || name} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", ...photoFit(portrait, 0.5, 0.4) }} />
+                  ) : (
+                    <PortraitStandIn />
+                  )}
+                  {E && !portrait?.masterUrl ? (
+                    <div className="cs-arch__add" data-add-photo role="button" aria-label="Add her photo">
+                      Add her photo
+                    </div>
+                  ) : null}
+                </div>
+                <PortraitFrame />
+                <Bow className="cs-portrait__bow" />
+                <FloralSpray className="cs-portrait__spray cs-portrait__spray--l" seed={51} />
+                <FloralSpray className="cs-portrait__spray cs-portrait__spray--r" seed={55} />
+              </div>
+              <figcaption>
+                <Field as="span" className="cs-kicker" path="custom.portraitLabel" value={customValue(content, "portraitLabel")} fallback="Her Royal Highness" placeholder="" editor={E} />
+                <Field as="span" className="cs-portrait__name" path="custom.portraitName" value={customValue(content, "portraitName")} fallback={name ? `Princess ${name}` : undefined} placeholder="Princess …" editor={E} />
+              </figcaption>
+            </figure>
+          ) : (
+            <HiddenSection k="portrait" label="Her royal portrait" editor={E} />
+          )}
           {parts ? (
             <div className="cs-cal" data-reveal>
               <p className="cs-cal__month">{parts.month}</p>

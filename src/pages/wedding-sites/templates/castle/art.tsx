@@ -466,6 +466,91 @@ export function TiaraVignette({ className = "" }: { className?: string }) {
   );
 }
 
+// ---------------------------------------------------------------- her portrait
+
+/** The portrait's oval, in the frame's own units (styles.ts .cs-portrait__photo clips the photo to it). */
+const PORTRAIT = { w: 300, h: 380, cx: 150, cy: 186, rx: 104, ry: 140 };
+
+const ellipsePt = (rx: number, ry: number, a: number) => [PORTRAIT.cx + rx * Math.cos(a), PORTRAIT.cy + ry * Math.sin(a)] as const;
+
+/** A baroque C-scroll for the side of the frame (drawn for the left; mirror it for the right). */
+function Scroll({ x, y, flip = false }: { x: number; y: number; flip?: boolean }) {
+  const d = "M0 -46C-14 -40 -18 -22 -8 -14C0 -8 10 -14 6 -22C3 -27 -3 -25 -3 -20M0 46C-14 40 -18 22 -8 14C0 8 10 14 6 22C3 27 -3 25 -3 20M-8 -14C-14 -4 -14 4 -8 14";
+  return (
+    <g transform={`translate(${x} ${y}) scale(${flip ? -1 : 1} 1)`}>
+      <path d="M-8 -14C-14 -4 -14 4 -8 14C-4 6 -4 -6 -8 -14Z" fill={C.champagne} opacity=".7" filter={WASH} />
+      <path d={d} fill="none" stroke={C.gold} strokeWidth="1.3" strokeLinecap="round" />
+      <path d="M-20 0C-26 -6 -32 -4 -32 0C-32 4 -26 6 -20 0Z" fill={C.pinkDp} stroke={C.gold} strokeWidth=".8" />
+      <circle cx="-36" cy="0" r="2" fill={C.goldLt} />
+      <circle cx="0" cy="-48" r="2.2" fill="#fff" stroke={C.goldLt} strokeWidth=".6" />
+      <circle cx="0" cy="48" r="2.2" fill="#fff" stroke={C.goldLt} strokeWidth=".6" />
+    </g>
+  );
+}
+
+/**
+ * The gilded frame around her portrait: a watercolour gold mat, a fine double gold line, a
+ * ring of pearls, baroque scrolls on either side and a little leaf garland at the foot. The
+ * photo sits under it, clipped to the oval (CSS), and a bow and flowers are set on top.
+ */
+export function PortraitFrame({ className = "" }: { className?: string }) {
+  const { cx, cy, rx, ry, w, h } = PORTRAIT;
+  const pearls = Array.from({ length: 56 }, (_, i) => ellipsePt(rx + 7, ry + 7, (i / 56) * Math.PI * 2));
+  const ring = (dx: number) => `M${cx - rx - dx} ${cy}A${rx + dx} ${ry + dx} 0 1 0 ${cx + rx + dx} ${cy}A${rx + dx} ${ry + dx} 0 1 0 ${cx - rx - dx} ${cy}Z`;
+  return (
+    <svg className={`cs-pframe ${className}`} viewBox={`0 0 ${w} ${h}`} aria-hidden focusable="false">
+      {/* the mat: a band of champagne wash around the oval */}
+      <path d={`${ring(18)}${ring(1)}`} fillRule="evenodd" fill={C.champagne} opacity=".55" filter={WASH} />
+      <path d={`${ring(18)}${ring(1)}`} fillRule="evenodd" fill={C.pinkLt} opacity=".35" />
+      <g fill="none" stroke={C.gold} strokeLinejoin="round">
+        <path d={ring(1)} strokeWidth="1.1" />
+        <path d={ring(13)} strokeWidth=".6" opacity=".8" />
+        <path d={ring(18)} strokeWidth="1.4" />
+        <path d={ring(23)} strokeWidth=".6" opacity=".6" strokeDasharray="1 4" strokeLinecap="round" />
+      </g>
+      <g fill="#fffdf9" stroke={C.goldLt} strokeWidth=".5">
+        {pearls.map(([x, y], i) => (
+          <circle key={i} cx={x.toFixed(1)} cy={y.toFixed(1)} r="1.7" />
+        ))}
+      </g>
+      <Scroll x={cx - rx - 26} y={cy} />
+      <Scroll x={cx + rx + 26} y={cy} flip />
+      {/* a leaf garland at the foot */}
+      <g transform={`translate(${cx} ${cy + ry + 20})`}>
+        <Leaf x={-6} y={0} len={38} angle={186} />
+        <Leaf x={6} y={0} len={38} angle={-6} />
+        <Leaf x={-4} y={2} len={26} angle={150} tint="#c6ccb4" />
+        <Leaf x={4} y={2} len={26} angle={30} tint="#c6ccb4" />
+      </g>
+    </svg>
+  );
+}
+
+/** In the portrait until a photo is added: the castle at dusk, painted into the oval. */
+export function PortraitStandIn() {
+  const id = useId().replace(/:/g, "");
+  return (
+    <svg className="cs-pstand" viewBox="0 0 208 280" preserveAspectRatio="xMidYMid slice" aria-hidden focusable="false">
+      <defs>
+        <linearGradient id={`${id}-sky`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#f6dbe2" />
+          <stop offset=".6" stopColor={C.pinkLt} />
+          <stop offset="1" stopColor="#fff8f4" />
+        </linearGradient>
+      </defs>
+      <rect width="208" height="280" fill={`url(#${id}-sky)`} />
+      <g fill={C.gold} opacity=".7">
+        <path d="M44 50l1.2 3.4 3.4 1.2-3.4 1.2-1.2 3.4-1.2-3.4-3.4-1.2 3.4-1.2z" />
+        <path d="M160 70l1 2.8 2.8 1-2.8 1-1 2.8-1-2.8-2.8-1 2.8-1z" />
+        <path d="M120 36l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" />
+      </g>
+      <svg x="-46" y="70" width="300" height="215" viewBox="0 0 600 430">
+        <Castle mist="#fff8f4" />
+      </svg>
+    </svg>
+  );
+}
+
 // ---------------------------------------------------------------- the dress code
 
 const hanger = (cx: number) => (

@@ -32,11 +32,13 @@ export const castleTemplateDefinition: TemplateDefinition<BaseTemplateSettings> 
   tier: "premium",
   demoContent: castleDemo,
   uses: ["story", "dateVenue", "schedule", "gallery", "registry", "faqs"],
-  galleryLimit: 1,
+  // the first photo is on the first page (the palace arch), the second in her royal portrait
+  galleryLimit: 2,
   askTime: true,
   storyLabel: "A note from Mommy & Daddy",
   storyHint: "Your letter to your guests, on the card under “A Note from Mommy & Daddy”. Leave a blank line between paragraphs. Leave it empty for our sample letter.",
   hideable: [
+    { key: "portrait", label: "Her royal portrait" },
     { key: "countdown", label: "Countdown" },
     { key: "hostIntro", label: "A note from Mommy & Daddy" },
     { key: "dress", label: "Royal attire (dress code)" },
@@ -58,6 +60,8 @@ export const castleTemplateDefinition: TemplateDefinition<BaseTemplateSettings> 
     { key: "cueLabel", label: "Prompt at the foot of the first page", placeholder: "The celebration", maxLength: 24 },
     { key: "detailsKicker", label: "The celebration: small line", placeholder: "Save the date", maxLength: 30 },
     { key: "detailsTitle", label: "The celebration: heading", placeholder: "The Royal Celebration", maxLength: 34 },
+    { key: "portraitLabel", label: "Portrait: small line", section: "portrait", hint: "Her portrait shows your second photo (or your first, if you add only one).", placeholder: "Her Royal Highness", maxLength: 30 },
+    { key: "portraitName", label: "Portrait: name", section: "portrait", hint: "Leave empty for “Princess ” and her name.", placeholder: "Princess Amara", maxLength: 34 },
     { key: "countLabel", label: "Over the countdown", section: "countdown", placeholder: "Until the celebration", maxLength: 34 },
     { key: "letterTitle", label: "Letter: heading", section: "hostIntro", placeholder: "A Note from Mommy & Daddy", maxLength: 40 },
     { key: "letterSign", label: "Letter: signed", section: "hostIntro", hint: "Written in script under the letter.", placeholder: "With all our love, Mommy & Daddy", maxLength: 50 },
