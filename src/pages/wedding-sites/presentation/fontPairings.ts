@@ -189,6 +189,14 @@ export const fontPairings: FontPairingOption[] = [
     bodyFont: '"Jost", "Helvetica Neue", Arial, sans-serif',
   },
   {
+    // Castle: Cormorant Garamond (with its italic) for the headings, Jost Light for the details
+    // (the design also loads Pinyon Script for her name and the signatures).
+    id: "cormorant-jost-light",
+    label: "Cormorant & Jost Light",
+    displayFont: '"Cormorant Garamond", Georgia, serif',
+    bodyFont: '"Jost", "Helvetica Neue", Arial, sans-serif',
+  },
+  {
     // Poolside: a warm, bold serif for the name and headings, Jost for everything else.
     id: "dmserif-jost",
     label: "DM Serif Display & Jost",

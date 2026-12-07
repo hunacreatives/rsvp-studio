@@ -272,6 +272,13 @@ export const palettes: PaletteOption[] = [
     label: "Blush Stock",
     swatches: ["#f5ebe6", "#22191a", "#86716c"],
   },
+  {
+    // Castle: rose-brown ink on ivory (the baby pink, champagne and antique gold are the
+    // design's own).
+    id: "castle",
+    label: "Baby Pink & Ivory",
+    swatches: ["#fcf8f3", "#56393f", "#8e7277"],
+  },
 ];
 
 export const defaultPaletteId = palettes[0].id;
