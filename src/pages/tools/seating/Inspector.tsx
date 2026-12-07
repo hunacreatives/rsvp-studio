@@ -57,7 +57,7 @@ function Stepper({ value, min, max, onChange, label }: { value: number; min: num
 
 /** A length typed exactly ("1.20", "120 cm", "5' 3\""): applied on Enter or leaving the field,
  *  kept within min–max; anything unreadable goes back to what it was. */
-function LenField({ label, cm, units, min, max, disabled, onSet, size = false }: { label: string; cm: number; units: Units; min: number; max: number; disabled?: boolean; onSet(cm: number): void; /** A size, not a position: "180" means 180 cm. */ size?: boolean }) {
+export function LenField({ label, cm, units, min, max, disabled, onSet, size = false }: { label: string; cm: number; units: Units; min: number; max: number; disabled?: boolean; onSet(cm: number): void; /** A size, not a position: "180" means 180 cm. */ size?: boolean }) {
   const shown = fieldLen(cm, units);
   const [text, setText] = useState(shown);
   const [editing, setEditing] = useState(false);

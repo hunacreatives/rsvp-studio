@@ -3,6 +3,7 @@ import type { Chart } from "./model";
 import { commit } from "./store";
 import { loadInvitees, matchSeats, myEvents, sendSeats, type Invitee, type SiteEvent } from "./website";
 import { otherPlans } from "./cloud";
+import { canDrawPictures, publishTableMap } from "./tableviews";
 
 // Send seats to your website: pick the event, see how the plan's households line up with
 // its invite list, then send. Guests then find their table on the site's "Find your table"
@@ -17,6 +18,10 @@ export default function SendSeats({ chart, userId, onClose, onSent }: { chart: C
   const [add, setAdd] = useState(true);
   const [clear, setClear] = useState(true);
   const [finder, setFinder] = useState(true);
+  // The room map always goes with the finder; pictures of each table need a computer.
+  const [pics, setPics] = useState(true);
+  const [drawing, setDrawing] = useState<string | null>(null);
+  const desk = useMemo(() => canDrawPictures(), []);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [done, setDone] = useState<string | null>(null);
@@ -55,7 +60,17 @@ export default function SendSeats({ chart, userId, onClose, onSent }: { chart: C
         for (const g of c.guests) if (r.links[g.party]) g.inviteeId = r.links[g.party];
       });
       const n = m.matched.length + r.added;
-      const text = `Seats sent to ${ev.name}: ${n} ${n === 1 ? "household has" : "households have"} their table.`;
+      let text = `Seats sent to ${ev.name}: ${n} ${n === 1 ? "household has" : "households have"} their table.`;
+      if (on) {
+        try {
+          await publishTableMap(ev.id, chart, { pictures: pics && desk, onProgress: (d, t) => setDrawing(`Drawing table pictures: ${Math.min(d + 1, t)} of ${t}`) });
+          text += pics && desk ? " Guests also see the room and a picture of their table." : " Guests also see where their table is in the room.";
+        } catch {
+          /* the seats went out; the map is a nicety (and needs supabase/table-map.sql) */
+        } finally {
+          setDrawing(null);
+        }
+      }
       setDone(text);
       onSent(text);
     } catch (e) {
@@ -176,6 +191,17 @@ export default function SendSeats({ chart, userId, onClose, onSent }: { chart: C
                         </>
                       )}
                     </li>
+                    {ev.premium && (finder || ev.finder) && desk ? (
+                      <li>
+                        <label className="sp-toggle">
+                          <span>
+                            Add a picture of each table
+                            <small>Guests see a map of the room either way. The pictures come from the 3D model with the place cards left blank, and take about a minute on this computer.</small>
+                          </span>
+                          <input type="checkbox" className="sp-switch" checked={pics} onChange={(e) => setPics(e.target.checked)} />
+                        </label>
+                      </li>
+                    ) : null}
                   </ul>
                 ) : null}
               </>
@@ -187,7 +213,7 @@ export default function SendSeats({ chart, userId, onClose, onSent }: { chart: C
               </button>
               {events?.length ? (
                 <button className="sp-btn primary" disabled={!m || busy || (!m.matched.length && !(add && m.missing.length))} onClick={send}>
-                  {busy ? "Sending…" : "Send seats"}
+                  {drawing ?? (busy ? "Sending…" : "Send seats")}
                 </button>
               ) : null}
             </div>

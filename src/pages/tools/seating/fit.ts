@@ -1,4 +1,5 @@
 import { contentBounds, footprint, isRound, objBox, type Box, type Chart, type Table } from "./model";
+import { boxInRoom } from "./room";
 
 // "Fit my tables to this room": spread the tables over the room as they were arranged
 // (front stays front, the bride's side stays on its side), keeping them off the stage, the
@@ -75,19 +76,32 @@ export interface FitResult {
 export async function fitTablesToRoom(chart: Chart, bgUrl: string | null): Promise<FitResult> {
   const { w: W, h: H } = chart.room;
   const ink = await inkMap(chart, bgUrl);
-  const inRoom = (b: Box) => b.x0 >= WALL && b.y0 >= WALL && b.x1 <= W - WALL && b.y1 <= H - WALL;
+  // clear of every wall by WALL, an L or U room's inner walls too
+  const inRoom = (b: Box) => boxInRoom(chart.room, grow(b, WALL));
 
   // Items outside the room come back in, at the same relative place.
   const all = contentBounds({ ...chart, room: { w: 0, h: 0 } });
   const mapPt = (x: number, y: number) => ({ x: WALL + ((x - all.x) / Math.max(1, all.w)) * (W - 2 * WALL), y: WALL + ((y - all.y) / Math.max(1, all.h)) * (H - 2 * WALL) });
+  // things already on the floor stay; anything moved in keeps clear of them (and of each other)
+  const kept: Box[] = chart.objects.filter((o) => o.fixed || boxInRoom(chart.room, objBox(o))).map((o) => grow(objBox(o), 20));
   const objects = chart.objects.map((o) => {
     const b = objBox(o);
     const wall = o.type === "entrance" || o.type === "exit";
-    if (o.fixed || (wall ? b.x0 >= -o.w && b.x1 <= W + o.w && b.y0 >= -o.h && b.y1 <= H + o.h : b.x0 >= 0 && b.y0 >= 0 && b.x1 <= W && b.y1 <= H)) return { id: o.id, x: o.x, y: o.y, moved: false };
+    if (o.fixed || (wall ? b.x0 >= -o.w && b.x1 <= W + o.w && b.y0 >= -o.h && b.y1 <= H + o.h : boxInRoom(chart.room, b))) return { id: o.id, x: o.x, y: o.y, moved: false };
     const p = mapPt(o.x, o.y);
     const hw = (b.x1 - b.x0) / 2;
     const hh = (b.y1 - b.y0) / 2;
-    return { id: o.id, x: Math.round(Math.min(W - hw, Math.max(hw, p.x))), y: Math.round(Math.min(H - hh, Math.max(hh, p.y))), moved: true };
+    let at = { x: Math.round(Math.min(W - hw, Math.max(hw, p.x))), y: Math.round(Math.min(H - hh, Math.max(hh, p.y))) };
+    // an L or U room: from there, the nearest spot that's all on the floor
+    const ok = (x: number, y: number) => boxInRoom(chart.room, objBox(o, x, y)) && !kept.some((k) => overlap(objBox(o, x, y), k));
+    if (!wall && !ok(at.x, at.y))
+      search: for (let r = 20; r < Math.hypot(W, H); r += 20)
+        for (let i = 0, n = Math.max(8, Math.round((2 * Math.PI * r) / 30)); i < n; i++) {
+          const x = Math.round((at.x + Math.cos((i / n) * 2 * Math.PI) * r) / 10) * 10, y = Math.round((at.y + Math.sin((i / n) * 2 * Math.PI) * r) / 10) * 10;
+          if (ok(x, y)) { at = { x, y }; break search; }
+        }
+    if (!wall) kept.push(grow(objBox(o, at.x, at.y), 20));
+    return { id: o.id, ...at, moved: true };
   });
   const obstacles = chart.objects.map((o, i) => grow(objBox(o, objects[i].x, objects[i].y), 40));
 

@@ -92,7 +92,7 @@ export function AddTablePanel({ onAdd }: { onAdd(shape: Shape, seats: number): v
 
 const ROOM_ITEMS: ObjType[] = ["stage", "dance", "buffet", "bar", "dj", "photo", "cake", "lechon", "gifts", "entrance", "exit", "restroom", "pillar", "custom"];
 
-export function AddRoomPanel({ onAdd, onRoom, onFit, hasPlan }: { onAdd(t: ObjType): void; onRoom(): void; onFit(): void; hasPlan: boolean }) {
+export function AddRoomPanel({ onAdd, onRoom, onRoomSize, onFit, hasPlan }: { onAdd(t: ObjType): void; onRoom(): void; onRoomSize(): void; onFit(): void; hasPlan: boolean }) {
   return (
     <div className="sp-pop" role="menu" aria-label="Add to the room">
       {/* The venue's own floor plan first: the quickest way to a real room. */}
@@ -102,7 +102,7 @@ export function AddRoomPanel({ onAdd, onRoom, onFit, hasPlan }: { onAdd(t: ObjTy
         </svg>
         <span>
           <b>{hasPlan ? "The venue’s floor plan" : "Add the venue’s floor plan"}</b>
-          <small>{hasPlan ? "Read it, measure it, or change the room size" : "Mesa sets up the room from it. Room size is here too"}</small>
+          <small>{hasPlan ? "Read it or measure it" : "Mesa sets up the room from it"}</small>
         </span>
       </button>
       <p className="sp-pop-h">Add to the room</p>
@@ -114,6 +114,9 @@ export function AddRoomPanel({ onAdd, onRoom, onFit, hasPlan }: { onAdd(t: ObjTy
         ))}
       </div>
       <div className="sp-pop-foot">
+        <button className="sp-link soft" onClick={onRoomSize}>
+          Room size
+        </button>
         <button className="sp-link soft" onClick={onFit}>
           Fit the tables to the room
         </button>
@@ -126,6 +129,7 @@ const LOOKS: { k: Look; label: string; bg: string; ink: string; seat: string }[]
   { k: "b", label: "Paper & ink", bg: "#fbf8f0", ink: "#1f2540", seat: "#d9b45a" },
   { k: "a", label: "Blueprint", bg: "#13213f", ink: "#d8e4ff", seat: "#d9b45a" },
   { k: "c", label: "Evening", bg: "#1b1714", ink: "#f2e7d2", seat: "#c98a63" },
+  { k: "d", label: "Model", bg: "#e4ddcf", ink: "#8a8170", seat: "#cdb68b" },
 ];
 type Names = "auto" | "initials" | "first" | "full";
 

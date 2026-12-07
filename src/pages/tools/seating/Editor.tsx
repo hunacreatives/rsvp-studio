@@ -4,6 +4,8 @@ import Canvas, { type CanvasHandle, type CtxTarget, type Sel } from "./Canvas";
 import ContextMenu, { type CtxItem } from "./ContextMenu";
 import GuestPanel from "./GuestPanel";
 import Inspector from "./Inspector";
+import RoomPanel from "./RoomPanel";
+import { boxInRoom } from "./room";
 import AddGuests from "./AddGuests";
 import ExportDialog from "./ExportDialog";
 import CommandBar, { type Command } from "./CommandBar";
@@ -12,7 +14,7 @@ import { checkPlan, type Issue } from "./check";
 import PlanCheck from "./PlanCheck";
 import { AddRoomPanel, AddTablePanel, SeatPrefsPanel, ViewPanel } from "./Tools";
 import { nextTableLabel } from "./presets";
-import { OBJ_LABEL, SHAPE_LABEL, footprint, freeSeats, ruleBreaks, tableSize, uid, type Chart, type ObjType, type Shape, type Table, type VenueObject } from "./model";
+import { OBJ_LABEL, SHAPE_LABEL, footprint, freeSeats, resizeRoom, ruleBreaks, tableSize, uid, type Chart, type ObjType, type Shape, type Table, type VenueObject } from "./model";
 import { fmtLen, parseLen, type Units } from "./units";
 import RulesDialog from "./Rules";
 import RoomDialog from "./RoomDialog";
@@ -23,6 +25,8 @@ import type { DropTarget } from "./drag";
 import { trackEvent } from "@/lib/analytics";
 // Loaded only when someone signs up from here (keeps it out of the shared bundle).
 const AuthModal = lazy(() => import("@/pages/home/components/AuthModal"));
+// three.js loads only when someone opens the 3D model (laptops and desktops)
+const Scene3D = lazy(() => import("./scene3d/Scene3D"));
 import { deleteCloud, listCloud, loadCloud, saveCloud, shareLink, stopSharing, useSignedIn, type CloudRow, type CloudState } from "./cloud";
 import ShareDialog from "./ShareDialog";
 import SendSeats from "./SendSeats";
@@ -36,7 +40,8 @@ import { MESA_ANSWERS } from "@/lib/helpAnswers";
 import GroupCard, { type AlignHow } from "./GroupCard";
 import { alignMoves, itemsOf } from "./guides";
 
-export type Look = "a" | "b" | "c";
+/** a Blueprint, b Paper & ink, c Evening, d Model (the 1:50 card-and-basswood model, flat). */
+export type Look = "a" | "b" | "c" | "d";
 
 interface Summary {
   notes: string[];
@@ -44,6 +49,8 @@ interface Summary {
   tablesNeeded: number;
 }
 
+// Safari still names its full screen with a prefix
+const fsDoc = (typeof document === "undefined" ? {} : document) as Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => void };
 const I = {
   undo: <path d="M7 5L3 9l4 4M3 9h9a5 5 0 010 10H9" />,
   redo: <path d="M13 5l4 4-4 4M17 9H8a5 5 0 000 10h3" />,
@@ -51,6 +58,8 @@ const I = {
   dl: <path d="M10 3v10M6 9l4 4 4-4M4 16h12" />,
   more: <path d="M4 10h.01M10 10h.01M16 10h.01" strokeWidth="3" />,
   fit: <path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" />,
+  full: <path d="M12 3h5v5M8 17H3v-5M17 3l-5.5 5.5M3 17l5.5-5.5" />,
+  unfull: <path d="M3.5 11.5h5v5M16.5 8.5h-5v-5M8.5 11.5L3 17M11.5 8.5L17 3" />,
   help: (
     <>
       <circle cx="10" cy="10" r="7.5" />
@@ -92,7 +101,7 @@ const Icon = ({ d, size = 17 }: { d: React.ReactNode; size?: number }) => (
   </svg>
 );
 const Spark = () => (
-  <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden>
+  <svg className="sp-spark" width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden>
     <path d="M10 1l1.8 5.2L17 8l-5.2 1.8L10 15l-1.8-5.2L3 8l5.2-1.8z" />
     <path d="M16 13l.8 2.2L19 16l-2.2.8L16 19l-.8-2.2L13 16l2.2-.8z" />
   </svg>
@@ -106,6 +115,57 @@ export default function Editor({ look, setLook, autoSeat, onStartOver }: { look:
 
   const canvas = useRef<CanvasHandle>(null);
   const [sel, setSel] = useState<Sel | null>(null);
+  // The room picked (its wall line or size label): handles on its walls, and the Room card.
+  const [roomSel, setRoomSel] = useState(false);
+  useEffect(() => {
+    if (sel) setRoomSel(false);
+  }, [sel]);
+  const pickRoom = () => {
+    setSel(null);
+    setMulti([]);
+    setMenu(null);
+    setRoomSel(true);
+  };
+  // The 3D model: laptops and desktops only (a fine pointer and a wide window); phones keep 2D.
+  const [three, setThree] = useState(false);
+  // Full screen: the plan alone (no top bar, no guest list), and the browser full screen where it can
+  const rootEl = useRef<HTMLDivElement>(null);
+  const [full, setFull] = useState(false);
+  const toggleFull = () => {
+    if (!full) {
+      setFull(true);
+      const el = rootEl.current as (HTMLDivElement & { webkitRequestFullscreen?: () => void }) | null;
+      try {
+        if (el?.requestFullscreen) void el.requestFullscreen().catch(() => undefined);
+        else el?.webkitRequestFullscreen?.();
+      } catch { /* no browser full screen (iPhone): the plan still fills the window */ }
+    } else {
+      setFull(false);
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+      else if (fsDoc.webkitFullscreenElement) fsDoc.webkitExitFullscreen?.();
+    }
+  };
+  useEffect(() => {
+    // Esc (the browser's own way out) ends it here too
+    const on = () => { if (!document.fullscreenElement && !fsDoc.webkitFullscreenElement) setFull(false); };
+    document.addEventListener("fullscreenchange", on);
+    document.addEventListener("webkitfullscreenchange", on);
+    return () => { document.removeEventListener("fullscreenchange", on); document.removeEventListener("webkitfullscreenchange", on); };
+  }, []);
+  // the plan re-centres in the new space (once the browser has finished resizing)
+  const fullOnce = useRef(true);
+  useEffect(() => {
+    if (fullOnce.current) { fullOnce.current = false; return; }
+    const t = window.setTimeout(() => canvas.current?.fit(), 260);
+    return () => window.clearTimeout(t);
+  }, [full]);
+  const [desk, setDesk] = useState(() => typeof window !== "undefined" && window.matchMedia("(pointer: fine) and (min-width: 900px)").matches);
+  useEffect(() => {
+    const mq = window.matchMedia("(pointer: fine) and (min-width: 900px)");
+    const on = () => { setDesk(mq.matches); if (!mq.matches) setThree(false); };
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
   const [armed, setArmed] = useState<{ ids: string[]; label: string; key: string } | null>(null);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [pulse, setPulse] = useState<{ id: string; n: number } | null>(null);
@@ -608,7 +668,7 @@ export default function Editor({ look, setLook, autoSeat, onStartOver }: { look:
     const gap = 40;
     const fits = (x: number, y: number) => {
       const a = { x0: x - w / 2 - gap, y0: y - h / 2 - gap, x1: x + w / 2 + gap, y1: y + h / 2 + gap };
-      if (a.x0 < 0 || a.y0 < 0 || a.x1 > chart.room.w || a.y1 > chart.room.h) return false;
+      if (!boxInRoom(chart.room, a)) return false; // on the floor (not in an L or U room's cut-away part)
       return !boxes.some((b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0);
     };
     const snap = (v: number) => Math.round(v / 10) * 10;
@@ -632,7 +692,7 @@ export default function Editor({ look, setLook, autoSeat, onStartOver }: { look:
   };
   const growRoom = (c: Chart, by: number) => {
     if (by <= 0) return;
-    c.room.h += Math.round(by);
+    resizeRoom(c, { x0: 0, y0: 0, x1: c.room.w, y1: c.room.h + Math.round(by) }); // an L's cut-away corner keeps to its wall
     for (const o of c.objects) if (o.type === "entrance" || o.type === "gifts" || o.type === "exit") o.y += Math.round(by);
   };
 
@@ -680,7 +740,7 @@ export default function Editor({ look, setLook, autoSeat, onStartOver }: { look:
       const bottom = Math.max(...c.tables.map((t) => t.y)) + 300;
       if (bottom > c.room.h) {
         const grow = bottom - c.room.h;
-        c.room.h = bottom;
+        resizeRoom(c, { x0: 0, y0: 0, x1: c.room.w, y1: bottom }); // an L's cut-away corner keeps to its wall
         for (const o of c.objects) if (o.type === "entrance" || o.type === "gifts") o.y += grow;
       }
     });
@@ -834,7 +894,7 @@ export default function Editor({ look, setLook, autoSeat, onStartOver }: { look:
         const y1 = y0 + b.h;
         // Half the walkway from anything else, too, and inside the walls.
         const m = walk / 2;
-        if (x0 < 0 || y0 < 0 || x1 > room.w || y1 > room.h) return false;
+        if (!boxInRoom(room, { x0, y0, x1, y1 })) return false;
         return others.every((o) => !(x0 - m < o.x1 && x1 + m > o.x0 && y0 - m < o.y1 && y1 + m > o.y0));
       });
     const start = { x: Math.min(...ts.map((t) => feet.get(t.id)!.x0)), y: Math.min(...ts.map((t) => feet.get(t.id)!.y0)) };
@@ -1006,6 +1066,7 @@ export default function Editor({ look, setLook, autoSeat, onStartOver }: { look:
       if (e.key === "Escape") {
         setArmed(null);
         setSel(null);
+        setRoomSel(false);
         setMenu(null);
         setMulti([]);
         setPicking(false);
@@ -1121,7 +1182,8 @@ export default function Editor({ look, setLook, autoSeat, onStartOver }: { look:
       act("rules", "Seating rules", () => setDialog("rules"), broken ? `${broken} not kept` : undefined),
       act("round", "Add a round table", () => addTable("round", 10)),
       act("long", "Add a long table", () => addTable("rect", 10)),
-      act("room", "Room size & venue floor plan", () => setDialog("room")),
+      act("roomsize", "Room size", () => pickRoom()),
+      act("room", "Venue floor plan", () => setDialog("room")),
       act("share", "Share a view-only link", () => shareNow()),
       act("send", "Send seats to your website", () => (userId ? setDialog("send") : setAuthOpen(true))),
       act("dayof", "Day-of check-in", () => (userId ? setDialog("dayof") : setAuthOpen(true))),
@@ -1132,6 +1194,7 @@ export default function Editor({ look, setLook, autoSeat, onStartOver }: { look:
       act("look-b", "Look: Paper & ink", () => setLook("b")),
       act("look-a", "Look: Blueprint", () => setLook("a")),
       act("look-c", "Look: Evening", () => setLook("c")),
+      act("look-d", "Look: Model", () => setLook("d")),
       act("undo", "Undo", undo, "⌘Z"),
     ];
     return [...actions, ...tables, ...guests];
@@ -1258,10 +1321,10 @@ export default function Editor({ look, setLook, autoSeat, onStartOver }: { look:
 
   return (
     // data-lenis-prevent: the site's smooth scrolling stays out, so lists and dialogs scroll.
-    <div className="sp" data-look={look} data-lenis-prevent>
+    <div ref={rootEl} className={`sp${full ? " is-full" : ""}`} data-look={look} data-lenis-prevent>
       <header className="sp-bar">
         <Link to="/tools/seating-chart-maker?home" className="sp-home sp-hide-sm" aria-label="Mesa home" title="Mesa home">
-          <img src={look === "b" ? "/brand/brandmark-dark.png" : "/brand/brandmark-white.png"} alt="" />
+          <img src={look === "b" || look === "d" ? "/brand/brandmark-dark.png" : "/brand/brandmark-white.png"} alt="" />
         </Link>
         <input
           className="sp-title"
@@ -1497,9 +1560,18 @@ export default function Editor({ look, setLook, autoSeat, onStartOver }: { look:
             hidden={hidden}
             pulse={pulse}
             hits={hits}
+            roomSel={roomSel && !three}
+            onSelectRoom={pickRoom}
+            onRoomResize={(b) => commit((c) => resizeRoom(c, b))}
+            onRoomCut={(i, cut) =>
+              commit((c) => {
+                if (c.room.cuts?.[i]) c.room.cuts[i] = cut;
+              })
+            }
             onSelect={(s) => {
               setSel(s);
               setMulti([]);
+              if (!s) setRoomSel(false);
               if (!s) return;
               setSummary(null);
               // Keep what was tapped in view, clear of the card: on the right on a computer,
@@ -1564,6 +1636,23 @@ export default function Editor({ look, setLook, autoSeat, onStartOver }: { look:
             onContext={onCanvasMenu}
             wave={wave}
           />
+          {three ? (
+            <Suspense fallback={null}>
+              <Scene3D
+                chart={chart}
+                tableId={sel?.kind === "table" ? sel.id : sel?.kind === "guest" ? (chart.guests.find((g) => g.id === sel.id)?.tableId ?? null) : null}
+                onPickTable={(id) => setSel(id ? { kind: "table", id } : null)}
+                onMoveTable={(id, dx, dy) =>
+                  commit((c) => {
+                    const t = c.tables.find((x) => x.id === id);
+                    if (!t || t.fixed) return;
+                    t.x = Math.max(0, Math.min(c.room.w, t.x + dx));
+                    t.y = Math.max(0, Math.min(c.room.h, t.y + dy));
+                  })
+                }
+              />
+            </Suspense>
+          ) : null}
           {armed ? (
             <div className="sp-float sp-hint" role="status">
               <span>
@@ -1668,7 +1757,15 @@ export default function Editor({ look, setLook, autoSeat, onStartOver }: { look:
               </button>
             </div>
           ) : null}
-          {sel ? <Inspector chart={chart} sel={sel} why={sel.kind === "guest" ? reasons[sel.id] : undefined} onClose={() => setSel(null)} onArm={arm} onFocusTable={(id) => canvas.current?.focus(id)} onNotice={(m) => say(m, { undo: true })} units={units} /> : null}
+          {roomSel && !three ? (
+            <RoomPanel
+              chart={chart}
+              units={units}
+              onClose={() => setRoomSel(false)}
+              onFitTables={() => fitTables()}
+              onVenue={() => (setRoomSel(false), setDialog("room"))}
+            />
+          ) : sel ? <Inspector chart={chart} sel={sel} why={sel.kind === "guest" ? reasons[sel.id] : undefined} onClose={() => setSel(null)} onArm={arm} onFocusTable={(id) => canvas.current?.focus(id)} onNotice={(m) => say(m, { undo: true })} units={units} /> : null}
           {nudge && !userId ? (
             <div className="sp-float sp-nudge" role="status">
               <p>
@@ -1698,7 +1795,7 @@ export default function Editor({ look, setLook, autoSeat, onStartOver }: { look:
                 </button>
               </div>
             </div>
-          ) : tips && chart.guests.length ? (
+          ) : tips && chart.guests.length && !three ? (
             <div className="sp-float sp-nudge" role="note">
               <p>
                 <b>Quick tips</b>
@@ -1716,7 +1813,7 @@ export default function Editor({ look, setLook, autoSeat, onStartOver }: { look:
             </div>
           ) : null}
           {/* The canvas toolbar: add a table, add to the room, rules. */}
-          <div className={`sp-float sp-tools${sel || tipsShown ? " busy" : ""}`} role="toolbar" aria-label="Add to the plan">
+          <div className={`sp-float sp-tools${sel || tipsShown ? " busy" : ""}${three ? " sp-off" : ""}`} role="toolbar" aria-label="Add to the plan">
             <div className="sp-rel">
               <button className="sp-tool" aria-haspopup="menu" aria-expanded={menu === "table"} onClick={() => setMenu(menu === "table" ? null : "table")}>
                 <Icon d={I.plus} size={15} />
@@ -1737,6 +1834,7 @@ export default function Editor({ look, setLook, autoSeat, onStartOver }: { look:
                 <div className="sp-float sp-popwrap">
                   <AddRoomPanel
                     hasPlan={!!chart.bg}
+                    onRoomSize={pickRoom}
                     onAdd={addObject}
                     onRoom={() => {
                       setMenu(null);
@@ -1765,7 +1863,13 @@ export default function Editor({ look, setLook, autoSeat, onStartOver }: { look:
               {broken ? <span className="sp-badge" title={`${broken} not kept`}>{broken}</span> : chart.rules?.length ? <span className="sp-count">{chart.rules.length}</span> : null}
             </button>
           </div>
-          <div className={`sp-float sp-zoom${sel || tipsShown ? " busy" : ""}`}>
+          <div className={`sp-float sp-zoom${sel || tipsShown ? " busy" : ""}${three ? " is-3d" : ""}`}>
+            {desk ? (
+              <div className="sp-dim" role="group" aria-label="Plan or model">
+                <button aria-pressed={!three} onClick={() => setThree(false)} title="The plan, from above">2D</button>
+                <button aria-pressed={three} onClick={() => (setThree(true), setMenu(null), setMeasuring(false), setPicking(false), trackEvent("mesa_3d_open"))} title="The plan as a 1:50 model you can turn around">3D</button>
+              </div>
+            ) : null}
             <button className="sp-ib sp-hide-sm" aria-label="Zoom out" onClick={() => canvas.current?.zoomBy(1 / 1.4)}>
               <Icon d={<path d="M5 10h10" />} size={15} />
             </button>
@@ -1775,6 +1879,9 @@ export default function Editor({ look, setLook, autoSeat, onStartOver }: { look:
             </button>
             <button className="sp-ib" aria-label="Fit to screen" title="Fit to screen" onClick={() => canvas.current?.fit()}>
               <Icon d={I.fit} size={15} />
+            </button>
+            <button className="sp-ib sp-full" aria-label={full ? "Exit full screen" : "Full screen"} title={full ? "Exit full screen (Esc)" : "Full screen: just the plan"} aria-pressed={full} onClick={toggleFull}>
+              <Icon d={full ? I.unfull : I.full} size={15} />
             </button>
             <div className="sp-rel">
               <button className="sp-ib" aria-label="View: names, measurements and grid" title="View: names, measurements, grid and look" aria-expanded={menu === "view"} onClick={() => setMenu(menu === "view" ? null : "view")}>

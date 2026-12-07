@@ -1,4 +1,5 @@
 import { OBJ_LABEL, tableSize, uid, type Chart, type ObjType, type Table, type VenueObject, footprint } from "./model";
+import { boxInRoom } from "./room";
 import { nextTableLabel } from "./presets";
 
 // The venue's floor plan, as read by the AI reader (api/_lib/floorplan.ts), turned into the
@@ -165,6 +166,7 @@ function freeFloor(c: Chart, t: Table, placed: Set<string>, target?: { x: number
   for (let y = me.h / 2 + gap; y <= c.room.h - me.h / 2 - gap; y += 30)
     for (let x = me.w / 2 + gap; x <= c.room.w - me.w / 2 - gap; x += 30) {
       const a = { x0: x - me.w / 2 - gap, y0: y - me.h / 2 - gap, x1: x + me.w / 2 + gap, y1: y + me.h / 2 + gap };
+      if (!boxInRoom(c.room, a)) continue; // not in an L or U room's cut-away part
       if (boxes.some((b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0)) continue;
       const d = target ? Math.hypot(target.x - x, target.y - y) : near.length ? Math.min(...near.map((o) => Math.hypot(o.x - x, o.y - y))) : Math.hypot(x - c.room.w / 2, y - c.room.h / 2);
       if (d < bestD) {

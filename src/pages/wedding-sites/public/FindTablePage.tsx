@@ -6,6 +6,8 @@ import { normalizeEventContent } from "../content/normalize";
 import PasswordGate from "./PasswordGate";
 import SiteLoading from "./SiteLoading";
 import { getSitePassword, setSitePassword } from "./sitePassword";
+import TableMapView from "./TableMapView";
+import { loadTableMap, type TableMap } from "@/lib/tableMap";
 
 // /invite/:slug/table — guests type their name and see their table (Premium, the hosts
 // switch it on; supabase/guest-links.sql → find_table). Only close name matches answer,
@@ -22,6 +24,8 @@ export default function FindTablePage() {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ name: string; table_label: string }[] | null>(null);
+  // The room with their table marked, when the hosts sent a map from Mesa (loaded on the first find).
+  const [map, setMap] = useState<TableMap | null | undefined>(undefined);
 
   useEffect(() => {
     (async () => {
@@ -43,6 +47,7 @@ export default function FindTablePage() {
     const { data } = await supabase.rpc("find_table", { p_slug: slug, p_name: name.trim(), p_password: password || null });
     setResult((data ?? []) as { name: string; table_label: string }[]);
     setBusy(false);
+    if (map === undefined && (data ?? []).length) setMap(await loadTableMap(slug, password || null));
   };
 
   if (load.status === "loading") return <SiteLoading />;
@@ -96,6 +101,7 @@ export default function FindTablePage() {
                     <div key={r.name} style={{ background: "#fff", borderRadius: 20, padding: "22px 20px", border: "1px solid #e6e0d4", marginBottom: 10 }}>
                       <p style={{ margin: 0, fontSize: 15, color: MUTED }}>{r.name}</p>
                       <p style={{ margin: "6px 0 0", fontFamily: "Georgia, 'Times New Roman', serif", fontSize: 40, lineHeight: 1.1 }}>Table {r.table_label.replace(/^table\s*/i, "")}</p>
+                      {map && result.findIndex((x) => x.table_label === r.table_label) === result.indexOf(r) ? <TableMapView map={map} label={r.table_label} /> : null}
                     </div>
                   ))
                 ) : (

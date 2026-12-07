@@ -48,10 +48,10 @@ const LOOK_KEY = "seating:look:v2";
 
 function initialLook(): Look {
   const q = new URLSearchParams(window.location.search).get("look");
-  if (q === "a" || q === "b" || q === "c") return q;
+  if (q === "a" || q === "b" || q === "c" || q === "d") return q;
   try {
     const s = localStorage.getItem(LOOK_KEY);
-    if (s === "a" || s === "b" || s === "c") return s;
+    if (s === "a" || s === "b" || s === "c" || s === "d") return s;
   } catch {
     /* default */
   }

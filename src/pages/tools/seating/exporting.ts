@@ -1,4 +1,5 @@
 import { CHAIR, contentBounds, dims, initials, isHonorific, isRound, seatOffsets, tablePath, topRadius, type Chart, type Guest } from "./model";
+import { roomPath } from "./room";
 import { OBJ_ICON } from "./icons";
 import { downloadCsv } from "@/lib/csv";
 import { PAPER, drawFit, savePdf, svgImage, type Page, type Paper } from "./pdf";
@@ -89,8 +90,14 @@ export function planSvg(chart: Chart, opts: { title?: boolean; credit?: boolean;
     s += `<text x="${W / 2}" y="${pad + tf * 0.75 + Math.max(50, pt(15))}" text-anchor="middle" font-family="${SANS}" font-size="${Math.max(22, pt(7))}" letter-spacing="${Math.max(5, pt(1.6))}" fill="${MUTED}">SEATING PLAN · ${chart.guests.filter((g) => g.tableId).length} GUESTS · ${chart.tables.length} TABLES</text>`;
   }
   s += `<g transform="translate(${ox} ${oy})">`;
-  s += `<rect x="0" y="0" width="${chart.room.w}" height="${chart.room.h}" rx="8" fill="#fffef9" stroke="${INK}" stroke-width="${Math.max(4, pt(1.2))}"/>`;
-  s += `<rect x="12" y="12" width="${chart.room.w - 24}" height="${chart.room.h - 24}" rx="3" fill="none" stroke="${INK}" stroke-opacity="0.22" stroke-width="${Math.max(1.5, pt(0.4))}"/>`;
+  if (chart.room.cuts?.length) {
+    // an L or U room: the same wall and inner line, following its outline
+    s += `<path d="${roomPath(chart.room)}" fill="#fffef9" stroke="${INK}" stroke-linejoin="round" stroke-width="${Math.max(4, pt(1.2))}"/>`;
+    s += `<path d="${roomPath(chart.room, 12)}" fill="none" stroke="${INK}" stroke-opacity="0.22" stroke-width="${Math.max(1.5, pt(0.4))}"/>`;
+  } else {
+    s += `<rect x="0" y="0" width="${chart.room.w}" height="${chart.room.h}" rx="8" fill="#fffef9" stroke="${INK}" stroke-width="${Math.max(4, pt(1.2))}"/>`;
+    s += `<rect x="12" y="12" width="${chart.room.w - 24}" height="${chart.room.h - 24}" rx="3" fill="none" stroke="${INK}" stroke-opacity="0.22" stroke-width="${Math.max(1.5, pt(0.4))}"/>`;
+  }
   const objFont = Math.max(20, pt(6.5));
   for (const o of chart.objects) {
     const tall = o.h > o.w * 1.6;

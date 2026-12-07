@@ -1,4 +1,4 @@
-import { CHAIR, CHAIR_GAP, OBJ_LABEL, defaultRectWidth, footprint, freeSeats, roundRadius, uid, type Category, type Chart, type ChartKind, type ObjType, type Table, type VenueObject } from "./model";
+import { CHAIR, CHAIR_GAP, OBJ_LABEL, defaultRectWidth, footprint, freeSeats, resizeRoom, roundRadius, uid, type Category, type Chart, type ChartKind, type ObjType, type Table, type VenueObject } from "./model";
 
 // Ready-made rooms, sized to the guest count and kept as small as a real venue would be.
 // Centimetres. Tables are spaced by their own size plus a 70 cm walkway between chair backs
@@ -219,7 +219,7 @@ export function seatByTableLabels(c: Chart, want: Record<string, string>): numbe
       added++;
       if (y + 300 > c.room.h) {
         const grow = y + 300 - c.room.h;
-        c.room.h += grow;
+        resizeRoom(c, { x0: 0, y0: 0, x1: c.room.w, y1: c.room.h + grow }); // an L's cut-away corner keeps to its wall
         for (const o of c.objects) if (o.type === "entrance" || o.type === "gifts") o.y += grow;
       }
     }

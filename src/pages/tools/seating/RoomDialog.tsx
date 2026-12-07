@@ -1,5 +1,5 @@
 import { useState, type PointerEvent as RPointerEvent } from "react";
-import { contentBounds, uid, type Chart } from "./model";
+import { contentBounds, resizeRoom, uid, type Chart } from "./model";
 import { bgImage, commit, setBgImage } from "./store";
 import PlanReader from "./PlanRead";
 import { toDataUrl } from "./venue";
@@ -46,9 +46,7 @@ export default function RoomDialog({
     const h = toCm(hm);
     if (!(w >= 300 && w <= 20000 && h >= 300 && h <= 20000)) return setErr(ft ? "Use a size between 10 and 650 feet." : "Use a size between 3 and 200 metres.");
     setErr("");
-    commit((c) => {
-      c.room = { w, h };
-    });
+    commit((c) => resizeRoom(c, { x0: 0, y0: 0, x1: w, y1: h })); // an L or U keeps its shape
     onFit();
   };
 

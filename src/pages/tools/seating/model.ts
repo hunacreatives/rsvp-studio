@@ -2,6 +2,8 @@
 // seating_charts for signed-in hosts. Units are centimetres, so rooms and tables keep
 // real sizes (a 10-seat round is 1.83 m across) and a traced venue plan can be scaled.
 
+import { inRoom, refitCuts, type Room } from "./room";
+
 export type Shape = "round" | "rect" | "head" | "sweetheart" | "ushape" | "lshape" | "cocktail";
 export type Category = "vip" | "entourage" | "bride" | "groom" | "family" | "friends" | "work" | "court" | "kids" | "other";
 export type ObjType = "stage" | "dance" | "buffet" | "dj" | "bar" | "cake" | "photo" | "entrance" | "gifts" | "lechon" | "exit" | "restroom" | "pillar" | "custom";
@@ -133,7 +135,8 @@ export interface Chart {
     dayAt?: string;
   };
   kind: ChartKind;
-  room: { w: number; h: number };
+  /** The room: a width × depth box, with corners or notches cut away for L and U rooms (room.ts). */
+  room: Room;
   tables: Table[];
   objects: VenueObject[];
   groups: Group[];
@@ -304,6 +307,47 @@ export function seatOffsets(t: Table): [number, number][] {
   return out;
 }
 
+/** The table top's outline, centre-relative (before turning), as a polygon: the shapes of
+ *  tablePath, with rounds as a 48-gon. Drawn chairs and the 3D model face its nearest edge. */
+export function tableOutline(t: Table): [number, number][] {
+  if (isRound(t)) {
+    const r = topRadius(t);
+    return Array.from({ length: 48 }, (_, i) => [Math.cos((i / 48) * Math.PI * 2) * r, Math.sin((i / 48) * Math.PI * 2) * r] as [number, number]);
+  }
+  const { w, h } = dims(t);
+  const X = -w / 2, Y = -h / 2;
+  if (t.shape === "ushape") return [[X, Y], [X + ARM, Y], [X + ARM, Y + h - ARM], [X + w - ARM, Y + h - ARM], [X + w - ARM, Y], [X + w, Y], [X + w, Y + h], [X, Y + h]];
+  if (t.shape === "lshape") return [[X, Y], [X + w, Y], [X + w, Y + ARM], [X + ARM, Y + ARM], [X + ARM, Y + h], [X, Y + h]];
+  const r = t.shape === "sweetheart" ? Math.min(h / 2, 34) : 6;
+  const pts: [number, number][] = [];
+  const corner = (cx: number, cy: number, a0: number) => { for (let k = 0; k <= 4; k++) { const a = a0 + (k / 4) * (Math.PI / 2); pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } };
+  corner(X + w - r, Y + r, -Math.PI / 2);
+  corner(X + w - r, Y + h - r, 0);
+  corner(X + r, Y + h - r, Math.PI / 2);
+  corner(X + r, Y + r, Math.PI);
+  return pts;
+}
+
+/** The nearest point of the table's edge to a centre-relative point (both before turning). */
+export function nearestEdge(t: Table, px: number, py: number, outline = tableOutline(t)): [number, number] {
+  if (isRound(t)) {
+    const d = Math.hypot(px, py) || 1;
+    const r = topRadius(t);
+    return [(px / d) * r, (py / d) * r];
+  }
+  let best: [number, number] = [0, 0], bd = Infinity;
+  for (let i = 0; i < outline.length; i++) {
+    const [ax, ay] = outline[i], [bx, by] = outline[(i + 1) % outline.length];
+    const dx = bx - ax, dy = by - ay;
+    const L = dx * dx + dy * dy || 1;
+    const u = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L));
+    const qx = ax + u * dx, qy = ay + u * dy;
+    const d = (qx - px) ** 2 + (qy - py) ** 2;
+    if (d < bd) { bd = d; best = [qx, qy]; }
+  }
+  return best;
+}
+
 // ---- footprints (snapping, distances, fit) --------------------------------------------
 export type Box = { x0: number; y0: number; x1: number; y1: number };
 
@@ -439,6 +483,25 @@ export function freeSeats(t: Table, seated: Guest[]): number[] {
 }
 
 /** Bounds of everything in the room, for "fit to screen" and exports. */
+/** The room's walls moved: the new box in the room's own centimetres (x0 or y0 below zero when it
+ *  grew to the left or up). Its top-left corner is always 0,0, so when that corner moves
+ *  everything on the plan (and the venue's floor plan under it) shifts with it and stays put. */
+export function resizeRoom(c: Chart, b: { x0: number; y0: number; x1: number; y1: number }) {
+  const dx = -Math.round(b.x0), dy = -Math.round(b.y0);
+  const was = { w: c.room.w, h: c.room.h };
+  const now = { w: Math.round(b.x1 - b.x0), h: Math.round(b.y1 - b.y0) };
+  const cuts = refitCuts(c.room.cuts, was, now, dx, dy);
+  c.room = cuts?.length ? { ...now, cuts } : now;
+  if (!dx && !dy) return;
+  for (const it of [...c.tables, ...c.objects]) { it.x += dx; it.y += dy; }
+  if (c.bg) { c.bg.x += dx; c.bg.y += dy; }
+}
+
+/** Tables whose middle is outside the room's walls. */
+export function tablesOutside(c: Chart) {
+  return c.tables.filter((t) => !inRoom(c.room, t.x, t.y)).length;
+}
+
 export function contentBounds(chart: Chart) {
   let x0 = 0, y0 = 0, x1 = chart.room.w, y1 = chart.room.h;
   for (const t of chart.tables) {

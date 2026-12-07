@@ -66,6 +66,7 @@
   --guide-fg: #1a0610;
 }
 .sp[data-look="b"],
+.sp[data-look="d"],
 .spx {
   --guide: #d6337f;
   --guide-fg: #fff;
@@ -281,6 +282,10 @@
 .sp-kbd { font-size: 11px; border: 1px solid var(--bar-line); border-radius: 6px; padding: 1px 6px; opacity: 0.75; flex: none; }
 
 .sp-main { display: grid; grid-template-columns: 300px 1fr; min-height: 0; position: relative; }
+/* Full screen: just the plan (the top bar and guest list step aside; dialogs still open over it) */
+.sp.is-full { grid-template-rows: minmax(0, 1fr); }
+.sp.is-full > .sp-bar, .sp.is-full .sp-main > .sp-panel { display: none; }
+.sp.is-full .sp-main { grid-template-columns: minmax(0, 1fr); }
 
 /* ---- guest panel ---- */
 .sp-panel {
@@ -449,7 +454,7 @@
 .tbl { cursor: pointer; }
 .tbl .shade { fill: url(#sp-shade); pointer-events: none; }
 .tbl .shade-r { fill: var(--room-sh); stroke: none; pointer-events: none; }
-.sp[data-look="b"] .tbl .shade-r { fill: rgba(0, 7, 39, 0.05); }
+.sp[data-look="b"] .tbl .shade-r, .sp[data-look="d"] .tbl .shade-r { fill: rgba(0, 7, 39, 0.05); }
 .tbl .top { fill: var(--tb-fill); stroke: var(--tb-track); stroke-width: 4; }
 /* how full it is: a slim arc on the table's edge, gold once every seat is taken */
 .tbl .ring { fill: none; stroke: var(--ring); stroke-opacity: 0.7; stroke-width: 4.5; stroke-linecap: round; transition: stroke-dasharray 0.35s ease, stroke 0.35s, stroke-opacity 0.35s; }
@@ -523,7 +528,7 @@
    Dark looks invert it and drop the white (screen), so only the lines show, light, like a
    blueprint; the paper look keeps dark lines and drops the white (multiply). */
 .sp-bgimg { pointer-events: none; filter: grayscale(1) invert(1); mix-blend-mode: screen; }
-.sp[data-look="b"] .sp-bgimg { filter: grayscale(1) contrast(1.15); mix-blend-mode: multiply; }
+.sp[data-look="b"] .sp-bgimg, .sp[data-look="d"] .sp-bgimg { filter: grayscale(1) contrast(1.15); mix-blend-mode: multiply; }
 
 /* venue plan: measure a line, then the room's corners */
 .sp-cal { display: flex; flex-direction: column; gap: 10px; }
@@ -788,7 +793,7 @@
 .sp-chipbtn { all: unset; box-sizing: border-box; cursor: pointer; height: 34px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--float-line); font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; transition: background 0.15s; }
 .sp-chipbtn:hover { background: color-mix(in srgb, var(--float-fg) 9%, transparent); }
 .sp-chipbtn:focus-visible { outline: 2px solid var(--sel); outline-offset: 2px; }
-.sp-looks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.sp-looks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .sp-look { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; text-align: center; }
 .sp-look__pv { display: block; aspect-ratio: 40 / 26; border-radius: 9px; border: 1px solid var(--float-line); overflow: hidden; }
 .sp-look[aria-pressed="true"] .sp-look__pv { box-shadow: 0 0 0 2px var(--float-bg), 0 0 0 4px var(--sel); }
@@ -1337,6 +1342,13 @@ textarea.mesa-field { padding: 12px 16px; resize: vertical; min-height: 190px; }
 .obj.picked rect, .obj.picked circle, .obj.picked path.body { stroke: var(--sel); stroke-width: 2; stroke-dasharray: 6 4; }
 .sp-rs rect { fill: #fff; stroke: var(--sel); stroke-width: 1.5; vector-effect: non-scaling-stroke; transform: scale(var(--hk, 1)); transform-box: fill-box; transform-origin: center; }
 .sp-rs.e { cursor: ew-resize; } .sp-rs.n { cursor: ns-resize; } .sp-rs.c { cursor: nwse-resize; }
+.sp-rs.c2 { cursor: nesw-resize; }
+/* The room picked: wall line in the selection colour; its size label reads as a button */
+.sp-roomsel .room-on { fill: none; stroke: var(--sel); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.sp-roomlabel { cursor: pointer; }
+.sp-room-tip { margin: -4px 0 0; font-size: 12px; color: var(--float-muted, inherit); opacity: 0.75; }
+.sp-roomlabel .room-size { pointer-events: auto; }
+.sp-roomlabel:hover .room-size, .sp-roomlabel.on .room-size { fill: var(--sel); }
 @media (pointer: coarse) { .sp-rs rect { transform: scale(calc(var(--hk, 1) * 1.6)); } }
 
 /* Rulers along the top and left (drawn by Canvas.tsx paintRulers) */
@@ -1411,3 +1423,106 @@ textarea.mesa-field { padding: 12px 16px; resize: vertical; min-height: 190px; }
 .sp-insp { transition: opacity 0.18s ease, transform 0.18s ease; }
 .sp-dragging .sp-insp { opacity: 0; pointer-events: none; transform: translateY(24px); }
 @media (prefers-reduced-motion: reduce) { .sp-insp { transition: none; } }
+
+/* ---- 3D model (laptops and desktops). The model brings its own studio: a warm-grey sweep. */
+.sp-3d { position: absolute; inset: 0; z-index: 2; background: #878581; overflow: hidden; }
+/* the Inspector, notes and toolbars that come after it in the cell stay on top of the model */
+.sp-3d ~ .sp-float { z-index: 5; }
+.sp-3d__host { position: absolute; inset: 0; }
+.sp-3d canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 500ms ease; cursor: grab; touch-action: none; }
+.sp-3d canvas:active { cursor: grabbing; }
+.sp-3d[data-ready] canvas { opacity: 1; }
+.sp-3d__note { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: 500 13px/1.4 var(--sans); color: rgba(255, 255, 249, 0.86); text-align: center; padding: 24px; }
+.sp-3d__views { left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; gap: 2px; padding: 4px; border-radius: 14px; z-index: 4; }
+.sp-3d__views button { font: 600 12px/1 var(--sans); color: inherit; background: none; border: 0; border-radius: 10px; padding: 9px 14px; cursor: pointer; white-space: nowrap; }
+.sp-3d__views button:hover { background: var(--hover); }
+.sp-3d__views button[aria-pressed="true"] { background: color-mix(in srgb, var(--float-fg) 14%, transparent); }
+.sp-off { display: none !important; }
+/* 2D | 3D in the zoom pill; in 3D the 2D zoom and view controls step aside */
+.sp-dim { display: flex; gap: 2px; padding-right: 4px; margin-right: 2px; border-right: 1px solid color-mix(in srgb, var(--float-fg) 14%, transparent); }
+.sp-dim button { font: 600 12px/1 var(--sans); color: inherit; background: none; border: 0; border-radius: 8px; padding: 7px 9px; cursor: pointer; }
+.sp-dim button[aria-pressed="true"] { background: color-mix(in srgb, var(--float-fg) 14%, transparent); }
+.sp-zoom.is-3d > :not(.sp-dim, .sp-full) { display: none; }
+
+
+/* ---- Look d, "Model": the plan as the 1:50 card-and-basswood model, seen flat from above.
+   A cream mount board instead of a dot grid, a white card room, basswood chairs, place cards
+   tinted by group, drawn venue objects. Mesa yellow is kept for the couple; no sparkles. */
+.sp[data-look="d"] {
+  --cv-bg: #e4ddcf;
+  --dot-major: transparent;
+  --dot-minor: transparent;
+  --grid-minor: rgba(90, 72, 40, 0.05);
+  --grid-major: rgba(90, 72, 40, 0.08);
+  --room: #cfc7b7;
+  --room-fill: #f6f4ef;
+  --room-sh: rgba(60, 45, 20, 0.07);
+  --obj-fill: #efece5;
+  --obj-line: #d2cbbd;
+  --obj-fg: #8a8170;
+  --tb-fill: #fbfaf7;
+  --tb-track: #e4dfd4;
+  --ring: #8a6a48;
+  --ring-full: #c9a227;
+  --tb-fg: #1d1a16;
+  --name-fg: #3a342b;
+  --seat-empty: #c7b48f;
+  --btn-bg: #000727;
+  --btn-fg: #fffff9;
+  --sel: #000727;
+  --wood: #d9c39c;
+  --wood-back: #c4a77a;
+  --wood-edge: #a8885c;
+  --card: #fffdf8;
+  --card-line: rgba(29, 26, 22, 0.32);
+}
+.sp[data-look="d"] .room { stroke-width: 7; }
+.sp[data-look="d"] .room-in { display: none; }
+.sp[data-look="d"] .tbl .top { stroke: rgba(29, 26, 22, 0.14); stroke-width: 1.5; filter: drop-shadow(0 6px 5px rgba(60, 45, 20, 0.12)); }
+.sp[data-look="d"] .tbl .num { font-weight: 500; }
+.sp[data-look="d"] .tbl .note { font: italic 500 15px var(--serif); letter-spacing: 0; text-transform: none; }
+.sp[data-look="d"] .sp-spark { display: none; }
+
+/* seats: a basswood chair and, when someone sits there, their place card */
+.m3, .art { display: none; }
+.sp[data-look="d"] .m3 { display: inline; }
+.sp[data-look="d"] .seat circle, .sp[data-look="d"] .seat text.ini { display: none; }
+.m3 .ch { fill: var(--wood); stroke: var(--wood-edge); stroke-width: 1; }
+.m3 .bk { fill: var(--wood-back); stroke: var(--wood-edge); stroke-width: 1; }
+.seat:not(.on) .m3 { opacity: 0.62; }
+.m3 .cd { fill: color-mix(in srgb, var(--cc, #fff) 34%, var(--card)); stroke: var(--card-line); stroke-width: 1; }
+.seat.sel .m3 .cd, .seat.hit .m3 .cd { stroke: var(--sel); stroke-width: 3; }
+.seat.hit .m3 .cd { stroke: var(--ring-full); }
+.seat.gone .m3 .cd { fill: var(--card); stroke-dasharray: 4 3; }
+.seat.sel .m3 .ch { stroke: var(--sel); stroke-width: 2.5; }
+.day .seat:not(.on) .m3 .ch { stroke: var(--ring-full); stroke-dasharray: 5 4; stroke-width: 2; }
+
+/* venue objects drawn, not labelled boxes */
+.sp[data-look="d"] .art { display: inline; }
+.sp[data-look="d"] .obj .ico { display: none; }
+.sp[data-look="d"] .obj text { font: italic 500 17px var(--serif); letter-spacing: 0; text-transform: none; fill: color-mix(in srgb, var(--obj-fg) 80%, transparent); }
+.sp[data-look="d"] .obj[data-obj] rect:first-of-type { rx: 3px; }
+.art { pointer-events: none; }
+.art .deck { fill: none; stroke: rgba(138, 106, 72, 0.32); stroke-width: 1; }
+.sp[data-look="d"] .obj:has(.deck) > rect { fill: #e5d3b0; stroke: #c2a77c; }
+.art .dish, .art .spk, .art .box { fill: #fbfaf7; stroke: rgba(29, 26, 22, 0.28); stroke-width: 1; }
+.art .spk { fill: #3a342b; }
+.art .ribbon { fill: none; stroke: #c9a227; stroke-width: 2; }
+.art .tray { fill: #e2cda6; stroke: #b09068; stroke-width: 1; }
+.art .pig { fill: #c4935f; stroke: #8a6a48; stroke-width: 1; }
+.art .snout { fill: #b07f4f; }
+.art .pig-l { fill: none; stroke: #8a6a48; stroke-width: 3; stroke-linecap: round; }
+.art .tier { fill: #fbfaf7; stroke: rgba(29, 26, 22, 0.22); stroke-width: 1; }
+.art .drop { fill: none; stroke: #b9b2a3; stroke-width: 6; stroke-linecap: round; }
+.sp[data-look="d"] .seat text.nm { font: 500 14px var(--serif); }
+/* 3D: light, tour and picture, top left of the model */
+.sp-3d__hint { left: 50%; top: 14px; transform: translateX(-50%); margin: 0; padding: 10px 16px; border-radius: 12px; font: 500 13px/1.4 var(--sans); white-space: nowrap; z-index: 4; pointer-events: none; animation: sp-hint 0.35s ease-out; }
+@keyframes sp-hint { from { opacity: 0; transform: translate(-50%, -6px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (max-width: 1180px) { .sp-3d__hint { top: 64px; } }
+.sp-3d__side { left: 14px; top: 14px; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 14px; z-index: 4; }
+.sp-3d__side button, .sp-3d__seg button { font: 600 12px/1 var(--sans); color: inherit; background: none; border: 0; border-radius: 10px; padding: 8px 12px; cursor: pointer; white-space: nowrap; }
+.sp-3d__side button:hover:not(:disabled) { background: var(--hover); }
+.sp-3d__side button:disabled { opacity: 0.55; cursor: progress; }
+.sp-3d__seg { display: flex; gap: 2px; }
+.sp-3d__side button[aria-pressed="true"] { background: color-mix(in srgb, var(--float-fg) 14%, transparent); }
+.sp-3d__div { width: 1px; align-self: stretch; margin: 4px 2px; background: color-mix(in srgb, var(--float-fg) 14%, transparent); }

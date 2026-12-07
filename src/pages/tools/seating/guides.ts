@@ -1,4 +1,8 @@
 import { footprint, objBox, squareTurn, topBox, type Box, type Chart } from "./model";
+import type { Room } from "./room";
+
+/** An L or U room's cut-away parts, as boxes: their edges are walls too. */
+const cutBoxes = (room: Room): Box[] => (room.cuts ?? []).map((c) => ({ x0: c.x, y0: c.y, x1: c.x + c.w, y1: c.y + c.h }));
 
 // While something is dragged on the plan: how far it is from its neighbours and the walls,
 // and (Canva-style smart guides) where it lines up with them. Pure geometry, in room
@@ -30,8 +34,10 @@ export type Measure = { x1: number; y1: number; x2: number; y2: number; d: numbe
  * (they overlap the other way), or the wall when nothing is in between. Overlapping items
  * aren't measured: there's no walkway to show.
  */
-export function nearestGaps(foot: Box, items: Item[], room: { w: number; h: number }): Measure[] {
+export function nearestGaps(foot: Box, items0: Item[], room: Room): Measure[] {
   const out: Measure[] = [];
+  // the inner walls of an L or U room stand in the way like anything else (measured as a wall)
+  const items = [...items0, ...cutBoxes(room).map((b) => ({ id: "", foot: b }) as Item)];
   const midY = (a: Box, b: Box) => (Math.max(a.y0, b.y0) + Math.min(a.y1, b.y1)) / 2;
   const midX = (a: Box, b: Box) => (Math.max(a.x0, b.x0) + Math.min(a.x1, b.x1)) / 2;
   const facingY = items.filter((i) => i.foot.y0 < foot.y1 && i.foot.y1 > foot.y0);
@@ -40,19 +46,19 @@ export function nearestGaps(foot: Box, items: Item[], room: { w: number; h: numb
   const cy = (foot.y0 + foot.y1) / 2;
 
   const left = facingY.filter((i) => i.foot.x1 <= foot.x0).sort((a, b) => b.foot.x1 - a.foot.x1)[0];
-  if (left) out.push({ x1: left.foot.x1, x2: foot.x0, y1: midY(left.foot, foot), y2: midY(left.foot, foot), d: foot.x0 - left.foot.x1, wall: false, to: left.id });
+  if (left) out.push({ x1: left.foot.x1, x2: foot.x0, y1: midY(left.foot, foot), y2: midY(left.foot, foot), d: foot.x0 - left.foot.x1, wall: !left.id, to: left.id || undefined });
   else if (foot.x0 > 0) out.push({ x1: 0, x2: foot.x0, y1: cy, y2: cy, d: foot.x0, wall: true });
 
   const right = facingY.filter((i) => i.foot.x0 >= foot.x1).sort((a, b) => a.foot.x0 - b.foot.x0)[0];
-  if (right) out.push({ x1: foot.x1, x2: right.foot.x0, y1: midY(right.foot, foot), y2: midY(right.foot, foot), d: right.foot.x0 - foot.x1, wall: false, to: right.id });
+  if (right) out.push({ x1: foot.x1, x2: right.foot.x0, y1: midY(right.foot, foot), y2: midY(right.foot, foot), d: right.foot.x0 - foot.x1, wall: !right.id, to: right.id || undefined });
   else if (foot.x1 < room.w) out.push({ x1: foot.x1, x2: room.w, y1: cy, y2: cy, d: room.w - foot.x1, wall: true });
 
   const up = facingX.filter((i) => i.foot.y1 <= foot.y0).sort((a, b) => b.foot.y1 - a.foot.y1)[0];
-  if (up) out.push({ x1: midX(up.foot, foot), x2: midX(up.foot, foot), y1: up.foot.y1, y2: foot.y0, d: foot.y0 - up.foot.y1, wall: false, to: up.id });
+  if (up) out.push({ x1: midX(up.foot, foot), x2: midX(up.foot, foot), y1: up.foot.y1, y2: foot.y0, d: foot.y0 - up.foot.y1, wall: !up.id, to: up.id || undefined });
   else if (foot.y0 > 0) out.push({ x1: cx, x2: cx, y1: 0, y2: foot.y0, d: foot.y0, wall: true });
 
   const down = facingX.filter((i) => i.foot.y0 >= foot.y1).sort((a, b) => a.foot.y0 - b.foot.y0)[0];
-  if (down) out.push({ x1: midX(down.foot, foot), x2: midX(down.foot, foot), y1: foot.y1, y2: down.foot.y0, d: down.foot.y0 - foot.y1, wall: false, to: down.id });
+  if (down) out.push({ x1: midX(down.foot, foot), x2: midX(down.foot, foot), y1: foot.y1, y2: down.foot.y0, d: down.foot.y0 - foot.y1, wall: !down.id, to: down.id || undefined });
   else if (foot.y1 < room.h) out.push({ x1: cx, x2: cx, y1: foot.y1, y2: room.h, d: room.h - foot.y1, wall: true });
 
   return out;
@@ -77,8 +83,11 @@ const ys = (b: Box) => [b.y0, (b.y0 + b.y1) / 2, b.y1];
  * centred between two. Always called with the raw (unsnapped) position, so nothing sticks.
  * A box turned at an odd angle lines up by its centre only (its edges aren't real).
  */
-export function snapMove(moving: Item, items: Item[], room: { w: number; h: number }, tol: number): Snap {
+export function snapMove(moving: Item, items: Item[], room: Room, tol: number): Snap {
   const roomBox: Box = { x0: 0, y0: 0, x1: room.w, y1: room.h };
+  // walls to line up with: the room's, and an L or U room's inner walls
+  const wallXs = [...xs(roomBox), ...cutBoxes(room).flatMap((b) => [b.x0, b.x1])];
+  const wallYs = [...ys(roomBox), ...cutBoxes(room).flatMap((b) => [b.y0, b.y1])];
   const mine = (axis: "x" | "y") => (moving.turned ? [axis === "x" ? xs(moving.top)[1] : ys(moving.top)[1]] : axis === "x" ? xs(moving.top) : ys(moving.top));
   const theirs = (i: Item, axis: "x" | "y") => (i.turned ? [axis === "x" ? xs(i.top)[1] : ys(i.top)[1]] : axis === "x" ? xs(i.top) : ys(i.top));
 
@@ -86,7 +95,7 @@ export function snapMove(moving: Item, items: Item[], room: { w: number; h: numb
     let best = Infinity;
     for (const m of mine(axis)) {
       for (const i of items) for (const t of theirs(i, axis)) if (Math.abs(t - m) <= tol && Math.abs(t - m) < Math.abs(best)) best = t - m;
-      for (const t of axis === "x" ? xs(roomBox) : ys(roomBox)) if (Math.abs(t - m) <= tol && Math.abs(t - m) < Math.abs(best)) best = t - m;
+      for (const t of axis === "x" ? wallXs : wallYs) if (Math.abs(t - m) <= tol && Math.abs(t - m) < Math.abs(best)) best = t - m;
     }
     const gap = spacing(moving.foot, items.map((i) => i.foot), axis, tol);
     if (gap && Math.abs(gap.delta) < Math.abs(best)) return { delta: gap.delta, gap: true };
@@ -109,7 +118,7 @@ export function snapMove(moving: Item, items: Item[], room: { w: number; h: numb
         const y0 = Math.min(top.y0, ...hits.map((h) => h.top.y0));
         const y1 = Math.max(top.y1, ...hits.map((h) => h.top.y1));
         guides.push({ x1: m, x2: m, y1: y0, y2: y1 });
-      } else if (xs(roomBox).some((t) => Math.abs(t - m) < 0.5)) guides.push({ x1: m, x2: m, y1: 0, y2: room.h });
+      } else if (wallXs.some((t) => Math.abs(t - m) < 0.5)) guides.push({ x1: m, x2: m, y1: 0, y2: room.h });
     }
   }
   if (sy && !sy.gap) {
@@ -119,7 +128,7 @@ export function snapMove(moving: Item, items: Item[], room: { w: number; h: numb
         const x0 = Math.min(top.x0, ...hits.map((h) => h.top.x0));
         const x1 = Math.max(top.x1, ...hits.map((h) => h.top.x1));
         guides.push({ x1: x0, x2: x1, y1: m, y2: m });
-      } else if (ys(roomBox).some((t) => Math.abs(t - m) < 0.5)) guides.push({ x1: 0, x2: room.w, y1: m, y2: m });
+      } else if (wallYs.some((t) => Math.abs(t - m) < 0.5)) guides.push({ x1: 0, x2: room.w, y1: m, y2: m });
     }
   }
   const gaps = [...(sx?.gap ? equalGaps(at.foot, items.map((i) => i.foot), "x") : []), ...(sy?.gap ? equalGaps(at.foot, items.map((i) => i.foot), "y") : [])];
@@ -200,7 +209,7 @@ export function unionItem(items: Item[]): Item | null {
  * One edge being dragged (resizing): the nearest edge or centre of another item, or of the
  * room, on that axis within `tol`. Returns the snapped position and the guide to draw.
  */
-export function snapEdge(v: number, axis: "x" | "y", span: [number, number], items: Item[], room: { w: number; h: number }, tol: number): { v: number; guide: Guide | null } {
+export function snapEdge(v: number, axis: "x" | "y", span: [number, number], items: Item[], room: Room, tol: number): { v: number; guide: Guide | null } {
   let best: number | null = null;
   let hit: Item | null = null;
   const consider = (t: number, i: Item | null) => {
@@ -210,7 +219,7 @@ export function snapEdge(v: number, axis: "x" | "y", span: [number, number], ite
     }
   };
   for (const i of items) if (!i.turned) for (const t of axis === "x" ? xs(i.top) : ys(i.top)) consider(t, i);
-  for (const t of axis === "x" ? [0, room.w / 2, room.w] : [0, room.h / 2, room.h]) consider(t, null);
+  for (const t of axis === "x" ? [0, room.w / 2, room.w, ...cutBoxes(room).flatMap((b) => [b.x0, b.x1])] : [0, room.h / 2, room.h, ...cutBoxes(room).flatMap((b) => [b.y0, b.y1])]) consider(t, null);
   if (best === null) return { v, guide: null };
   const b = best as number;
   const h = hit as Item | null;

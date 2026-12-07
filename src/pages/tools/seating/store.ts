@@ -30,7 +30,12 @@ const ChartSchema = z.object({
     .object({ eventId: z.string().max(60), slug: z.string().max(80).nullable(), finder: z.boolean().optional(), syncedAt: z.number().optional(), seen: z.record(z.string().max(80), z.string().max(20)).optional(), dayAt: z.string().max(40).optional() })
     .optional(),
   kind: z.enum(["wedding", "debut", "lauriat", "party", "blank"]),
-  room: z.object({ w: z.number().min(200).max(20000), h: z.number().min(200).max(20000) }),
+  room: z.object({
+    w: z.number().min(200).max(20000),
+    h: z.number().min(200).max(20000),
+    // an L or U room: the parts cut away from the box (room.ts)
+    cuts: z.array(z.object({ x: z.number(), y: z.number(), w: z.number().min(0), h: z.number().min(0) })).max(4).optional(),
+  }),
   tables: z
     .array(
       z.object({

@@ -1,6 +1,7 @@
 import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { nearestWall, refitCuts, roomPath, roomWalls, type Room, type RoomCut } from "./room";
 import { OBJ_ICON } from "./icons";
-import { CHAIR, contentBounds, dims, footprint, squareTurn, initials, isHonorific, isRound, objBox, ruleBreaks, rotate, seatOffsets, tablePath, tableSize, topRadius, type Box, type Category, type Chart, type Guest, type Table, type VenueObject } from "./model";
+import { CHAIR, contentBounds, dims, footprint, squareTurn, initials, isHonorific, isRound, objBox, ruleBreaks, rotate, seatOffsets, tablePath, tableOutline, nearestEdge, tableSize, topRadius, type Box, type Category, type Chart, type Guest, type Table, type VenueObject } from "./model";
 import { trackDrag, type DropTarget } from "./drag";
 import { WALKWAY, WALL_GAP } from "./check";
 import { itemsOf, nearestGaps, rulerStep, shift, snapEdge, snapMove, unionItem, type GapMark, type Guide, type Item, type Measure } from "./guides";
@@ -77,6 +78,14 @@ interface Props {
   /** The last measurement, kept on the plan until cleared. */
   tape?: { x1: number; y1: number; x2: number; y2: number } | null;
   onTape?(t: { x1: number; y1: number; x2: number; y2: number } | null): void;
+  /** The room itself is selected: handles on its walls and corners resize it. */
+  roomSel?: boolean;
+  /** A tap on the room's wall line or its size label. */
+  onSelectRoom?(): void;
+  /** Walls let go: the room's new box in its own centimetres (x0/y0 below 0 when it grew left or up). */
+  onRoomResize?(box: RoomBox): void;
+  /** A cut-out's inner wall let go (L and U rooms): its new rectangle. */
+  onRoomCut?(i: number, cut: RoomCut): void;
   /** Right-click: what's under the pointer, where on the plan, and where on screen. */
   onContext?(target: CtxTarget, world: { x: number; y: number }, screen: { x: number; y: number }): void;
 }
@@ -88,6 +97,9 @@ export type CtxTarget =
   | { kind: "floor" };
 
 type Cam = { x: number; y: number; k: number };
+export type RoomBox = { x0: number; y0: number; x1: number; y1: number };
+/** Rooms from 3 m to 200 m a side. */
+const ROOM_MIN = 300, ROOM_MAX = 20000;
 const MIN_K = 0.06;
 const MAX_K = 3;
 
@@ -108,6 +120,10 @@ const Canvas = forwardRef<CanvasHandle, Props>(function Canvas(props, ref) {
   // An upright phone turns a wide room sideways (stage on the left) so it fills the screen.
   const vr = useRef(0);
   const [viewRot, setViewRot] = useState(0);
+  // the room while its walls are being dragged (null the rest of the time)
+  const [roomBox, setRoomBox] = useState<RoomBox | null>(null);
+  const [cutLive, setCutLive] = useState<{ i: number; c: RoomCut } | null>(null);
+  const roomShift = useRef<{ dx: number; dy: number } | null>(null);
 
   // Rulers: ticks every "nice" step (1 · 2 · 5 × 10ⁿ), labelled from the room's top-left
   // corner, with the selection's span shaded. Only while the view is upright.
@@ -193,6 +209,18 @@ const Canvas = forwardRef<CanvasHandle, Props>(function Canvas(props, ref) {
     },
     [apply],
   );
+
+  // After a wall to the left or top moved, everything was renumbered from the new corner: move
+  // the view by the same amount (before the frame is painted) so the plan doesn't jump.
+  useLayoutEffect(() => {
+    const sh = roomShift.current;
+    if (!sh) return;
+    roomShift.current = null;
+    if (!sh.dx && !sh.dy) return;
+    const [ux, uy] = rotate([sh.dx, sh.dy], vr.current);
+    cam.current = { ...cam.current, x: cam.current.x - ux * cam.current.k, y: cam.current.y - uy * cam.current.k };
+    apply();
+  }, [chart, apply]);
 
   const fitCam = useCallback((): Cam | null => {
     const el = wrap.current;
@@ -367,6 +395,8 @@ const Canvas = forwardRef<CanvasHandle, Props>(function Canvas(props, ref) {
         group?: { kind: "table" | "object"; id: string; el: SVGGElement; ox: number; oy: number; rot: number }[];
       }
     | { t: "box"; sx: number; sy: number; add: boolean; moved: boolean }
+    | { t: "room"; ex: number; ey: number; b0: RoomBox; b: RoomBox; moved: boolean }
+    | { t: "cut"; i: number; ex: number; ey: number; c0: RoomCut; c: RoomCut; moved: boolean }
     | { t: "tape"; sx: number; sy: number; ex: number; ey: number; moved: boolean }
     | {
         t: "resize";
@@ -476,6 +506,24 @@ const Canvas = forwardRef<CanvasHandle, Props>(function Canvas(props, ref) {
     if (c.measuring) {
       const w = toWorld(p);
       mode.current = { t: "tape", sx: w.x, sy: w.y, ex: w.x, ey: w.y, moved: false };
+      return;
+    }
+    const roomRs = target.closest("[data-room-rs]");
+    if (roomRs) {
+      const [ex, ey] = roomRs.getAttribute("data-room-rs")!.split(",").map(Number);
+      const b0 = { x0: 0, y0: 0, x1: chartRef.current.room.w, y1: chartRef.current.room.h };
+      mode.current = { t: "room", ex, ey, b0, b: b0, moved: false };
+      return;
+    }
+    const cutRs = target.closest("[data-cut-rs]");
+    if (cutRs) {
+      const [i, ex, ey] = cutRs.getAttribute("data-cut-rs")!.split(",").map(Number);
+      const c0 = chartRef.current.room.cuts?.[i];
+      if (c0) mode.current = { t: "cut", i, ex, ey, c0, c: c0, moved: false };
+      return;
+    }
+    if (target.closest("[data-room-label]")) {
+      mode.current = { t: "pan", sx: p.x, sy: p.y, cx: cam.current.x, cy: cam.current.y, moved: false, tap: () => cb.current.onSelectRoom?.() };
       return;
     }
     const rsEl = target.closest("[data-rs]");
@@ -624,7 +672,13 @@ const Canvas = forwardRef<CanvasHandle, Props>(function Canvas(props, ref) {
       mode.current = { t: "pan", sx: p.x, sy: p.y, cx: cam.current.x, cy: cam.current.y, moved: false, tap };
       return;
     }
-    mode.current = { t: "pan", sx: p.x, sy: p.y, cx: cam.current.x, cy: cam.current.y, moved: false, tap: () => cb.current.onSelect(null) };
+    // A tap on the floor clears the selection; on the room's wall line, it picks the room.
+    const onWall = (() => {
+      if (!c.onSelectRoom) return false;
+      const w = toWorld(p), tol = (e.pointerType === "touch" ? 16 : 9) / cam.current.k;
+      return nearestWall(chartRef.current.room, w.x, w.y).d < tol;
+    })();
+    mode.current = { t: "pan", sx: p.x, sy: p.y, cx: cam.current.x, cy: cam.current.y, moved: false, tap: () => (onWall ? cb.current.onSelectRoom?.() : cb.current.onSelect(null)) };
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -726,6 +780,36 @@ const Canvas = forwardRef<CanvasHandle, Props>(function Canvas(props, ref) {
       if (!m.moved && Math.hypot(w.x - m.sx, w.y - m.sy) * cam.current.k < 5) return;
       m.moved = true;
       paintGuides(guides.current, [], cam.current.k, vr.current, cb.current.units, { box: { x0: Math.min(m.sx, w.x), y0: Math.min(m.sy, w.y), x1: Math.max(m.sx, w.x), y1: Math.max(m.sy, w.y) } });
+      return;
+    }
+    if (m.t === "room") {
+      // the dragged wall (or corner) follows the pointer in 10 cm steps (Alt: 1 cm); the opposite stays
+      const w = toWorld(p);
+      const step = e.altKey ? 1 : 10;
+      const sn = (v: number) => Math.round(v / step) * step;
+      const b = { ...m.b0 };
+      if (m.ex > 0) b.x1 = Math.min(b.x0 + ROOM_MAX, Math.max(b.x0 + ROOM_MIN, sn(w.x)));
+      if (m.ex < 0) b.x0 = Math.max(b.x1 - ROOM_MAX, Math.min(b.x1 - ROOM_MIN, sn(w.x)));
+      if (m.ey > 0) b.y1 = Math.min(b.y0 + ROOM_MAX, Math.max(b.y0 + ROOM_MIN, sn(w.y)));
+      if (m.ey < 0) b.y0 = Math.max(b.y1 - ROOM_MAX, Math.min(b.y1 - ROOM_MIN, sn(w.y)));
+      m.moved = true;
+      m.b = b;
+      setRoomBox(b);
+      return;
+    }
+    if (m.t === "cut") {
+      // an inner wall of the cut-out follows the pointer; the room keeps at least 1 m beside it
+      const w = toWorld(p);
+      const { w: W, h: H } = chartRef.current.room;
+      const sn = (v: number) => Math.round(v / (e.altKey ? 1 : 10)) * (e.altKey ? 1 : 10);
+      let [x0, y0, x1, y1] = [m.c0.x, m.c0.y, m.c0.x + m.c0.w, m.c0.y + m.c0.h];
+      if (m.ex < 0) x0 = Math.max(100, Math.min(x1 - 100, sn(w.x)));
+      if (m.ex > 0) x1 = Math.min(W - 100, Math.max(x0 + 100, sn(w.x)));
+      if (m.ey < 0) y0 = Math.max(100, Math.min(y1 - 100, sn(w.y)));
+      if (m.ey > 0) y1 = Math.min(H - 100, Math.max(y0 + 100, sn(w.y)));
+      m.c = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+      m.moved = true;
+      setCutLive({ i: m.i, c: m.c });
       return;
     }
     if (m.t === "resize") {
@@ -835,6 +919,19 @@ const Canvas = forwardRef<CanvasHandle, Props>(function Canvas(props, ref) {
     } else if (m.t === "box" && !m.moved && !cb.current.picking) cb.current.onSelect(null);
     if (m.t === "resize" && m.moved && (m.nw !== m.w0 || m.nh !== m.h0)) cb.current.onResize?.(m.kind, m.id, { x: m.nx, y: m.ny, w: m.nw, h: m.nh });
     if (m.t === "rotate") cb.current.onRotate(m.kind, m.id, m.rot);
+    if (m.t === "cut") {
+      setCutLive(null);
+      if (m.moved && JSON.stringify(m.c) !== JSON.stringify(m.c0)) cb.current.onRoomCut?.(m.i, m.c);
+    }
+    if (m.t === "room") {
+      setRoomBox(null);
+      const { b, b0 } = m;
+      if (m.moved && (b.x0 !== b0.x0 || b.y0 !== b0.y0 || b.x1 !== b0.x1 || b.y1 !== b0.y1)) {
+        // the room's corner is 0,0: when it moves, the view moves with it so nothing jumps
+        roomShift.current = { dx: -b.x0, dy: -b.y0 };
+        cb.current.onRoomResize?.(b);
+      }
+    }
   };
 
   const onDoubleClick = (e: React.MouseEvent) => {
@@ -858,6 +955,32 @@ const Canvas = forwardRef<CanvasHandle, Props>(function Canvas(props, ref) {
   // Keyed by content, not identity: every change copies the chart, and tables only redraw
   // when something on them changed.
   const groupKey = chart.groups.map((g) => g.id + g.cat).join("|");
+  // the room as drawn: its walls, or where they are while being dragged
+  const rb = roomBox ?? { x0: 0, y0: 0, x1: chart.room.w, y1: chart.room.h };
+  const rw = rb.x1 - rb.x0, rh = rb.y1 - rb.y0;
+  // the room's shape as drawn (its cut-outs follow the walls while they're dragged)
+  const shown: Room = roomBox
+    ? { w: rw, h: rh, cuts: refitCuts(chart.room.cuts, chart.room, { w: rw, h: rh }, -rb.x0, -rb.y0) }
+    : cutLive && chart.room.cuts
+      ? { ...chart.room, cuts: chart.room.cuts.map((c, i) => (i === cutLive.i ? cutLive.c : c)) }
+      : chart.room;
+  const shaped = !!shown.cuts?.length;
+  // box handles: corners that are real corners, and each side's handle on its longest run of wall
+  const boxHandles = (() => {
+    const walls = roomWalls(shown);
+    const out: { ex: number; ey: number; x: number; y: number }[] = [];
+    const corner = (x: number, y: number) => walls.some((wl) => (wl.a[0] === x && wl.a[1] === y) || (wl.b[0] === x && wl.b[1] === y));
+    for (const [ex, ey] of [[1, 1], [-1, 1], [1, -1], [-1, -1]] as const) {
+      const x = ex > 0 ? rw : 0, y = ey > 0 ? rh : 0;
+      if (corner(x, y)) out.push({ ex, ey, x, y });
+    }
+    for (const [ex, ey] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const runs = walls.filter((wl) => (ex ? wl.a[0] === wl.b[0] && wl.a[0] === (ex > 0 ? rw : 0) : wl.a[1] === wl.b[1] && wl.a[1] === (ey > 0 ? rh : 0)));
+      const best = runs.sort((p, q) => Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]) - Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]))[0];
+      if (best) out.push({ ex, ey, x: (best.a[0] + best.b[0]) / 2, y: (best.a[1] + best.b[1]) / 2 });
+    }
+    return out;
+  })();
   const catOf = useMemo(() => {
     const m = new Map(chartRef.current.groups.map((g) => [g.id, g.cat]));
     return (g: Guest): Category => (g.tags?.includes("kid") && !g.groupId ? "kids" : g.groupId ? (m.get(g.groupId) ?? "other") : "other");
@@ -967,15 +1090,28 @@ const Canvas = forwardRef<CanvasHandle, Props>(function Canvas(props, ref) {
         </defs>
         <g ref={world}>
           {/* The room: a soft shadow, the floor, and a double wall line like an architect's plan. */}
-          <rect className="room-sh" x={-10} y={14} width={chart.room.w + 20} height={chart.room.h + 10} rx={22} />
-          <rect className="room-sh" x={-4} y={5} width={chart.room.w + 8} height={chart.room.h + 4} rx={14} />
-          <rect className="room" x={0} y={0} width={chart.room.w} height={chart.room.h} rx={8} />
-          <rect className="room-in" x={12} y={12} width={chart.room.w - 24} height={chart.room.h - 24} rx={3} />
-          {/* How big the room is, so measurements read against something real. */}
+          {shaped ? (
+            // an L or U room: the same shadow, floor and double wall line, following its outline
+            <g transform={`translate(${rb.x0} ${rb.y0})`}>
+              <path className="room-sh" d={roomPath(shown, -10, 0, 14)} />
+              <path className="room-sh" d={roomPath(shown, -4, 0, 5)} />
+              <path className="room" d={roomPath(shown)} strokeLinejoin="round" />
+              <path className="room-in" d={roomPath(shown, 12)} />
+            </g>
+          ) : (
+            <>
+              <rect className="room-sh" x={rb.x0 - 10} y={rb.y0 + 14} width={rw + 20} height={rh + 10} rx={22} />
+              <rect className="room-sh" x={rb.x0 - 4} y={rb.y0 + 5} width={rw + 8} height={rh + 4} rx={14} />
+              <rect className="room" x={rb.x0} y={rb.y0} width={rw} height={rh} rx={8} />
+              <rect className="room-in" x={rb.x0 + 12} y={rb.y0 + 12} width={rw - 24} height={rh - 24} rx={3} />
+            </>
+          )}
+          {/* How big the room is, so measurements read against something real. Tap it (or the
+              wall line) to pick the room and resize it. */}
           {!props.readOnly && viewRot === 0 ? (
-            <g pointerEvents="none">
-              <g className="sp-fixk" style={{ transform: `rotate(${-viewRot}deg) scale(var(--hk, 1)) translate(2px, -10px)` }}>
-                <text className="room-size">Room {props.units === "ft" ? fmtSize(chart.room.w, chart.room.h, "ft") : `${(chart.room.w / 100).toFixed(1)} × ${(chart.room.h / 100).toFixed(1)} m`}</text>
+            <g transform={`translate(${rb.x0} ${rb.y0})`}>
+              <g className={`sp-fixk sp-roomlabel${props.roomSel ? " on" : ""}`} data-room-label="" style={{ transform: `rotate(${-viewRot}deg) scale(var(--hk, 1)) translate(2px, -10px)` }}>
+                <text className="room-size">Room {props.units === "ft" ? fmtSize(rw, rh, "ft") : `${(rw / 100).toFixed(1)} × ${(rh / 100).toFixed(1)} m`}</text>
               </g>
             </g>
           ) : null}
@@ -1015,6 +1151,34 @@ const Canvas = forwardRef<CanvasHandle, Props>(function Canvas(props, ref) {
             );
           })}
           {walkLines.length || tapeLine.length ? <Marks lines={[...walkLines, ...tapeLine]} vr={viewRot} units={props.units} /> : null}
+          {/* The room picked: its wall line in the selection colour, a handle on every wall and corner. */}
+          {props.roomSel && !props.readOnly ? (
+            <g className="sp-roomsel" transform={`translate(${rb.x0} ${rb.y0})`}>
+              {shaped ? <path className="room-on" d={roomPath(shown)} pointerEvents="none" /> : <rect className="room-on" x={0} y={0} width={rw} height={rh} rx={8} pointerEvents="none" />}
+              {boxHandles.map(({ ex, ey, x, y }) => (
+                <g key={`${ex},${ey}`} data-room-rs={`${ex},${ey}`} className={`sp-rs ${ex && ey ? (ex === ey ? "c" : "c2") : ex ? "e" : "n"}`} transform={`translate(${x} ${y})`}>
+                  <rect x={-7} y={-7} width={14} height={14} rx={4} />
+                </g>
+              ))}
+              {/* a cut-out's inner walls (and its inner corner) size it */}
+              {!roomBox
+                ? (shown.cuts ?? []).flatMap((c, i) => {
+                    const l = c.x > 0, r = c.x + c.w < rw, t = c.y > 0, b = c.y + c.h < rh;
+                    const hs: [number, number][] = [];
+                    if (l) hs.push([-1, 0]);
+                    if (r) hs.push([1, 0]);
+                    if (t) hs.push([0, -1]);
+                    if (b) hs.push([0, 1]);
+                    for (const [ex, ey] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) if ((ex < 0 ? l : r) && (ey < 0 ? t : b)) hs.push([ex, ey]);
+                    return hs.map(([ex, ey]) => (
+                      <g key={`c${i}${ex},${ey}`} data-cut-rs={`${i},${ex},${ey}`} className={`sp-rs ${ex && ey ? (ex === ey ? "c" : "c2") : ex ? "e" : "n"}`} transform={`translate(${c.x + ((ex + 1) / 2) * c.w} ${c.y + ((ey + 1) / 2) * c.h})`}>
+                        <rect x={-7} y={-7} width={14} height={14} rx={4} />
+                      </g>
+                    ));
+                  })
+                : null}
+            </g>
+          ) : null}
           {/* Walkway measurements while something moves (drawn straight to the DOM). */}
           <g ref={guides} className="sp-guides" pointerEvents="none" />
         </g>
@@ -1083,6 +1247,7 @@ const TableShape = memo(
     const ly = t.shape === "ushape" ? h / 2 - 38 : t.shape === "lshape" ? -h / 2 + 38 : 0;
     const lx = t.shape === "lshape" ? 38 : 0;
     const path = round ? "" : tablePath(t);
+    const outline = tableOutline(t);
     return (
       <g data-table={t.id} className={`${cls}${t.shape === "cocktail" ? " stand" : ""}`} transform={`translate(${t.x} ${t.y}) rotate(${t.rot})`}>
         {round ? (
@@ -1139,9 +1304,18 @@ const TableShape = memo(
           const ux = wx / len;
           const uy = wy / len;
           const anchor = ux > 0.35 ? "start" : ux < -0.35 ? "end" : "middle";
+          // Model look: a chair seen from above, its back away from the table, and the guest's
+          // place card on the table in front of it.
+          const [ex, ey] = nearestEdge(t, dx, dy, outline);
+          const face = (Math.atan2(dy - ey, dx - ex) * 180) / Math.PI - 90;
           return (
             <g key={i} data-seat={`${t.id}:${i}`} data-guest={g?.id} className={c} transform={`translate(${dx} ${dy})`}>
               <g className="si">
+                <g className="m3" transform={`rotate(${face})`}>
+                  <rect className="ch" x={-17} y={-16} width={34} height={30} rx={3} />
+                  <rect className="bk" x={-17} y={11} width={34} height={7} rx={2} />
+                  {g ? <rect className="cd" x={-20} y={-53} width={40} height={14} rx={1.5} /> : null}
+                </g>
                 <circle r={CHAIR} />
                 {g ? (
                   <g transform={`rotate(${up})`}>
@@ -1317,6 +1491,100 @@ function RotateHandle({ reach }: { reach: number }) {
   );
 }
 
+/** The Model look draws what a thing is, the way a model maker would cut it, instead of
+ *  leaving a labelled box: stage boards, chafing dishes, the lechon on its tray, cake tiers.
+ *  (Hidden by CSS in the other looks.) Object-local plan cm, before turning. */
+function ObjArt({ o }: { o: VenueObject }) {
+  const { w, h } = o;
+  const long = w >= h;
+  const L = long ? w : h;
+  const along = (n: number, f: (s: number, i: number) => React.ReactNode) => Array.from({ length: n }, (_, i) => f(-L / 2 + (L * (i + 0.5)) / n, i));
+  const at = (s: number, off = 0) => (long ? { x: s, y: off } : { x: off, y: s });
+  switch (o.type) {
+    case "stage": {
+      // deck boards along its length, 40 cm apart
+      const n = Math.max(1, Math.floor(h / 40));
+      return (
+        <g className="art">
+          <path className="deck" d={Array.from({ length: n - 1 }, (_, i) => `M${-w / 2 + 6} ${-h / 2 + (h * (i + 1)) / n}H${w / 2 - 6}`).join("")} />
+        </g>
+      );
+    }
+    case "buffet": {
+      const n = Math.max(1, Math.floor(L / 95));
+      return (
+        <g className="art">
+          {along(n, (s, i) => {
+            const p = at(s);
+            return <rect key={i} className="dish" x={p.x - (long ? 34 : 20)} y={p.y - (long ? 20 : 34)} width={long ? 68 : 40} height={long ? 40 : 68} rx={8} />;
+          })}
+        </g>
+      );
+    }
+    case "lechon": {
+      // the pig on its tray, nose along the table
+      const k = Math.min(1, Math.min(w, h) / 70);
+      return (
+        <g className="art" transform={`rotate(${long ? 0 : 90}) scale(${k})`}>
+          <rect className="tray" x={-62} y={-30} width={124} height={60} rx={6} />
+          <ellipse className="pig" cx={-6} cy={0} rx={40} ry={19} />
+          <ellipse className="pig" cx={36} cy={0} rx={15} ry={13} />
+          <ellipse className="snout" cx={50} cy={0} rx={5} ry={6} />
+          <path className="pig-l" d="M-38 -14l-8 -8M-38 14l-8 8M22 -12l4 -9M22 12l4 9" />
+        </g>
+      );
+    }
+    case "cake": {
+      const r = Math.min(w, h) / 2;
+      return (
+        <g className="art">
+          {[0.62, 0.44, 0.26].map((f) => <circle key={f} className="tier" r={r * f} />)}
+        </g>
+      );
+    }
+    case "dj": {
+      const p = at(0);
+      return (
+        <g className="art">
+          <rect className="dish" x={p.x - Math.min(w, h) * 0.32} y={p.y - Math.min(w, h) * 0.32} width={Math.min(w, h) * 0.64} height={Math.min(w, h) * 0.64} rx={4} />
+          {[-1, 1].map((sg) => { const q = at(sg * (L / 2 - Math.min(w, h) * 0.35)); return <rect key={sg} className="spk" x={q.x - 15} y={q.y - 15} width={30} height={30} rx={3} />; })}
+        </g>
+      );
+    }
+    case "gifts": {
+      const n = Math.max(2, Math.min(5, Math.floor(L / 45)));
+      return (
+        <g className="art">
+          {along(n, (s, i) => {
+            const p = at(s, ((i % 2) - 0.5) * Math.min(w, h) * 0.25);
+            const b = 16 + (i % 3) * 5;
+            return (
+              <g key={i} transform={`translate(${p.x} ${p.y}) rotate(${(i * 23) % 30 - 15})`}>
+                <rect className="box" x={-b} y={-b} width={b * 2} height={b * 2} rx={2} />
+                <path className="ribbon" d={`M${-b} 0H${b}M0 ${-b}V${b}`} />
+              </g>
+            );
+          })}
+        </g>
+      );
+    }
+    case "bar":
+      return (
+        <g className="art">
+          <rect className="dish" x={-w / 2 + 12} y={-h / 2 + 12} width={Math.max(0, w - 24)} height={Math.max(0, h - 24)} rx={4} />
+        </g>
+      );
+    case "photo":
+      return (
+        <g className="art">
+          <path className="drop" d={`M${-w / 2 + 8} ${-h / 2 + 8}H${w / 2 - 8}`} />
+        </g>
+      );
+    default:
+      return null;
+  }
+}
+
 const ObjectShape = memo(
   function ObjectShape({ o, selected, picked, handles, vr }: { o: VenueObject; selected: boolean; picked: boolean; handles: boolean; vr: number }) {
   // Long narrow things (a buffet along a wall) get their label along their length.
@@ -1342,6 +1610,7 @@ const ObjectShape = memo(
           {o.type === "stage" ? <path className="lip" d={`M${-o.w / 2 + 10} ${o.h / 2 - 9}H${o.w / 2 - 10}`} /> : null}
         </>
       )}
+      <ObjArt o={o} />
       {(() => {
         const icon = OBJ_ICON[o.type];
         const cake = o.type === "cake";

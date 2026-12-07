@@ -1,4 +1,5 @@
 import { footprint, freeSeats, occupancy, ruleBreaks, type Chart, type Guest, type Table } from "./model";
+import { inRoom as onFloor } from "./room";
 import { itemsOf, nearestGaps } from "./guides";
 import { fmtLen, type Units } from "./units";
 import { planSeating } from "./autoseat";
@@ -263,10 +264,8 @@ export function checkPlan(plan: Chart, replyIssues: Issue[] = [], units: Units =
   // 10. Walkways: chairs too close to the next table's chairs (or to something in the room),
   //     tables overlapping, chairs close to a wall. Tables waiting outside the room are skipped.
   const items = itemsOf(chart, new Set());
-  const inRoom = (t: Table) => {
-    const b = footprint(t);
-    return b.x1 > 0 && b.y1 > 0 && b.x0 < chart.room.w && b.y0 < chart.room.h;
-  };
+  // in the room: its middle on the floor (an L or U room's cut-away part isn't floor)
+  const inRoom = (t: Table) => onFloor(chart.room, t.x, t.y);
   const tight: { a: Table; b: string; d: number }[] = [];
   const walls: { t: Table; d: number }[] = [];
   const overlaps: [Table, Table][] = [];
