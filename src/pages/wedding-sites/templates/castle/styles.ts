@@ -72,8 +72,14 @@ export const CASTLE_CSS = `
 .cs-arch__photo{position:absolute;inset:9px;border-radius:999px 999px 4px 4px;overflow:hidden;background:var(--cs-pink-lt);isolation:isolate;}
 .cs-arch__photo::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(168,134,90,.45),inset 0 0 30px rgba(168,95,110,.12);pointer-events:none;}
 .cs-vignette{display:block;width:100%;height:100%;}
-.cs-arch__add{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:9px 16px;border-radius:999px;background:rgba(255,253,249,.92);border:1px dashed var(--cs-rose);
-  color:var(--cs-rose-dp);font:500 11px/1 var(--cs-body);letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;cursor:pointer;}
+/* where her photo goes (samples and the builder only) */
+.cs-photo-hint{position:absolute;left:50%;z-index:3;display:inline-flex;align-items:center;gap:8px;padding:10px 16px 10px 14px;border-radius:999px;background:rgba(255,253,249,.9);border:1px dashed var(--cs-rose);
+  box-shadow:0 6px 16px -8px rgba(168,95,110,.45);color:var(--cs-rose-dp);font:500 10.5px/1 var(--cs-body);letter-spacing:.18em;text-transform:uppercase;white-space:nowrap;pointer-events:none;
+  -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);}
+.cs-photo-hint svg{flex:none;display:block;}
+.cs-photo-hint[data-add-photo]{pointer-events:auto;cursor:pointer;}
+.cs-photo-hint--arch{bottom:14px;transform:translateX(-50%);}
+.cs-photo-hint--portrait{top:50%;transform:translate(-50%,-50%);}
 .cs-arch__bow{position:absolute;left:50%;top:calc(var(--aw) * -.1);width:46%;height:auto;transform:translateX(-50%);z-index:4;filter:drop-shadow(0 4px 6px rgba(168,95,110,.18));}
 .cs-arch__spray{position:absolute;bottom:-14%;width:74%;height:auto;z-index:3;pointer-events:none;}
 .cs-arch__spray--l{left:-36%;}
@@ -125,7 +131,6 @@ export const CASTLE_CSS = `
 .cs-portrait__spray{position:absolute;bottom:-4%;width:56%;height:auto;z-index:2;pointer-events:none;}
 .cs-portrait__spray--l{left:-10%;}
 .cs-portrait__spray--r{right:-10%;transform:scaleX(-1);}
-.cs-portrait .cs-arch__add{z-index:3;bottom:22%;}
 .cs-portrait figcaption{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:clamp(14px,3vw,22px);}
 .cs-portrait__name{font-family:var(--cs-script);font-size:clamp(34px,9vw,46px);line-height:1.15;color:var(--cs-rose-dp);}
 .cs-cal{margin:0 auto;}

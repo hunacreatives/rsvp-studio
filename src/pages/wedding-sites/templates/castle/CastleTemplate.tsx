@@ -185,6 +185,31 @@ export default function CastleTemplate({ content, settings, editorPreview = fals
     );
   };
 
+  // Where her photo goes, while it's still the painted stand-in: "Add her photo" in the builder
+  // (a tap opens the photo picker), "Her photo here" on the samples. Never on the published page
+  // or the gallery card.
+  const photoHint = (where: string) => {
+    if (live || gallery) return null;
+    const camera = (
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+        <rect x="3" y="6" width="18" height="13" rx="2.5" />
+        <circle cx="12" cy="12.5" r="3.4" />
+        <path d="M8.5 6l1.4-2h4.2l1.4 2" />
+      </svg>
+    );
+    return E ? (
+      <div className={`cs-photo-hint ${where}`} data-add-photo role="button" aria-label="Add her photo">
+        {camera}
+        Add her photo
+      </div>
+    ) : (
+      <div className={`cs-photo-hint ${where}`} aria-hidden>
+        {camera}
+        Her photo here
+      </div>
+    );
+  };
+
   // ---------------------------------------------------------------- the first page
   const hero = (
     <header className="cs-hero">
@@ -211,11 +236,7 @@ export default function CastleTemplate({ content, settings, editorPreview = fals
                 ) : (
                   <TiaraVignette />
                 )}
-                {E && !photo?.masterUrl ? (
-                  <div className="cs-arch__add" data-add-photo role="button" aria-label="Add her photo">
-                    Add her photo
-                  </div>
-                ) : null}
+                {!photo?.masterUrl ? photoHint("cs-photo-hint--arch") : null}
               </div>
             </div>
             <FloralSpray className="cs-arch__spray cs-arch__spray--l" seed={2} />
@@ -275,11 +296,7 @@ export default function CastleTemplate({ content, settings, editorPreview = fals
                   ) : (
                     <PortraitStandIn />
                   )}
-                  {E && !portrait?.masterUrl ? (
-                    <div className="cs-arch__add" data-add-photo role="button" aria-label="Add her photo">
-                      Add her photo
-                    </div>
-                  ) : null}
+                  {!portrait?.masterUrl ? photoHint("cs-photo-hint--portrait") : null}
                 </div>
                 <PortraitFrame />
                 <Bow className="cs-portrait__bow" />
