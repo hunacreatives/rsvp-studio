@@ -197,6 +197,14 @@ export const fontPairings: FontPairingOption[] = [
     bodyFont: '"Jost", "Helvetica Neue", Arial, sans-serif',
   },
   {
+    // Rotunda: Ms Madi (a fine handwritten script) for the names, Montserrat in spaced capitals
+    // for everything else, like a printed watercolour invitation.
+    id: "madi-montserrat",
+    label: "Ms Madi & Montserrat",
+    displayFont: '"Ms Madi", cursive',
+    bodyFont: '"Montserrat", "Helvetica Neue", Arial, sans-serif',
+  },
+  {
     // Poolside: a warm, bold serif for the name and headings, Jost for everything else.
     id: "dmserif-jost",
     label: "DM Serif Display & Jost",

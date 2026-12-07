@@ -279,6 +279,12 @@ export const palettes: PaletteOption[] = [
     label: "Baby Pink & Ivory",
     swatches: ["#fcf8f3", "#56393f", "#8e7277"],
   },
+  {
+    // Rotunda: sage-black ink on warm white watercolour paper (the painting brings its own colour).
+    id: "rotunda",
+    label: "Garden Ink & Paper",
+    swatches: ["#fcf9f4", "#3a4335", "#6f7868"],
+  },
 ];
 
 export const defaultPaletteId = palettes[0].id;
