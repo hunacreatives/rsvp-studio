@@ -44,7 +44,7 @@ export const lastSaveTemplateDefinition: TemplateDefinition<BaseTemplateSettings
     { key: "milestone", label: "The age", hint: "29 makes the title “Last save before thirty”.", placeholder: "29", maxLength: 3 },
     { key: "title", label: "Title", hint: "Leave empty for “Last save before thirty”.", maxLength: 50 },
     { key: "heroLine", label: "Small line above the title", placeholder: "File 29 loaded", maxLength: 30 },
-    { key: "placeLine", label: "Save file: where", placeholder: "Bloq Residences rooftop", maxLength: 40 },
+    { key: "placeLine", label: "Save file: where", placeholder: "Cebu Making Space", maxLength: 40 },
     { key: "dayTitle", label: "The night: heading", section: "schedule", placeholder: "Thursday, Dec 10", maxLength: 30 },
     { key: "teamA", label: "Team one", section: "teams", hint: "Guests are told to wear it, so keep it a colour.", placeholder: "Red", maxLength: 20 },
     { key: "teamB", label: "Team two", section: "teams", placeholder: "Blue", maxLength: 20 },

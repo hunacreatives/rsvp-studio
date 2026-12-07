@@ -9,9 +9,9 @@ export const lastSaveDemo: EventContent = {
   slug: "lastsave-demo",
   hosts: [{ id: "ls-h1", name: "Francis" }],
   eventDate: "2026-12-10T17:00:00",
-  primaryLocation: { id: "ls-loc", name: "Bloq Residences", addressLine: "Rooftop · Talamban" },
+  primaryLocation: { id: "ls-loc", name: "Cebu Making Space", addressLine: "3F Mango Square Mall · General Maxilom Ave, Cebu City" },
   schedule: [
-    { id: "ls-s1", startTime: "2026-12-10T17:00:00", label: "Dinner", description: "Early, so we don’t miss the sunset. Eat a lot. You’ll need the energy." },
+    { id: "ls-s1", startTime: "2026-12-10T17:00:00", label: "Dinner", description: "Eat a lot. You’ll need the energy." },
     { id: "ls-s2", startTime: "2026-12-10T19:00:00", label: "Games", description: "Controllers come out. Friendships get tested." },
   ],
   accommodations: [],
@@ -22,5 +22,5 @@ export const lastSaveDemo: EventContent = {
   keyPeople: [],
   rsvpTableName: "lastsave_demo_rsvps",
   occasion: "birthday",
-  custom: { milestone: "29", placeLine: "Bloq Residences rooftop" },
+  custom: { milestone: "29", placeLine: "Cebu Making Space" },
 };

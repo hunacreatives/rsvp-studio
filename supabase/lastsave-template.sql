@@ -34,9 +34,9 @@ declare
   v_n int;
   v_cover jsonb := jsonb_build_object(
     'id', 'francisat29-cover',
-    'masterUrl', 'https://thersvpstudio.com/event-templates/lastsave/cover.jpg?v=1',
+    'masterUrl', 'https://thersvpstudio.com/event-templates/lastsave/cover2.jpg',
     'width', 2400, 'height', 1260,
-    'alt', 'Last save before thirty. Francis at 29, Thu, Dec 10, Bloq Residences rooftop.',
+    'alt', 'Last save before thirty. Francis at 29, Thu, Dec 10, Cebu Making Space.',
     'focalPoint', jsonb_build_object('x', 0.5, 'y', 0.5),
     'createdAt', to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'));
 begin
@@ -59,14 +59,14 @@ begin
         'occasion', 'birthday',
         'hosts', jsonb_build_array(jsonb_build_object('id', 'fr-h1', 'name', 'Francis')),
         'eventDate', '2026-12-10T17:00:00',
-        'primaryLocation', jsonb_build_object('id', 'fr-loc', 'name', 'Bloq Residences', 'addressLine', 'Rooftop · Talamban, Cebu City'),
+        'primaryLocation', jsonb_build_object('id', 'fr-loc', 'name', 'Cebu Making Space', 'addressLine', '3F Mango Square Mall · General Maxilom Ave, Cebu City', 'mapUrl', 'https://www.google.com/maps/search/?api=1&query=Cebu+Making+Space+Mango+Square+Mall+Cebu+City'),
         'schedule', jsonb_build_array(
           jsonb_build_object('id', 'fr-s1', 'startTime', '2026-12-10T17:00:00', 'label', 'Dinner',
-            'description', 'Early, so we don’t miss the sunset. Eat a lot. You’ll need the energy.'),
+            'description', 'Eat a lot. You’ll need the energy.'),
           jsonb_build_object('id', 'fr-s2', 'startTime', '2026-12-10T19:00:00', 'label', 'Games',
             'description', 'Controllers come out. Friendships get tested.')),
         'custom', coalesce(draft_content -> 'custom', '{}'::jsonb) || jsonb_build_object(
-          'names', 'Francis', 'milestone', '29', 'placeLine', 'Bloq Residences rooftop',
+          'names', 'Francis', 'milestone', '29', 'placeLine', 'Cebu Making Space',
           'teamA', 'Red', 'teamB', 'Blue')),
       -- the same shape the builder stores: { activeTemplateId, byTemplate: { <id>: settings } }
       draft_presentation = coalesce(draft_presentation, '{}'::jsonb) || jsonb_build_object(
