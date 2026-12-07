@@ -78,8 +78,7 @@ export const CASTLE_CSS = `
   -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);}
 .cs-photo-hint svg{flex:none;display:block;}
 .cs-photo-hint[data-add-photo]{pointer-events:auto;cursor:pointer;}
-.cs-photo-hint--arch{bottom:14px;transform:translateX(-50%);}
-.cs-photo-hint--portrait{top:50%;transform:translate(-50%,-50%);}
+.cs-photo-hint--arch,.cs-photo-hint--portrait{top:50%;transform:translate(-50%,-50%);}
 .cs-arch__bow{position:absolute;left:50%;top:calc(var(--aw) * -.1);width:46%;height:auto;transform:translateX(-50%);z-index:4;filter:drop-shadow(0 4px 6px rgba(168,95,110,.18));}
 .cs-arch__spray{position:absolute;bottom:-14%;width:74%;height:auto;z-index:3;pointer-events:none;}
 .cs-arch__spray--l{left:-36%;}

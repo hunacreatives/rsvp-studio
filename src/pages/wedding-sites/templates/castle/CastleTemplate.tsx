@@ -210,6 +210,8 @@ export default function CastleTemplate({ content, settings, editorPreview = fals
     );
   };
 
+  const archHint = photo?.masterUrl ? null : photoHint("cs-photo-hint--arch");
+
   // ---------------------------------------------------------------- the first page
   const hero = (
     <header className="cs-hero">
@@ -234,9 +236,10 @@ export default function CastleTemplate({ content, settings, editorPreview = fals
                 {photo?.masterUrl ? (
                   <img src={photo.masterUrl} alt={photo.alt || (name ? `${name}` : "")} decoding="async" fetchPriority="high" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", ...photoFit(photo, 0.5, 0.4) }} />
                 ) : (
-                  <TiaraVignette />
+                  // While the "photo here" label shows, the arch stays a clean placeholder;
+                  // the tiara only stands in once nobody is being asked for her photo.
+                  archHint ?? <TiaraVignette />
                 )}
-                {!photo?.masterUrl ? photoHint("cs-photo-hint--arch") : null}
               </div>
             </div>
             <FloralSpray className="cs-arch__spray cs-arch__spray--l" seed={2} />
