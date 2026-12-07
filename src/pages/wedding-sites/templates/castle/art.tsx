@@ -1,4 +1,4 @@
-import { useId, type CSSProperties, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { C } from "./colors";
 
 // Castle's artwork, painted in code: pen and watercolour, like a stationer's illustration.
@@ -529,16 +529,37 @@ export function SuitSketch({ tint = C.champagne, className = "" }: { tint?: stri
 
 // ---------------------------------------------------------------- the envelope and its seal
 
-/** The wax seal: rose wax, a little crown and her initial pressed in. */
+/**
+ * The wax seal: rose wax with her initial pressed into the middle. A script capital's swashes
+ * make its drawn shape sit off its own centre, so once the font is in, the letter is measured
+ * and moved until its shape is centred in the ring.
+ */
 export function Seal({ letter, className = "" }: { letter: string; className?: string }) {
   const id = useId().replace(/:/g, "");
+  const textRef = useRef<SVGTextElement>(null);
+  const [shift, setShift] = useState<[number, number]>([0, 0]);
+  useLayoutEffect(() => {
+    let alive = true;
+    const centre = () => {
+      const t = textRef.current;
+      if (!alive || !t) return;
+      // the box in the text's own coordinates, before its transform
+      const b = t.getBBox();
+      if (b.width && b.height) setShift([60 - (b.x + b.width / 2), 60 - (b.y + b.height / 2)]);
+    };
+    centre();
+    document.fonts?.load('48px "Pinyon Script"').then(centre).catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [letter]);
   const pts: string[] = [];
   for (let i = 0; i <= 120; i++) {
     const t = (i / 120) * Math.PI * 2;
     const r = 46 * (1 + 0.05 * Math.sin(5 * t + 1) + 0.035 * Math.sin(9 * t + 2.3) + 0.02 * Math.sin(14 * t + 0.4));
     pts.push(`${(60 + r * Math.cos(t)).toFixed(2)} ${(60 + r * Math.sin(t)).toFixed(2)}`);
   }
-  const fs = letter.length > 1 ? 30 : 40;
+  const fs = letter.length > 1 ? 34 : 48;
   return (
     <svg className={`cs-seal ${className}`} viewBox="0 0 120 120" aria-hidden focusable="false">
       <defs>
@@ -586,8 +607,7 @@ export function Seal({ letter, className = "" }: { letter: string; className?: s
       </g>
       <g filter={`url(#${id}-press)`}>
         <circle cx="60" cy="60" r="29" fill="none" stroke="#b77484" strokeWidth="1" />
-        <path d="M49 40L47 30L54 35L60 27L66 35L73 30L71 40Z" fill="#b77484" />
-        <text x="60" y={letter.length > 1 ? 79 : 83} textAnchor="middle" fontFamily='"Pinyon Script", cursive' fontSize={fs} fill="#b77484">
+        <text ref={textRef} x="60" y={60 + fs * 0.3} transform={`translate(${shift[0].toFixed(2)} ${shift[1].toFixed(2)})`} textAnchor="middle" fontFamily='"Pinyon Script", cursive' fontSize={fs} fill="#b77484">
           {letter}
         </text>
       </g>
