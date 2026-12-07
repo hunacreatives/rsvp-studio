@@ -36,6 +36,10 @@ import { CASTLE_CSS } from "./styles";
 
 const SCRIPT = ["Pinyon+Script"];
 const OPEN_MS = 3200;
+// The ribbons under Royal Attire until the host picks her motif colours: baby pink,
+// champagne, ivory and mauve.
+const DEFAULT_SWATCHES = ["#f3c3cd", "#e9d8bf", "#fbf1ea", "#dcb8c8"];
+
 const DEFAULT_LETTER =
   "A year ago, our little princess arrived and turned our world into a fairytale. Every giggle, every first and every sleepy cuddle has been a gift we never knew we were waiting for.\n\nNow she is turning one, and we would be so honoured to have you with us as we celebrate her. Come as you are, bring your warmest wishes, and help us make her very first birthday a day to remember.";
 
@@ -402,18 +406,21 @@ export default function CastleTemplate({ content, settings, editorPreview = fals
               <Field as="figcaption" path="custom.dressGents" value={customValue(content, "dressGents")} fallback="Princes & gentlemen" placeholder="" editor={E} />
             </figure>
           </div>
-          {swatches.length ? (
-            <div className="cs-palette" data-reveal>
-              <div className="cs-palette__bows">
-                {swatches.map((c, n) => (
-                  <Bow key={`${c}${n}`} tint={c} />
-                ))}
-              </div>
-              <Field as="p" className="cs-kicker cs-kicker--soft" path="custom.swatchLabel" value={customValue(content, "swatchLabel")} fallback="Her royal colours" placeholder="" editor={E} />
+          <div className="cs-palette" data-reveal>
+            {/* Her colours as ribbons: the host's motif colours, else the design's own. In the
+                builder a tap on them opens the colour picker (Entourage & motif). */}
+            <div className={`cs-palette__bows${E ? " cs-palette__bows--edit" : ""}`} {...ed.open("entourage")} title={E ? "Choose her colours" : undefined}>
+              {(swatches.length ? swatches : DEFAULT_SWATCHES).map((c, n) => (
+                <Bow key={`${c}${n}`} tint={c} />
+              ))}
             </div>
-          ) : E ? (
-            <p className="cs-small">Add your motif colours under Entourage &amp; motif to show them here as ribbons (and to tint the sketches).</p>
-          ) : null}
+            <Field as="p" className="cs-kicker cs-kicker--soft" path="custom.swatchLabel" value={customValue(content, "swatchLabel")} fallback="Her royal colours" placeholder="" editor={E} />
+            {E ? (
+              <p className="cs-small" {...ed.open("entourage")}>
+                {swatches.length ? "Tap the ribbons to change her colours." : "These are the design’s colours. Tap the ribbons to choose her own."}
+              </p>
+            ) : null}
+          </div>
         </>,
         "dress",
       ),

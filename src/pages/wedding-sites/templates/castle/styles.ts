@@ -170,6 +170,9 @@ export const CASTLE_CSS = `
 .cs-palette{margin:clamp(28px,6vw,40px) auto 0;}
 .cs-palette__bows{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;margin-bottom:10px;}
 .cs-palette .cs-bow{width:clamp(54px,14vw,70px);height:auto;}
+.cs-palette__bows--edit,.cs-palette .cs-small[data-site-open]{cursor:pointer;}
+.cs-palette__bows--edit .cs-bow{transition:transform .25s ease;}
+.cs-palette__bows--edit:hover .cs-bow{transform:translateY(-2px);}
 
 /* the programme */
 .cs-prog{position:relative;list-style:none;margin:0 auto;padding:0;max-width:440px;text-align:left;}
