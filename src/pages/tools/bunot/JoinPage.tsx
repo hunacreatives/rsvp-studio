@@ -223,7 +223,7 @@ function NamePicker({ people, onPick }: { people: Opened["people"]; onPick: (p: 
   }, [people, q]);
   return (
     <div className="bn-card">
-      <h2 className="bn-h2">Which one is you?</h2>
+      <h2 className="bn-h2">Which one are you?</h2>
       {people.length > 12 ? (
         <input className="bn-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find your name" aria-label="Find your name" autoComplete="off" />
       ) : null}
