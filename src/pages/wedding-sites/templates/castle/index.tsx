@@ -29,7 +29,7 @@ export const castleTemplateDefinition: TemplateDefinition<BaseTemplateSettings> 
   cardImage: "/event-templates/cards/castle.webp?v=1",
   component: CastleTemplate,
   defaultSettings,
-  tier: "premium",
+  tier: "free",
   demoContent: castleDemo,
   uses: ["story", "dateVenue", "schedule", "gallery", "registry", "faqs"],
   // the first photo is on the first page (the palace arch), the second in her royal portrait
