@@ -8,7 +8,7 @@ import { sendInvoiceEmail } from "./_lib/billing-mail.js";
 import { captureError } from "./_lib/sentry.js";
 import { hostRecipients } from "./_lib/hosts.js";
 import { guestMessage, hostSender, stdInvitation, type GuestContent } from "./_lib/guest-mail.js";
-import { claimRsvpEmails } from "./_lib/rsvp-budget.js";
+import { recordRsvpEmails } from "./_lib/rsvp-budget.js";
 import { broadcastText, phNumber, segmentsOf, sendTexts } from "./_lib/sms.js";
 import { formatHostNames } from "./_lib/hosts.js";
 import { coordinatorEmail } from "./_lib/followup-mail.js";
@@ -657,8 +657,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 }
 
-const BROADCASTS_PER_DAY = 3;
-
 /**
  * "Message your guests" (Guests tab): the host writes once; guests get it by email (Premium)
  * and/or text (texting on, uses texts). `preview` counts who it reaches and what it costs
@@ -727,11 +725,7 @@ async function broadcast(caller: Person, body: { eventId?: string; audience?: st
   if (texts.length && !acct?.enabled) return res.status(409).json({ error: "Switch on texting in your website’s Settings first." });
   if (texts.length && segs > 4) return res.status(400).json({ error: "That’s too long for a text. Keep it under about 600 characters." });
   if (summary.credits > left) return res.status(402).json({ error: `This needs ${summary.credits} texts and you have ${left}. Add texts in your website’s Settings.` });
-  const since = new Date(Date.now() - 86_400_000).toISOString();
-  const { count: recent } = await supabaseAdmin.from("guest_broadcasts").select("id", { count: "exact", head: true }).eq("event_id", ev.id).gte("created_at", since);
-  if ((recent ?? 0) >= BROADCASTS_PER_DAY) return res.status(429).json({ error: `You can send ${BROADCASTS_PER_DAY} messages a day. Try again tomorrow.` });
-  if (emails.length && !(await claimRsvpEmails(supabaseAdmin, "guest", true, ev.id, emails.length)))
-    return res.status(429).json({ error: "We’ve sent a lot of email today. Please try again tomorrow, or send it by text." });
+  if (emails.length) await recordRsvpEmails(supabaseAdmin, "guest", true, ev.id, emails.length);
 
   const { data: row, error: insErr } = await supabaseAdmin
     .from("guest_broadcasts")

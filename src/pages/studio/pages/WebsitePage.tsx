@@ -40,7 +40,7 @@ export default function WebsitePage() {
                 </span>
               </a>
             ))}
-            <p className="py-3 text-[13px] text-[var(--slate)]">RSVP emails sent in the last 24 hours: {freeSites.rsvpEmails24h}. Resend’s free plan allows 100 a day for everything.</p>
+            <p className="py-3 text-[13px] text-[var(--slate)]">RSVP emails sent in the last 24 hours: {freeSites.rsvpEmails24h}.</p>
           </div>
         </section>
       ) : null}

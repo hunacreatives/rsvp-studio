@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { claimRsvpEmails } from "./rsvp-budget.js";
+import { recordRsvpEmails } from "./rsvp-budget.js";
 import { eventWhen, guestReminder, hostSender, type GuestContent, type GuestPresentation } from "./guest-mail.js";
 import { formatHostNames } from "./hosts.js";
 import { reminderText, sendTexts } from "./sms.js";
@@ -67,9 +67,9 @@ export async function sendGuestReminders(db: SupabaseClient, sendMail: SendMail,
         await db.from("followup_log").insert({ event_id: eventId, kind: "guest_reminder" }); // nobody to remind
         continue;
       }
-      if (!(await claimRsvpEmails(db, "guest", true, eventId, list.length))) continue; // over today's budget: tomorrow
       const { error: claimErr } = await db.from("followup_log").insert({ event_id: eventId, kind: "guest_reminder" });
       if (claimErr) continue; // another run has it
+      await recordRsvpEmails(db, "guest", true, eventId, list.length);
 
       const { data: ws } = await db.from("wedding_sites").select("*").eq("event_id", eventId).maybeSingle();
       // Guests' replies go to the hosts (the email is in their names).

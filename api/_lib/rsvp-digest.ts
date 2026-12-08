@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { esc } from "./email.js";
 import { formatHostNames, hostRecipients } from "./hosts.js";
-import { claimRsvpEmails, isPremium } from "./rsvp-budget.js";
+import { isPremium, recordRsvpEmails } from "./rsvp-budget.js";
 import { FROM, layout } from "./support-mail.js";
 
 // The daily RSVP summary for FREE sites (~9 AM Manila, run by api/support-cron.ts).
@@ -61,10 +61,7 @@ export async function sendRsvpDigests(db: SupabaseClient, sendMail: SendMail, si
         report.skipped++;
         continue;
       }
-      if (!(await claimRsvpEmails(db, "digest", false, eventId, to.length))) {
-        report.skipped++; // over today's email budget — it all goes in tomorrow's summary
-        continue;
-      }
+      await recordRsvpEmails(db, "digest", false, eventId, to.length);
 
       const hosts = formatHostNames(siteRow?.published_content as { hosts?: { name?: string }[] } | null, (ev?.name as string | null) || "your event");
       const fresh = replies.filter((r) => r.created_at > since);

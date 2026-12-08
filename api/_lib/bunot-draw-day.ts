@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { esc } from "./email.js";
 import { drawDayGuest, hostSender, type GuestContent, type GuestPresentation } from "./guest-mail.js";
-import { claimRsvpEmails, isPremium } from "./rsvp-budget.js";
+import { isPremium, recordRsvpEmails } from "./rsvp-budget.js";
 import { FROM, layout } from "./support-mail.js";
 
 // Bunot draw day (supabase/bunot-draw-day.sql), from the daily job (~9 AM Manila).
@@ -76,12 +76,7 @@ export async function sendBunotDrawDay(db: SupabaseClient, sendMail: SendMail, s
         const paper = new Map(((secrets ?? []) as { person_id: string; token: string; receiver_id: string | null }[]).filter((s) => s.receiver_id).map((s) => [s.person_id, s.token]));
         const list = byRsvp.filter((x) => email.has(x.rsvp_id as string) && paper.has(x.id));
         const premium = list.length ? await isPremium(db, g.event_id) : false;
-        if (list.length && !(await claimRsvpEmails(db, "guest", premium, g.event_id, list.length))) {
-          // over today's email budget: give it back, tomorrow's run (still in the window) sends it
-          await db.from("bunot_groups").update({ draw_day_mailed_at: null }).eq("id", g.id);
-          report.exchanges--;
-          continue;
-        }
+        if (list.length) await recordRsvpEmails(db, "guest", premium, g.event_id, list.length);
         const { data: owner } = await db.from("profiles").select("email").eq("id", g.owner_id).maybeSingle();
         for (let i = 0; i < list.length && Date.now() < opts.deadline + 10_000; i += 5) {
           const results = await Promise.allSettled(

@@ -131,7 +131,7 @@ export default function MessageGuests({ eventId, onClose }: { eventId: string; o
                 Cancel
               </button>
             </div>
-            <p className="mt-3 text-[12.5px] text-[var(--slate)]">Up to 3 messages a day. Emails come in your names.</p>
+            <p className="mt-3 text-[12.5px] text-[var(--slate)]">Emails come in your names.</p>
           </>
         )}
       </div>

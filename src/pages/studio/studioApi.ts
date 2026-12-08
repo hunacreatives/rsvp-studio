@@ -516,7 +516,7 @@ export async function countNewLeads() {
 }
 
 /** Free sites as advertising: signups their "Make your own" links brought in (last 30 days),
- *  and RSVP emails sent in the last 24 hours (the budget in supabase/free-premium.sql). */
+ *  and RSVP emails sent in the last 24 hours (rsvp_email_log, a count only: nothing is capped). */
 export type FreeSiteStats = { signups: number; viaSite: number; viaEmail: number; topSites: { slug: string; count: number }[]; rsvpEmails24h: number };
 export async function loadFreeSiteStats(): Promise<FreeSiteStats | null> {
   const since = new Date(Date.now() - 30 * 86_400_000).toISOString();

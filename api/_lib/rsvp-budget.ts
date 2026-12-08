@@ -1,34 +1,29 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-// RSVP emails allowed in any 24 hours, across ALL sites (claim_rsvp_emails in
-// supabase/free-premium.sql). Resend's free plan stops at 100 a day for
-// everything, so the defaults leave ~25 for logins, invoices and support.
-// On Resend Pro, raise both in the Vercel env.
-export const DAILY_LIMIT = Number(process.env.RSVP_EMAIL_DAILY_LIMIT) || 75;
-export const FREE_GUEST_LIMIT = Number(process.env.RSVP_FREE_GUEST_LIMIT) || 50;
+// RSVP emails are no longer rationed (Dec 8 2026). We're on Resend Pro, and a daily budget of
+// 75 (50 for free sites' guests) had silently dropped confirmations after one big host message.
+// Every RSVP email is still written to rsvp_email_log, which only feeds the count in the studio
+// console. claim_rsvp_emails (supabase/free-premium.sql) does the insert and prunes rows older
+// than 30 days; the limits passed here are high enough that it never says no.
+const NO_LIMIT = 2_147_483_647;
 
-/** Room in the 24-hour RSVP email budget? If the check itself fails, send anyway (as before the budget existed). */
-export async function claimRsvpEmails(
+/** Note RSVP emails in the log. Never blocks a send, and a logging failure is only reported. */
+export async function recordRsvpEmails(
   db: SupabaseClient,
   kind: "guest" | "host" | "digest",
   premium: boolean,
   eventId: string,
   recipients: number,
-): Promise<boolean> {
-  const { data, error } = await db.rpc("claim_rsvp_emails", {
+): Promise<void> {
+  const { error } = await db.rpc("claim_rsvp_emails", {
     p_kind: kind,
     p_premium: premium,
     p_event: eventId,
     p_recipients: recipients,
-    p_limit: DAILY_LIMIT,
-    p_free_limit: FREE_GUEST_LIMIT,
+    p_limit: NO_LIMIT,
+    p_free_limit: NO_LIMIT,
   });
-  if (error) {
-    console.error("claim_rsvp_emails failed — sending anyway", error);
-    return true;
-  }
-  if (data !== true) console.warn("RSVP email budget reached", { kind, premium, eventId });
-  return data === true;
+  if (error) console.error("rsvp_email_log write failed", error);
 }
 
 /** Premium sites and studio projects. If the check fails, behave as Premium (instant emails, as before plans existed). */

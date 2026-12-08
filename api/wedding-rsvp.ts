@@ -5,7 +5,7 @@ import { Resend } from "resend";
 import { clean, esc, isEmail, normalizePhone, sendChecked } from "./_lib/email.js";
 import { emailProblem } from "./_lib/email-check.js";
 import { formatHostNames, hostRecipients } from "./_lib/hosts.js";
-import { claimRsvpEmails, isPremium } from "./_lib/rsvp-budget.js";
+import { isPremium, recordRsvpEmails } from "./_lib/rsvp-budget.js";
 import { captureError } from "./_lib/sentry.js";
 import { guestPhotoHandler } from "./_lib/guest-photos.js";
 import { guestConfirmation, hostSender, type GuestContent, type GuestPresentation } from "./_lib/guest-mail.js";
@@ -25,17 +25,15 @@ import { confirmText, hostAlertText, sendTexts, shortWhen } from "./_lib/sms.js"
 // - a repeat RSVP from the same email or mobile updates the existing row,
 //   at most UPDATE_MAX times an hour, and does NOT send another guest
 //   confirmation (so the form can't be used to spray emails at an address);
-// - guest confirmations per event per day are capped, and map links in
-//   them must come from a real map service;
-// - every RSVP email first claims room in an account-wide 24-hour budget
-//   (claim_rsvp_emails in supabase/free-premium.sql), so one busy site can't
-//   use up the Resend daily limit that logins, invoices and support also need.
+// - map links in guest confirmations must come from a real map service.
+// RSVP emails are not capped (Dec 8 2026, Resend Pro): every guest with a deliverable email gets
+// their confirmation. Each send is noted in rsvp_email_log for the studio console's count.
 // Guests answer with an email OR a mobile number (lolos/lolas without email).
 //
 // Free vs Premium (event_is_premium): Premium sites and studio projects email
 // the hosts for every RSVP. Free sites don't — their hosts get one summary a
-// day (api/support-cron.ts). Every guest with an email gets a confirmation,
-// within the budget; on free sites it carries a "Make your own" link.
+// day (api/support-cron.ts). Every guest with an email gets a confirmation;
+// on free sites it carries a "Make your own" link.
 // Texts (api/_lib/sms.ts, a paid add-on): a guest who replied with a mobile number only gets a
 // confirmation text when the hosts have texting on; Premium hosts can get each reply by text
 // instead of (or as well as) the email (event_sms.host_alerts).
@@ -50,11 +48,7 @@ const FROM = "The RSVP Studio <hello@thersvpstudio.com>";
 const BURST_WINDOW_MIN = 10;
 const BURST_MAX = 200; // RSVPs (new or updated) per event per window (a link posted to a big group chat)
 const UPDATE_MAX = 5; // changes per guest per hour
-const GUEST_EMAILS_PER_DAY = 60; // confirmation emails per event per day
-// One sender (a script, a prank) can't spend the day's email allowance: past these, replies are still saved, only
-// the confirmation email is skipped (supabase/rsvp-ip-hash.sql)
-const GUEST_EMAILS_PER_IP_HOUR = 6; // across every site
-const GUEST_EMAILS_PER_EVENT_10MIN = 25;
+// A one-way hash of the sender's IP, kept on new replies (supabase/rsvp-ip-hash.sql) for tracing spam.
 const ipHashOf = (req: VercelRequest) => {
   const ip = String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim() || req.socket?.remoteAddress || "";
   return ip ? createHash("sha256").update(`rsvp:${ip}:${process.env.SUPABASE_SERVICE_ROLE_KEY ?? ""}`).digest("hex").slice(0, 32) : null;
@@ -359,7 +353,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // texts only get no email.
   const recipients = premium && hostAlerts !== "sms" ? await hostRecipients(supabaseAdmin, site.event_id) : [];
   // Hosts who turned off project updates get no RSVP email (it's still in their dashboard).
-  if (recipients.length && (await claimRsvpEmails(supabaseAdmin, "host", true, site.event_id, recipients.length))) sends.push(
+  if (recipients.length) sends.push(recordRsvpEmails(supabaseAdmin, "host", true, site.event_id, recipients.length));
+  if (recipients.length) sends.push(
     sendEmail({
       from: FROM,
       to: recipients,
@@ -412,36 +407,14 @@ ${[
     sends.push(textSend);
   }
 
-  // Guest confirmation: first reply only, only with an email, and within the event's daily cap.
-  let underDailyCap = true;
-  if (!prior && email && !legacy) {
-    const { count: today } = await supabaseAdmin
-      .from("rsvps")
-      .select("id", { count: "exact", head: true })
-      .eq("event_id", site.event_id)
-      .not("email", "is", null)
-      .gte("created_at", new Date(Date.now() - 86_400_000).toISOString());
-    underDailyCap = (today ?? 0) <= GUEST_EMAILS_PER_DAY;
-    if (!underDailyCap) console.warn("RSVP guest email cap reached", site.event_id);
-    // a burst from one sender, or at one event: the replies stand, the confirmations stop
-    if (underDailyCap) {
-      const tenMin = new Date(Date.now() - 600_000).toISOString(), hour = new Date(Date.now() - 3_600_000).toISOString();
-      const [atEvent, fromIp] = await Promise.all([
-        supabaseAdmin.from("rsvps").select("id", { count: "exact", head: true }).eq("event_id", site.event_id).not("email", "is", null).gte("created_at", tenMin),
-        ipHash ? supabaseAdmin.from("rsvps").select("id", { count: "exact", head: true }).eq("ip_hash", ipHash).gte("created_at", hour) : Promise.resolve({ count: 0 }),
-      ]);
-      if ((atEvent.count ?? 0) > GUEST_EMAILS_PER_EVENT_10MIN || (fromIp.count ?? 0) > GUEST_EMAILS_PER_IP_HOUR) {
-        underDailyCap = false;
-        console.warn("RSVP guest email burst", { event: site.event_id, atEvent: atEvent.count, fromIp: fromIp.count });
-      }
-    }
-  }
+  // Guest confirmation: first reply only, and only with an email.
   let guestSend: Promise<unknown> | null = null;
   // A mistyped or made-up guest email: the RSVP is saved as always, but no confirmation is sent to it
   // (it would only bounce: api/_lib/email-check.ts). The form's thank-you asks them to check the spelling
   // (`badEmail`); the form catches most of these before sending, and lets a guest who's sure send anyway.
   const badEmail = !prior && !!email && !!(await emailProblem(email));
-  if (!prior && email && !badEmail && underDailyCap && (await claimRsvpEmails(supabaseAdmin, "guest", premium, site.event_id, 1))) {
+  if (!prior && email && !badEmail) {
+    sends.push(recordRsvpEmails(supabaseAdmin, "guest", premium, site.event_id, 1));
     // The branded "You're on the list" (api/_lib/guest-mail.ts), in the hosts' voice.
     const mail = guestConfirmation({
       content: site.published_content as GuestContent,
