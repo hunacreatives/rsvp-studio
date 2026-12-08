@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { esc } from "./email.js";
 import { formatHostNames, hostRecipients } from "./hosts.js";
-import { isPremium, recordRsvpEmails } from "./rsvp-budget.js";
+import { FREE_CONFIRMATIONS, isPremium, recordRsvpEmails } from "./rsvp-budget.js";
 import { FROM, layout } from "./support-mail.js";
 
 // The daily RSVP summary for FREE sites (~9 AM Manila, run by api/support-cron.ts).
@@ -71,6 +71,10 @@ export async function sendRsvpDigests(db: SupabaseClient, sendMail: SendMail, si
       const no = replies.filter((r) => r.attending === false).length;
       const unsure = replies.length - yes.length - no;
 
+      // Guests past the free site's first 50 (rsvp-budget.ts) whose confirmation is held.
+      const { count: heldCount } = await db.from("rsvps").select("id", { count: "exact", head: true }).eq("event_id", eventId).eq("confirmation", "held");
+      const held = heldCount ?? 0;
+      const upgradeUrl = `https://thersvpstudio.com/account/events/${eventId}/site-builder/edit?upgrade=1`;
       const subject = fresh.length
         ? `${fresh.length} new RSVP${fresh.length === 1 ? "" : "s"} for ${hosts}`
         : `${changed} RSVP update${changed === 1 ? "" : "s"} for ${hosts}`;
@@ -86,7 +90,9 @@ export async function sendRsvpDigests(db: SupabaseClient, sendMail: SendMail, si
       const body =
         `${fresh.length ? `Since your last summary, ${fresh.length} ${fresh.length === 1 ? "guest has" : "guests have"} replied` : "Some guests changed their reply"}${fresh.length && changed ? ` and ${changed} changed their reply` : ""}.<br><br>${tally}` +
         `<ul style="margin:16px 0 0;padding-left:18px">${list}</ul>${more}` +
-        `<p style="margin:22px 0 0;font-size:13px;color:#55556a">Want each RSVP the moment it arrives?<br><a href="https://thersvpstudio.com/account/events/${eventId}/site-builder/edit?upgrade=1" style="color:#55556a;text-decoration:underline">That comes with Premium.</a></p>`;
+        (held
+          ? `<p style="margin:22px 0 0;padding:14px 16px;background:#f6f1e7;border-radius:12px;font-size:14px;line-height:1.55;color:#000727">${held} ${held === 1 ? "guest is" : "guests are"} waiting for their confirmation email. Free sites email the first ${FREE_CONFIRMATIONS} guests.<br><a href="${upgradeUrl}" style="color:#000727;font-weight:600;text-decoration:underline">Go Premium</a> and we’ll send theirs straight away.</p>`
+          : `<p style="margin:22px 0 0;font-size:13px;color:#55556a">Want each RSVP the moment it arrives?<br><a href="${upgradeUrl}" style="color:#55556a;text-decoration:underline">That comes with Premium.</a></p>`);
 
       await sendMail(
         {

@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { methodLabel, sendInvoiceEmail } from "./billing-mail.js";
 import { esc } from "./email.js";
 import { domainPaid, domainRenewalPaid } from "./domains.js";
+import { sendHeldConfirmations } from "./held-confirmations.js";
 import { FROM, layout, makeSendMail, STUDIO_INBOX } from "./support-mail.js";
 
 // One place that turns a payment into what was bought — whichever way it was paid:
@@ -54,6 +55,11 @@ export async function fulfilPayment(
     if (payment.kind === "domain_renewal") await domainRenewalPaid(db, sendMail, payment).catch((e) => console.error("domain renewal failed", e));
     // Paying to publish / going Premium: our confirmation, which is also the receipt.
     if (payment.kind === "site_publish") await sitePublishPaid(db, sendMail, payment, amount, o.method).catch((e) => console.error("site publish email failed", e));
+    // Premium now: guests a free site held back (past its first 50) get their confirmations.
+    if (payment.kind === "site_publish" && payment.event_id)
+      await sendHeldConfirmations(db, sendMail, payment.event_id as string, { deadline: Date.now() + 20_000 })
+        .then((r) => r.errors.length && console.error("held confirmations", r.errors))
+        .catch((e) => console.error("held confirmations failed", e));
     // A text pack: the texts go on the event straight away (and switch texting on), then the receipt.
     // Adding them is the one part that must work, so a failure here releases the claim for a retry.
     if (payment.kind === "sms_pack" && payment.sms_credits) {

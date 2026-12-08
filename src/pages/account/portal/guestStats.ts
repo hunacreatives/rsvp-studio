@@ -18,9 +18,11 @@ export type GuestStats = {
   invited: number;
   /** On the invite list with no reply yet. */
   waiting: number;
+  /** Free sites past their first 50 guests: replies whose confirmation email is held until Premium. */
+  held?: number;
 };
 
-type Row = { id: string; event_id: string; name: string; email: string | null; phone: string | null; attending: boolean | null; guest_count: number | null; invitee_id: string | null };
+type Row = { id: string; event_id: string; name: string; email: string | null; phone: string | null; attending: boolean | null; guest_count: number | null; invitee_id: string | null; confirmation?: "sent" | "held" | null };
 type Inv = { id: string; event_id: string; name: string; contact: string | null };
 
 let cache: Record<string, GuestStats> = {};
@@ -45,6 +47,7 @@ export function summarise(replies: Row[], invitees: Inv[]): GuestStats {
     declined: replies.filter((r) => r.attending === false).length,
     invited: invitees.length,
     waiting: rows.filter((r) => !r.reply).length,
+    held: replies.filter((r) => r.confirmation === "held").length,
   };
 }
 
@@ -62,7 +65,7 @@ export function useGuestStats(projects: Project[], demo: boolean): Record<string
     if (demo || !key) return;
     let live = true;
     const list = key.split(",");
-    Promise.all([all<Row>("rsvps", "id, event_id, name, email, phone, attending, guest_count, invitee_id", list), all<Inv>("invitees", "id, event_id, name, contact", list)]).then(([r, i]) => {
+    Promise.all([all<Row>("rsvps", "id, event_id, name, email, phone, attending, guest_count, invitee_id, confirmation", list), all<Inv>("invitees", "id, event_id, name, contact", list)]).then(([r, i]) => {
       if (!live || !r) return;
       const replies = r;
       const invitees = i ?? [];

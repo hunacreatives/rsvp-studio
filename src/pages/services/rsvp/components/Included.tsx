@@ -10,7 +10,7 @@ const SPECS: [string, string, string, string][] = [
   ["Your own questions", "Song requests, shuttle seats, anything.\n1 free, up to 5 on Premium.", "ri-question-answer-line", "lilac"],
   ["An RSVP deadline", "The form closes\non the day you pick.", "ri-calendar-check-line", "coral"],
   ["Password protection", "Only your guests\ncan open it and RSVP.", "ri-lock-line", "sky"],
-  ["Confirmation emails", "For every guest who replies.\nIn your names on Premium.", "ri-mail-send-line", "sun"],
+  ["Confirmation emails", "For your first 50 guests.\nEvery guest, in your names, on Premium.", "ri-mail-send-line", "sun"],
   ["Replies by email", "A summary each morning.\nEvery reply, instantly, on Premium.", "ri-notification-3-line", "green"],
 ];
 

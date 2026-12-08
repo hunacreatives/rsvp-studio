@@ -38,6 +38,14 @@ export default function NeedsAttention({ stats, projects }: { stats: Record<stri
     const s = stats[p.id];
     const closesIn = daysUntil(site?.deadline);
     if (site?.publishedAt && !site.ended) {
+      // A free site past its first 50 guests: their confirmation emails wait for Premium (api/_lib/rsvp-budget.ts).
+      if (s?.held) {
+        items.push({
+          icon: "ri-mail-send-line",
+          text: `${s.held} ${s.held === 1 ? "guest is" : "guests are"} waiting for their confirmation email · go Premium to send ${s.held === 1 ? "it" : "them"}`,
+          onClick: () => navigate(`/account/events/${p.id}/site-builder/edit?upgrade=1`),
+        });
+      }
       if (closesIn !== null && closesIn >= 0 && closesIn <= 7) {
         items.push({
           icon: "ri-timer-line",

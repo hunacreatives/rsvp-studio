@@ -5,7 +5,7 @@ import { Resend } from "resend";
 import { clean, esc, isEmail, normalizePhone, sendChecked } from "./_lib/email.js";
 import { emailProblem } from "./_lib/email-check.js";
 import { formatHostNames, hostRecipients } from "./_lib/hosts.js";
-import { isPremium, recordRsvpEmails } from "./_lib/rsvp-budget.js";
+import { claimGuestConfirmation, isPremium, recordRsvpEmails } from "./_lib/rsvp-budget.js";
 import { captureError } from "./_lib/sentry.js";
 import { guestPhotoHandler } from "./_lib/guest-photos.js";
 import { guestConfirmation, hostSender, type GuestContent, type GuestPresentation } from "./_lib/guest-mail.js";
@@ -26,14 +26,15 @@ import { confirmText, hostAlertText, sendTexts, shortWhen } from "./_lib/sms.js"
 //   at most UPDATE_MAX times an hour, and does NOT send another guest
 //   confirmation (so the form can't be used to spray emails at an address);
 // - map links in guest confirmations must come from a real map service.
-// RSVP emails are not capped (Dec 8 2026, Resend Pro): every guest with a deliverable email gets
-// their confirmation. Each send is noted in rsvp_email_log for the studio console's count.
+// RSVP emails aren't rationed across sites (Dec 8 2026, Resend Pro). Free sites email their first
+// 50 guests a confirmation; later ones are held until the hosts go Premium (rsvp-budget.ts).
+// Each send is noted in rsvp_email_log for the studio console's count.
 // Guests answer with an email OR a mobile number (lolos/lolas without email).
 //
 // Free vs Premium (event_is_premium): Premium sites and studio projects email
 // the hosts for every RSVP. Free sites don't — their hosts get one summary a
-// day (api/support-cron.ts). Every guest with an email gets a confirmation;
-// on free sites it carries a "Make your own" link.
+// day (api/support-cron.ts). Guests with an email get a confirmation (the first 50 on a free
+// site); on free sites it carries a "Make your own" link.
 // Texts (api/_lib/sms.ts, a paid add-on): a guest who replied with a mobile number only gets a
 // confirmation text when the hosts have texting on; Premium hosts can get each reply by text
 // instead of (or as well as) the email (event_sms.host_alerts).
@@ -407,13 +408,14 @@ ${[
     sends.push(textSend);
   }
 
-  // Guest confirmation: first reply only, and only with an email.
+  // Guest confirmation: first reply only, only with an email, and on a free site only for the first 50
+  // (later ones are held: the reply is marked 'held' and sent if the hosts go Premium).
   let guestSend: Promise<unknown> | null = null;
   // A mistyped or made-up guest email: the RSVP is saved as always, but no confirmation is sent to it
   // (it would only bounce: api/_lib/email-check.ts). The form's thank-you asks them to check the spelling
   // (`badEmail`); the form catches most of these before sending, and lets a guest who's sure send anyway.
   const badEmail = !prior && !!email && !!(await emailProblem(email));
-  if (!prior && email && !badEmail) {
+  if (!prior && email && !badEmail && rsvpRowId && (await claimGuestConfirmation(supabaseAdmin, site.event_id, rsvpRowId, premium))) {
     sends.push(recordRsvpEmails(supabaseAdmin, "guest", premium, site.event_id, 1));
     // The branded "You're on the list" (api/_lib/guest-mail.ts), in the hosts' voice.
     const mail = guestConfirmation({

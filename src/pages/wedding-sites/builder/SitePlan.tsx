@@ -6,7 +6,8 @@ import "./builder.css";
 import { DiscountNote, ReferralCode } from "./ReferralCode";
 
 // Free vs Premium in the builder (site_plan in supabase/free-premium.sql).
-//   Free: one RSVP summary email a day.
+//   Free: one RSVP summary email a day; confirmation emails for the first 50 guests
+//   (later ones wait, and go out when the site goes Premium: api/_lib/rsvp-budget.ts).
 //   Premium: an email per RSVP, guest emails sent in the hosts' names, a reminder to
 //   guests 2 days before, guest photo sharing, Premium templates.
 //   (Every site shows "Made with love by The RSVP Studio" either way.)
@@ -88,6 +89,7 @@ export function useUpgradeFlow(eventId: string | undefined, reload: () => Promis
  */
 export const PREMIUM_FEATURES: { title: string; detail: string; on?: boolean }[] = [
   { title: "Know the moment someone says yes", detail: "An email for every reply, not one summary a day.", on: true },
+  { title: "A confirmation for every guest", detail: "Free sites email the first 50. Anyone waiting gets theirs when you upgrade.", on: true },
   { title: "Confirmations in your names", detail: "Guests hear from you, not from us.", on: true },
   { title: "Every Premium design", detail: "Switch to any of them, no extra cost.", on: true },
   { title: "A reminder two days before", detail: "Guests who said yes get the time, venue and map." },
