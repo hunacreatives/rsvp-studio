@@ -171,7 +171,10 @@ export interface Member {
   pair: string | null;
   by_rsvp: boolean;
   left: boolean;
+  /** has set a PIN (can be before the draw) */
   looked: boolean;
+  /** has been handed their name: the organizer's "Opened" */
+  seen: boolean;
   flagged: boolean;
   wished: boolean;
   in_draw: boolean;

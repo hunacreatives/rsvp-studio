@@ -60,7 +60,7 @@ export const demoStatus = (): Status => {
   const st = stateParam();
   if (st === "empty" || st === "ready")
     return { id: g.id, code: g.code, kind: g.kind, join_mode: g.join_mode, event_id: null, open_link: true, drawn: false, revealed: false, draw_on: null,
-      people: (st === "empty" ? [] : NAMES.slice(0, 4)).map((name, i) => ({ id: `p${i}`, name, pair: null, by_rsvp: true, left: false, looked: false, flagged: false, wished: false, in_draw: false, token: null })) };
+      people: (st === "empty" ? [] : NAMES.slice(0, 4)).map((name, i) => ({ id: `p${i}`, name, pair: null, by_rsvp: true, left: false, looked: false, seen: false, flagged: false, wished: false, in_draw: false, token: null })) };
   return {
     id: g.id,
     code: g.code,
@@ -71,7 +71,7 @@ export const demoStatus = (): Status => {
     drawn: true,
     revealed: false,
     draw_on: null,
-    people: NAMES.map((name, i) => ({ id: `p${i}`, name, pair: i < 2 ? "p1" : null, by_rsvp: false, left: false, looked: i % 3 !== 2, flagged: i === 4, wished: i % 2 === 0, in_draw: true, token: i % 3 === 2 ? "previewtokenpreviewtoken" : null })),
+    people: NAMES.map((name, i) => ({ id: `p${i}`, name, pair: i < 2 ? "p1" : null, by_rsvp: false, left: false, looked: i % 3 !== 2, seen: i % 3 !== 2, flagged: i === 4, wished: i % 2 === 0, in_draw: true, token: i % 3 === 2 ? "previewtokenpreviewtoken" : null })),
   };
 };
 

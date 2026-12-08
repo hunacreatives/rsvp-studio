@@ -171,7 +171,7 @@ export default function Dashboard() {
 
   const drawKind = isDraw(group.kind);
   const people = st.people;
-  const opened = people.filter((p) => p.looked).length;
+  const opened = people.filter((p) => p.seen).length;
   const wished = people.filter((p) => p.wished).length;
   const flagged = people.filter((p) => p.flagged);
   const waiting = people.filter((p) => drawKind && st.drawn && !p.in_draw);
@@ -391,7 +391,7 @@ export default function Dashboard() {
               group.kind === "weekly" && group.themes.length ? (
                 <FilterTabs<"people" | "weeks">
                   options={[
-                    { value: "people", label: drawKind ? "Papers" : "People" },
+                    { value: "people", label: "People" },
                     { value: "weeks", label: "Weeks" },
                   ]}
                   value={tab}
@@ -400,7 +400,7 @@ export default function Dashboard() {
               ) : undefined
             }
           >
-            {tab === "weeks" ? "Weekly themes" : drawKind ? "Papers" : "People"} {tab === "people" ? <span className="font-normal text-[var(--slate)]">· {people.length}</span> : null}
+            {tab === "weeks" ? "Weekly themes" : "People"} {tab === "people" ? <span className="font-normal text-[var(--slate)]">· {people.length}</span> : null}
           </SectionTitle>
         </div>
         {tab === "people" ? (
@@ -408,6 +408,8 @@ export default function Dashboard() {
           <OutlineCard>
             <AddPeople
               disabled={busy}
+              byRsvp={group.join_mode === "rsvp"}
+              pairs={drawKind}
               onAdd={(names) =>
                 act(
                   async () => {
@@ -430,7 +432,7 @@ export default function Dashboard() {
                       </span>
                     ))}
                   </span>
-                  <p className="text-[15px] text-[var(--slate)]">{needed === 3 ? "No papers yet. It takes 3 to draw." : `${needed} more to draw`}</p>
+                  <p className="text-[15px] text-[var(--slate)]">{needed === 3 ? "No one yet. It takes 3 to draw." : `${needed} more to draw`}</p>
                 </li>
               ) : null}
             </ul>
@@ -589,14 +591,14 @@ function PersonRow({ p, drawKind, drawn, busy, act, copy, newPick, ask }: { p: M
     return () => document.removeEventListener("mousedown", off);
   }, [open]);
   // the paper says folded/opened; the words say it plainly (only a flag gets a coloured pill)
-  const tag = p.flagged ? <StatusPill tone="coral">Flagged</StatusPill> : drawKind && drawn ? <StatusPill tone={p.looked ? "lime" : "grey"}>{p.looked ? "Opened" : "Not yet"}</StatusPill> : null;
+  const tag = p.flagged ? <StatusPill tone="coral">Flagged</StatusPill> : drawKind && drawn ? <StatusPill tone={p.seen ? "lime" : "grey"}>{p.seen ? "Opened" : "Not yet"}</StatusPill> : null;
   const sub = [p.pair ? "Kept apart from their partner" : "", p.by_rsvp ? "Joined by RSVP" : "", drawKind && p.wished ? "Has a wishlist" : ""].filter(Boolean).join(" · ");
   // the bowl's paper colours (the Bunot art)
   const tints = ["#f6c9d6", "#c9e3ef", "#f7e3a6", "#cfe8d4", "#ddd2f3", "#f7d2c4"];
   const tint = tints[[...p.name].reduce((n, c) => n + c.charCodeAt(0), 0) % tints.length];
   return (
     <li className="flex items-center gap-3 border-t border-[var(--line)] px-4 py-3 md:px-5">
-      <Slip tint={tint} open={drawKind && p.looked} flagged={p.flagged} />
+      <Slip tint={tint} open={drawKind && p.seen} flagged={p.flagged} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-[15px] font-medium text-[var(--ink)]">{p.name}</p>
         {sub ? <p className="truncate text-[13px] text-[var(--slate)]">{sub}</p> : null}
@@ -635,7 +637,7 @@ function PersonRow({ p, drawKind, drawn, busy, act, copy, newPick, ask }: { p: M
   );
 }
 
-function AddPeople({ onAdd, disabled }: { onAdd: (people: { name: string; pair?: string }[]) => Promise<boolean>; disabled: boolean }) {
+function AddPeople({ onAdd, disabled, byRsvp, pairs }: { onAdd: (people: { name: string; pair?: string }[]) => Promise<boolean>; disabled: boolean; byRsvp: boolean; pairs: boolean }) {
   // one name, or a list pasted from the group chat (one per line): a textarea keeps the lines
   const [text, setText] = useState("");
   const many = parseNames(text).people.length;
@@ -648,25 +650,34 @@ function AddPeople({ onAdd, disabled }: { onAdd: (people: { name: string; pair?:
     if (await onAdd(people.map((p) => (p.pair ? { ...p, pair: `${p.pair}-${stamp}` } : p)))) setText("");
   };
   return (
-    <form onSubmit={submit} className="flex items-center gap-2 rounded-t-[inherit] bg-[var(--paper)] px-4 py-3 md:px-5">
-      <i className="ri-user-add-line text-[18px] text-[var(--slate)]" aria-hidden />
-      <textarea
-        rows={Math.min(6, Math.max(1, text.split("\n").length))}
-        className="min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2 text-[15px] leading-[1.4] text-[var(--ink)] outline-none placeholder:text-[rgba(0,7,39,0.4)]"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey && !text.includes("\n")) {
-            e.preventDefault();
-            void submit();
-          }
-        }}
-        placeholder="Add a name, or “Ana & Ben”"
-        aria-label="Add someone"
-      />
-      <PillButton tone="dark" disabled={disabled || !text.trim()}>
-        {many > 1 ? `Add ${many}` : "Add"}
-      </PillButton>
+    <form onSubmit={submit} className="rounded-t-[inherit] border-b border-[var(--line)] bg-[var(--paper)] px-4 py-4 md:px-5">
+      <label htmlFor="bn-add-people" className="block text-[15px] font-semibold text-[var(--ink)]">
+        Add people
+      </label>
+      <p className="mt-0.5 text-[13.5px] leading-[1.45] text-[var(--slate)]">
+        {byRsvp ? "Everyone who RSVPs yes shows up here. Add anyone else by name." : "Type a name, or paste a list with one name per line."}
+        {pairs ? " Couples on one line, like “Ana & Ben”, never draw each other." : ""}
+      </p>
+      <div className="mt-3 flex items-start gap-2">
+        <textarea
+          id="bn-add-people"
+          rows={Math.min(6, Math.max(1, text.split("\n").length))}
+          className={`${FIELD} min-w-0 flex-1 resize-none leading-[1.4]`}
+          style={FIELD_STYLE}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey && !text.includes("\n")) {
+              e.preventDefault();
+              void submit();
+            }
+          }}
+          placeholder="Juan dela Cruz"
+        />
+        <PillButton tone="dark" disabled={disabled || !text.trim()} className="mt-[3px] shrink-0">
+          {many > 1 ? `Add ${many}` : "Add"}
+        </PillButton>
+      </div>
     </form>
   );
 }
