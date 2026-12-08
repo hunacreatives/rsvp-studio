@@ -178,7 +178,9 @@ export default function Dashboard() {
   const leaving = people.filter((p) => p.left);
   const week = currentTheme(group.themes);
   const inviteUrl = site ? `${window.location.origin}/invite/${site.slug}` : null;
-  const link = group.join_mode === "list" ? groupLink(group.code) : inviteUrl;
+  // RSVP exchanges share the invite until the draw; after it, the paper link (tap your name, enter your PIN)
+  const paperTime = group.join_mode === "rsvp" && drawKind && st.drawn;
+  const link = group.join_mode === "list" || paperTime ? groupLink(group.code) : inviteUrl;
   // The message for the group chat: the party, when and where, the exchange in one plain line,
   // and what to do with the link. In lines, the way people post in a GC.
   const when = [group.party_date ? niceDate(group.party_date, true) : "", group.venue?.trim() ?? ""].filter(Boolean).join(" · ");
@@ -201,7 +203,9 @@ export default function Dashboard() {
       ? drawKind
         ? `Tap your name and set a PIN to see who you got. Keep it to yourself:\n${groupLink(group.code)}`
         : `Everything’s here:\n${groupLink(group.code)}`
-      : `${drawKind ? "RSVP yes and you’re in the draw:" : "RSVP here:"}\n${inviteUrl ?? ""}`,
+      : paperTime
+        ? `Names are drawn. Tap your name and enter your PIN to see who you got:\n${groupLink(group.code)}\nNo PIN yet? Open the link we sent when you RSVP’d.${inviteUrl ? `\nHaven’t RSVP’d yet? You can still join:\n${inviteUrl}` : ""}`
+        : `${drawKind ? "RSVP yes and you’re in the draw:" : "RSVP here:"}\n${inviteUrl ?? ""}`,
     group.join_mode === "list" && inviteUrl && site?.live ? `Party details and RSVP:\n${inviteUrl}` : "",
   ]
     .filter(Boolean)
@@ -380,7 +384,8 @@ export default function Dashboard() {
                         primary: { label: "Copy the group chat message", icon: "ri-chat-3-line", run: () => copy(gcMessage, "Copied. Paste it in the group chat") },
                       })}
             link={shareable ? link! : null}
-            onCopyLink={() => copy(link!, "Link copied")}
+            linkLabel={paperTime ? "Copy paper link" : "Copy link"}
+            onCopyLink={() => copy(link!, paperTime ? "Paper link copied. Everyone taps their name and enters their PIN" : "Link copied")}
           />
         ) : null}
 
@@ -541,7 +546,7 @@ function DrawDateNudge({ partyDate, rsvp, busy, onSet }: { partyDate: string | n
 type Act = { label: string; icon: string; run: () => unknown };
 /** The one next step, on the account dashboard's paper panel: a Lora title, one line, the main
     button (and maybe a second), and the link with its own Copy link pill. */
-function NextStep({ title, body, bar, primary, secondary, link, onCopyLink, busy }: { title: string; body: string; bar?: number; primary?: Act; secondary?: Act; link: string | null; onCopyLink: () => void; busy: boolean }) {
+function NextStep({ title, body, bar, primary, secondary, link, linkLabel = "Copy link", onCopyLink, busy }: { title: string; body: string; bar?: number; primary?: Act; secondary?: Act; link: string | null; linkLabel?: string; onCopyLink: () => void; busy: boolean }) {
   return (
     <Panel className="mt-8 p-6 md:p-8">
       <h2 className="font-display text-[1.6rem] font-semibold leading-tight tracking-[-0.01em] text-[var(--ink)] md:text-[1.9rem]">{title}</h2>
@@ -564,7 +569,7 @@ function NextStep({ title, body, bar, primary, secondary, link, onCopyLink, busy
         ) : null}
         {link ? (
           <PillButton onClick={onCopyLink} title={link.replace(/^https?:\/\//, "")}>
-            <i className="ri-link text-[16px]" aria-hidden /> Copy link
+            <i className="ri-link text-[16px]" aria-hidden /> {linkLabel}
           </PillButton>
         ) : null}
       </div>

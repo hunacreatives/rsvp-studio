@@ -40,6 +40,9 @@ export const demoGroup = (): Group => ({
 
 export const demoOpened = (): Opened => {
   const g = demoGroup();
+  // ?mode=rsvp: an RSVP exchange's paper link (only people who have set a PIN)
+  if (new URLSearchParams(window.location.search).get("mode") === "rsvp")
+    return { ...g, join_mode: "rsvp", drawn: true, pin_only: true, people: NAMES.filter((_, i) => i % 3 === 0).map((name) => ({ id: `p${NAMES.indexOf(name)}`, name, taken: true })) };
   return { ...g, drawn: true, people: NAMES.map((name, i) => ({ id: `p${i}`, name, taken: i % 3 === 0 })) };
 };
 

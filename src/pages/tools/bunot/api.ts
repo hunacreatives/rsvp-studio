@@ -364,6 +364,8 @@ export interface Opened extends ExchangeInfo {
   people: { id: string; name: string; taken: boolean }[];
   personal?: boolean;
   closed?: boolean;
+  /** RSVP exchanges: the paper link lists only people with a PIN, to reopen with it */
+  pin_only?: boolean;
 }
 
 export interface Mine extends Omit<Opened, "people" | "personal" | "closed"> {

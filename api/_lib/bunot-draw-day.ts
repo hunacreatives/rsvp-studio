@@ -145,7 +145,7 @@ export async function sendBunotDrawDay(db: SupabaseClient, sendMail: SendMail, s
         `Names are drawn for ${g.name} 🎄`,
         g.join_mode === "list"
           ? `Tap your name and set a PIN to see who you got. Keep it to yourself:\n${site}/bunot/${g.code}`
-          : `Check your email for the link to your paper, and keep who you got to yourself.${inviteUrl && !frozen ? `\nHaven’t RSVP’d yet? You can still join:\n${inviteUrl}` : ""}`,
+          : `Tap your name and enter your PIN to see who you got. Keep it to yourself:\n${site}/bunot/${g.code}\nNo PIN yet? Open the link we sent when you RSVP’d.${inviteUrl && !frozen ? `\nHaven’t RSVP’d yet? You can still join:\n${inviteUrl}` : ""}`,
       ].join("\n");
       const box = chatBox(message);
       const { data: opened } = g.drawn_at ? await db.from("bunot_secrets").select("person_id").in("person_id", everyone.map((x) => x.id)).not("seen_at", "is", null).not("claimed_at", "is", null) : { data: [] };
@@ -247,7 +247,7 @@ export function bunotNudgeMail(o: { site: string; name: string; code: string; jo
     `Reminder for ${o.name} 🎄`,
     o.joinMode === "list"
       ? `Haven’t opened your paper yet? Tap your name and set a PIN:\n${o.site}/bunot/${o.code}`
-      : `Haven’t opened your paper yet? The link is in your email from The RSVP Studio. Can’t find it? Message me and I’ll send it.`,
+      : `Haven’t opened your paper yet? Tap your name and enter your PIN:\n${o.site}/bunot/${o.code}\nNo PIN yet? Open the link we sent when you RSVP’d.`,
   ].join("\n");
   const subject = w === 1 ? `1 person hasn’t opened their paper for ${o.name}` : `${w} people haven’t opened their paper for ${o.name}`;
   const body = `<p style="margin:0 0 10px;">Still waiting on ${w === 1 ? "this one" : "these"} in ${esc(o.name)}:</p>${slips(names)}${chatBox(message)}${

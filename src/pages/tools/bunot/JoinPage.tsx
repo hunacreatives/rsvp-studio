@@ -179,7 +179,7 @@ export default function JoinPage() {
           <p className="bn-muted">This exchange sends everyone their own link. Find it in your RSVP confirmation, or ask your organizer.</p>
         </div>
       ) : (
-        <NamePicker people={group.people} onPick={(p) => (setError(null), setStep({ at: "pin", person: p }))} />
+        <NamePicker pinOnly={!!group.pin_only} people={group.people} onPick={(p) => (setError(null), setStep({ at: "pin", person: p }))} />
       )}
     </Shell>
   );
@@ -215,7 +215,7 @@ function Head({ group }: { group: Opened }) {
   );
 }
 
-function NamePicker({ people, onPick }: { people: Opened["people"]; onPick: (p: Opened["people"][number]) => void }) {
+function NamePicker({ people, onPick, pinOnly }: { people: Opened["people"]; onPick: (p: Opened["people"][number]) => void; pinOnly?: boolean }) {
   const [q, setQ] = useState("");
   const shown = useMemo(() => {
     const k = q.trim().toLowerCase();
@@ -223,7 +223,7 @@ function NamePicker({ people, onPick }: { people: Opened["people"]; onPick: (p: 
   }, [people, q]);
   return (
     <div className="bn-card">
-      <h2 className="bn-h2">Which one are you?</h2>
+      <h2 className="bn-h2">{pinOnly ? "Tap your name" : "Which one are you?"}</h2>
       {people.length > 12 ? (
         <input className="bn-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find your name" aria-label="Find your name" autoComplete="off" />
       ) : null}
@@ -233,8 +233,9 @@ function NamePicker({ people, onPick }: { people: Opened["people"]; onPick: (p: 
             {p.name}
           </button>
         ))}
-        {!shown.length ? <p className="bn-muted">No one by that name. Check the spelling, or ask your organizer to add you.</p> : null}
+        {!shown.length ? <p className="bn-muted">{pinOnly ? "Not on the list? Open the link we sent when you RSVP’d (by email or text)." : "No one by that name. Check the spelling, or ask your organizer to add you."}</p> : null}
       </div>
+      {pinOnly && shown.length ? <p className="bn-muted" style={{ marginTop: 14 }}>Not on the list? You haven’t set a PIN yet. Open the link we sent when you RSVP’d (by email or text).</p> : null}
     </div>
   );
 }
