@@ -121,6 +121,9 @@ export default function StartFlow({ onClose, onReady, current, onContinue, start
   const [dragging, setDragging] = useState(false);
   const textParsed = useMemo(() => (source !== "none" && source !== "event" && text.trim() ? parseGuestText(text) : null), [text, source]);
   const parsed = source === "event" ? fromEvent : textParsed;
+  // The paste box's line numbers: how many guests so far beside each line that adds some.
+  const totals = source === "paste" && textParsed?.runningTotals?.some(Boolean) ? textParsed.runningTotals : null;
+  const gutterRef = useRef<HTMLDivElement>(null);
   const ev = events?.find((e) => e.id === eventId) ?? null;
 
   useEffect(() => {
@@ -415,15 +418,33 @@ export default function StartFlow({ onClose, onReady, current, onContinue, start
                 </div>
               ) : source === "paste" ? (
                 <div className="mt-5">
-                  <textarea
-                    value={text}
-                    onChange={(e) => setText(e.target.value)}
-                    rows={8}
-                    autoFocus
-                    aria-label="Guest list"
-                    placeholder={"Copy it from Viber, Notes, Excel or Google Sheets and paste it here.\n\nTito Ben & Tita Marie Santos + 2 kids\nLola Cora Santos\nBianca Lopez +1"}
-                    className="mesa-field py-3 leading-relaxed"
-                  />
+                  {/* Each line that adds guests shows how many so far, in a gutter on the left. The
+                      numbers sit on a copy of the text laid out exactly like the box (same font,
+                      padding and wrapping), so they stay beside their line when a long one wraps. */}
+                  <div className="mesa-numbered relative">
+                    <textarea
+                      value={text}
+                      onChange={(e) => setText(e.target.value)}
+                      onScroll={(e) => {
+                        if (gutterRef.current) gutterRef.current.scrollTop = e.currentTarget.scrollTop;
+                      }}
+                      rows={8}
+                      autoFocus
+                      aria-label="Guest list"
+                      placeholder={"Copy it from Viber, Notes, Excel or Google Sheets and paste it here.\n\nTito Ben & Tita Marie Santos + 2 kids\nLola Cora Santos\nBianca Lopez +1"}
+                      className="mesa-field block py-3 leading-relaxed"
+                    />
+                    {totals ? (
+                      <div ref={gutterRef} className="mesa-field mesa-numbered-mirror py-3 leading-relaxed" aria-hidden>
+                        {text.split("\n").map((ln, i) => (
+                          <div key={i} className="relative">
+                            {totals[i] ? <span className="mesa-line-no">{totals[i]}</span> : null}
+                            {ln || " "}
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
                   <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3">
                     {status ?? <p className="text-[13.5px] text-[var(--slate)]">Headings like “Bride’s family” or “Table 5” keep people together.</p>}
                     <button className="text-[13.5px] font-medium text-[var(--ink)] underline underline-offset-4" onClick={() => setText(text ? "" : SAMPLE_LIST)}>

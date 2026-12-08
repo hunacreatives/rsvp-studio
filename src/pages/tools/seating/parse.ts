@@ -32,6 +32,10 @@ export interface ParseResult {
   skipped: { line: string; reason: string }[];
   /** Lines the reader may have got wrong, for the host to look at. */
   unsure: { line: string; reason: string }[];
+  /** Pasted text: for each line of the text, how many guests so far once that line is read
+   *  (null on headings, blank lines and lines that added nobody). The paste box numbers its lines
+   *  with it. Not set for spreadsheet rows. */
+  runningTotals?: (number | null)[];
 }
 
 const WORDS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, isa: 1, dalawa: 2, tatlo: 3 };
@@ -380,8 +384,15 @@ export function parseGuestText(text: string, existing: { groups: Group[]; guests
     if (sheet) return dedupeAgainst(sheet, existing.guests);
   }
 
-  const result: ParseResult = { groups: [], guests: [], parties: [], duplicates: 0, wantTable: {}, skipped: [], unsure: [] };
+  const runningTotals: (number | null)[] = lines.map(() => null);
+  const result: ParseResult = { groups: [], guests: [], parties: [], duplicates: 0, wantTable: {}, skipped: [], unsure: [], runningTotals };
   const seen = new Map<string, string>();
+  // The line before this one added guests: note the total beside it.
+  let lineNo = -1;
+  let counted = 0;
+  const settle = () => {
+    if (lineNo >= 0 && result.guests.length > counted) runningTotals[lineNo] = counted = result.guests.length;
+  };
   let side: "bride" | "groom" | null = null;
   let group: Group | null = null;
   let table: string | null = null;
@@ -391,6 +402,8 @@ export function parseGuestText(text: string, existing: { groups: Group[]; guests
     if (at) for (const gu of result.guests.slice(before)) result.wantTable[gu.id] = at;
   };
   for (const raw of lines) {
+    settle();
+    lineNo++;
     const line = tidy(raw.replace(SYMBOLS, " ").replace(BULLET, ""));
     if (!line || !/[\p{L}\d]/u.test(line)) continue;
     const tl = line.match(TABLE_LINE);
@@ -454,6 +467,7 @@ export function parseGuestText(text: string, existing: { groups: Group[]; guests
     if (!g && /\b(ninong|ninang)\b/i.test(line)) g = ensureGroup(groupMap, result, "Principal sponsors", "vip");
     addFor(line, parseParty(line), g, table);
   }
+  settle();
   // Groups that ended up empty (a heading followed by another heading) are dropped.
   const used = new Set(result.guests.map((g) => g.groupId));
   result.groups = result.groups.filter((g) => used.has(g.id));
