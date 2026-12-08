@@ -603,6 +603,11 @@ function PersonRow({ p, drawKind, drawn, busy, act, copy, newPick, ask }: { p: M
         <p className="truncate text-[15px] font-medium text-[var(--ink)]">{p.name}</p>
         {sub ? <p className="truncate text-[13px] text-[var(--slate)]">{sub}</p> : null}
       </div>
+      {drawKind && drawn && !p.seen && p.token ? (
+        <button className="shrink-0 text-[13px] font-semibold text-[var(--acc-blue)] underline-offset-2 hover:underline" onClick={() => copy(personalLink(p.token!), `${p.name}’s link copied. Send it only to them`)}>
+          Copy link
+        </button>
+      ) : null}
       {tag}
       <div className="bn-menu" ref={ref}>
         <button aria-label={`More for ${p.name}`} onClick={() => setOpen((v) => !v)}>

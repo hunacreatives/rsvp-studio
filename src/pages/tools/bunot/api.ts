@@ -178,7 +178,7 @@ export interface Member {
   flagged: boolean;
   wished: boolean;
   in_draw: boolean;
-  /** their personal link, only until they open it */
+  /** their personal link (it still needs their PIN) */
   token: string | null;
 }
 
