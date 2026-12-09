@@ -227,7 +227,7 @@ export default function VellumTemplate({ content, settings, editorPreview = fals
           <Title path="custom.photosTitle" value={cv("photosTitle")} fallback="Moments" editor={E} />
           <div className="vl-pile" {...ed.list("gallery")}>
             {pileRows(withAddSlots(pile, E, 2)).map((row, r) => (
-              <div key={r} className={`vl-pile__row${row.length === 1 ? " is-lone" : ""}`}>
+              <div key={r} className={`vl-pile__row${row.length === 1 ? " is-lone" : ""}${row.some(({ g }) => g && (g.caption || E)) ? " has-note" : ""}`}>
                 {row.map(({ g, i }) => {
                   return (
                     <figure
@@ -360,7 +360,9 @@ export default function VellumTemplate({ content, settings, editorPreview = fals
       ) : null,
   };
 
-  const cls = ["vl", full ? "vl--full" : "", !reduced ? "vl--motion" : "", phase === "closed" ? "is-closed" : "", phase === "opening" ? "is-opening" : "", phase === "open" ? "is-open" : "", gallery ? "vl--gallery" : ""].filter(Boolean).join(" ");
+  // the photo prints' white border: thin (default), none, or classic (wide, an instant photo)
+  const border = ["none", "classic"].includes(cv("photoBorder")) ? cv("photoBorder") : "thin";
+  const cls = ["vl", `vl--border-${border}`, full ? "vl--full" : "", !reduced ? "vl--motion" : "", phase === "closed" ? "is-closed" : "", phase === "opening" ? "is-opening" : "", phase === "open" ? "is-open" : "", gallery ? "vl--gallery" : ""].filter(Boolean).join(" ");
 
   return (
     <div ref={rootRef} className={cls} style={vars}>

@@ -57,6 +57,17 @@ export const vellumTemplateDefinition: TemplateDefinition<BaseTemplateSettings> 
     { key: "openText", label: "Under the tied card", hint: "Guests tap the bow (or this) to open it.", placeholder: "Untie the ribbon", maxLength: 30 },
     { key: "replyButton", label: "Reply button", placeholder: "Kindly reply", maxLength: 24 },
     { key: "photosTitle", label: "Photos heading", section: "gallery", placeholder: "Moments", maxLength: 30 },
+    {
+      key: "photoBorder",
+      label: "Photo borders",
+      section: "gallery",
+      hint: "The white border around each photo print.",
+      options: [
+        { value: "thin", label: "Thin" },
+        { value: "none", label: "No border" },
+        { value: "classic", label: "Classic (wide, like an instant photo)" },
+      ],
+    },
     { key: "storyTitle", label: "Story heading", section: "hostIntro", placeholder: "Our Story", maxLength: 30 },
     { key: "dayTitle", label: "Schedule heading", section: "schedule", placeholder: "The Day", maxLength: 30 },
     { key: "dressTitle", label: "Dress code heading", section: "dress", placeholder: "What to Wear", maxLength: 30 },

@@ -96,14 +96,32 @@ export const VELLUM_CSS = `
 .vl-photos > .vl-title{color:var(--vl-ink);}
 .vl-pile{display:flex;flex-direction:column;gap:clamp(18px,5vw,28px);padding-top:4px;}
 .vl-pile__row{display:flex;justify-content:center;align-items:flex-start;gap:6%;}
-.vl-pile__print{container-type:inline-size;flex:none;width:47%;margin:0;padding:5.5% 5.5% 0;background:#fbfaf6;rotate:var(--tilt,0deg);box-shadow:0 1px 1.5px rgba(40,30,20,.2),2px 8px 14px rgba(40,30,20,.14);}
-.vl-pile__print.is-wide{width:100%;padding:3.2% 3.2% 0;}
+.vl-pile__print{container-type:inline-size;flex:none;width:47%;margin:0;padding:var(--pb) var(--pb) 0;background:#fbfaf6;rotate:var(--tilt,0deg);box-shadow:0 1px 1.5px rgba(40,30,20,.2),2px 8px 14px rgba(40,30,20,.14);}
+.vl-pile__print.is-wide{width:100%;padding:var(--pbw) var(--pbw) 0;}
 .vl-pile__photo{position:relative;aspect-ratio:4 / 5;overflow:hidden;background:color-mix(in srgb,var(--vl-bg) 60%,#fff);}
 .vl-pile__print.is-wide .vl-pile__photo{aspect-ratio:3 / 2;}
 .vl-pile__photo.photo-slot--empty{display:flex;align-items:center;justify-content:center;color:var(--vl-ink);font-size:13px;}
 .vl .photo-slot--empty .photo-slot__label{display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 10px;text-align:center;line-height:1.3;}
-.vl-pile__cap{display:flex;align-items:center;justify-content:center;height:19cqw;padding:0 4%;font-family:var(--vl-script);font-size:11cqw;line-height:1;color:var(--vl-ink);white-space:nowrap;overflow:hidden;}
-.vl-pile__print.is-wide .vl-pile__cap{height:9.5cqw;font-size:5.4cqw;}
+/* the strip under the photo, for a note: as tall as the bottom border (no note: just the border);
+   in a row where any print has a note, every print gets the strip, so the pair lines up */
+.vl-pile__cap{display:none;align-items:center;justify-content:center;height:13cqw;padding:0 4%;font-family:var(--vl-script);font-size:10cqw;line-height:1;color:var(--vl-ink);white-space:nowrap;overflow:hidden;}
+.vl-pile__row.has-note .vl-pile__cap{display:flex;}
+.vl-pile__row:not(.has-note) .vl-pile__print{padding-bottom:var(--pb);}
+.vl-pile__row:not(.has-note) .vl-pile__print.is-wide{padding-bottom:var(--pbw);}
+.vl-pile__print.is-wide .vl-pile__cap{height:7cqw;font-size:5.2cqw;}
+/* the three borders */
+.vl--border-thin{--pb:2.6%;--pbw:1.6%;}
+.vl--border-classic{--pb:5.5%;--pbw:3.2%;}
+.vl--border-classic .vl-pile__cap{display:flex;height:19cqw;font-size:11cqw;}
+.vl--border-classic .vl-pile__print.is-wide .vl-pile__cap{height:9.5cqw;font-size:5.4cqw;}
+.vl--border-classic .vl-pile__row .vl-pile__print{padding-bottom:0;}
+.vl--border-none{--pb:0%;--pbw:0%;}
+.vl--border-none .vl-pile__print{background:none;box-shadow:none;}
+.vl--border-none .vl-pile__photo{box-shadow:0 1px 1.5px rgba(40,30,20,.22),2px 8px 14px rgba(40,30,20,.16);}
+.vl--border-none .vl-pile__cap{height:auto;padding:10px 4% 0;}
+.vl--border-none .vl-print{padding:0;background:none;box-shadow:none;}
+.vl--border-none .vl-print__photo{box-shadow:0 1px 1.5px rgba(40,30,20,.22),3px 10px 16px rgba(40,30,20,.16);}
+.vl--border-thin .vl-print{padding:2%;}
 .vl-insert{position:relative;width:min(100%,520px);transform:rotate(var(--tilt,0deg));filter:drop-shadow(0 1px 1px rgba(40,30,20,.2)) drop-shadow(3px 10px 12px rgba(40,30,20,.14));}
 .vl-insert__paper{container-type:inline-size;padding:clamp(36px,9cqw,52px) clamp(22px,7cqw,44px) clamp(32px,8cqw,46px);background:url("${A}paper.webp") 0 0/256px 256px,var(--vl-paper);background-blend-mode:hard-light,normal;color:var(--vl-card-ink);text-align:center;}
 .vl-title{margin:0;font-family:var(--vl-script);font-weight:400;font-size:clamp(40px,12cqw,58px);line-height:1.05;}
