@@ -150,6 +150,11 @@
 .bn-x { width: 36px; height: 36px; border-radius: 50%; border: 0; background: #f1efe9; cursor: pointer; font-size: 18px; color: var(--slate); }
 .bn-read { margin-top: 10px; font-size: 13.5px; color: var(--slate); }
 .bn-read b { color: var(--ink); }
+/* NamesPreview: each name as read; a couple or family typed on one line sits in one outline */
+.bn-asread { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.bn-asread-name { display: inline-flex; align-items: center; min-height: 30px; padding: 0 11px; border-radius: 999px; border: 1px solid rgba(0, 7, 39, 0.14); background: #fff; font-size: 13.5px; color: var(--ink); }
+.bn-asread-house { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 3px; border-radius: 18px; background: rgba(0, 7, 39, 0.05); }
+.bn-asread-house small { padding: 0 8px 0 4px; font-size: 12px; color: var(--slate); }
 
 .bn-invites { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 22px; }
 @media (max-width: 720px) { .bn-invites { grid-template-columns: 1fr; } }

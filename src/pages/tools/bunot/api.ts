@@ -80,9 +80,11 @@ export interface Person {
 }
 
 /** Reads a pasted list: one person per line (or comma-separated), numbering and bullets
- *  dropped. "Ana & Ben" / "Ana and Ben" / "Ana + Ben" on one line = a couple who won't
- *  draw each other. Repeated names are kept once and reported. */
-export function parseNames(text: string): { people: Person[]; repeats: string[] } {
+ *  dropped. Names joined on one line, "Ana & Ben", "Inah & AJ & JB", "Teo/Fen", "Ana at Ben",
+ *  are a household (a couple, a family): separate people who never draw each other. Commas
+ *  still separate, so "Ana & Ben, Cris" is a couple and one more. Repeated names are kept once
+ *  and reported. `households` lists every group of 2+ (in order) for the name preview. */
+export function parseNames(text: string): { people: Person[]; repeats: string[]; households: string[][] } {
   const people: Person[] = [];
   const seen = new Set<string>();
   const repeats: string[] = [];
@@ -106,17 +108,32 @@ export function parseNames(text: string): { people: Person[]; repeats: string[] 
     people.push(pair ? { name, pair } : { name });
   };
   for (const line of text.split(/\r?\n/)) {
-    const l = line.trim();
-    if (!l) continue;
-    const couple = l.split(/\s+(?:&|and|\+|at)\s+|\s*\/\s*/i).filter((s) => clean(s));
-    if (couple.length === 2 && !l.includes(",")) {
+    for (const part of line.split(/[,;\t]/)) {
+      const names = splitHousehold(part).filter((s) => clean(s));
+      if (names.length < 2) {
+        add(names[0] ?? part); // "Ana &" is just Ana
+        continue;
+      }
       pairN += 1;
-      couple.forEach((c) => add(c, `p${pairN}`));
-      continue;
+      names.forEach((n) => add(n, `p${pairN}`));
     }
-    for (const part of l.split(/[,;\t]/)) add(part);
   }
-  return { people, repeats };
+  const byPair = new Map<string, string[]>();
+  for (const p of people) if (p.pair) byPair.set(p.pair, [...(byPair.get(p.pair) ?? []), p.name]);
+  // a household whose other names were repeats is just one person again
+  for (const p of people) if (p.pair && byPair.get(p.pair)!.length < 2) delete p.pair;
+  return { people, repeats, households: [...byPair.values()].filter((h) => h.length > 1) };
+}
+
+/** "Inah & AJ & JB" → its names. Joiners: &, and, at, +, / (spaces around the words). */
+export const splitHousehold = (s: string) => s.split(/\s*&\s*|\s+(?:and|at)\s+|\s*\+\s*|\s*\/\s*/i).map((x) => x.trim());
+
+/** A household so big the circle can't keep it apart (more than half the list): its names. */
+export function tooTight(people: Person[]): string[] | null {
+  const by = new Map<string, string[]>();
+  for (const p of people) if (p.pair) by.set(p.pair, [...(by.get(p.pair) ?? []), p.name]);
+  const big = [...by.values()].sort((a, b) => b.length - a.length)[0];
+  return big && big.length * 2 > people.length ? big : null;
 }
 
 /** Weekly theme dates counted back from the party: one row per week, the last a week before. */
@@ -162,6 +179,7 @@ export interface Group {
   open_link: boolean;
   drawn_at: string | null;
   revealed_at: string | null;
+  created_at?: string;
   updated_at: string;
 }
 
@@ -207,6 +225,7 @@ const ERRORS: Record<string, string> = {
   BUNOT_TOO_EARLY: "Who drew who stays hidden until the party. The reveal opens on the party date.",
   BUNOT_NO_PARTY_DATE: "Add the party date first. The reveal opens that day.",
   BUNOT_EVENT_TAKEN: "That invite already has an exchange. Open it from the invite’s page in your account.",
+  BUNOT_SPLIT_NEEDS_TWO: "Type at least two names to split them.",
 };
 export function errorText(e: unknown): string {
   const msg = e instanceof Error ? e.message : typeof e === "object" && e && "message" in e ? String((e as { message: unknown }).message) : String(e);
@@ -279,7 +298,11 @@ export const removePerson = (person: string) => call<null>("bunot_remove", { p_p
 export const renamePerson = (person: string, name: string) => call<null>("bunot_rename", { p_person: person, p_name: name });
 export const resetPerson = (person: string, swap = false) => call<{ swapped: boolean; other_changed: boolean; changed?: number }>("bunot_reset", { p_person: person, p_swap: swap });
 export const clearFlag = (person: string) => call<null>("bunot_clear_flag", { p_person: person });
-export const setEvent = (group: string, event: string | null) => call<null>("bunot_set_event", { p_group: group, p_event: event });
+/** move: an invite another of your exchanges uses comes over to this one (that one loses it). */
+export const setEvent = (group: string, event: string | null, move = false) => call<null>("bunot_set_event", { p_group: group, p_event: event, p_move: move });
+/** "Inah & AJ & JB" typed as one person → those people, kept apart (slotted in after a draw). */
+export const splitPerson = (person: string, names: string[]) => call<{ added: number; changed: number }>("bunot_split", { p_person: person, p_names: names });
+export const setJoinMode = (group: string, mode: JoinMode) => call<null>("bunot_set_join_mode", { p_group: group, p_mode: mode });
 
 /** The Christmas designs: the only invites that show an exchange and ask "Count me in". */
 export const isChristmasDesign = (templateId: string | null | undefined) => !!templateId && templateId.startsWith("xmas-");
@@ -294,6 +317,8 @@ export interface MyInvite {
   live: boolean;
   templateId: string;
   groupId: string | null;
+  /** the exchange that uses it (when groupId is set) */
+  groupName: string | null;
 }
 /** The host's own invites on a Christmas design (the one guests see once it's live), newest first,
  *  so an exchange can be linked to an invite they made before they found Bunot. */
@@ -307,16 +332,16 @@ export async function myChristmasInvites(): Promise<MyInvite[]> {
   const ids = evs.map((e) => e.id);
   const [{ data: sites }, { data: groups }] = await Promise.all([
     supabase.from("wedding_sites").select("event_id, slug, published_at, live:published_presentation->>activeTemplateId, draft:draft_presentation->>activeTemplateId, venue:draft_content->primaryLocation->>name").in("event_id", ids),
-    supabase.from("bunot_groups").select("id, event_id").in("event_id", ids),
+    supabase.from("bunot_groups").select("id, event_id, name").in("event_id", ids),
   ]);
   type Site = { event_id: string; slug: string; published_at: string | null; live: string | null; draft: string | null; venue: string | null };
   const byEvent = new Map(((sites ?? []) as Site[]).map((s) => [s.event_id, s]));
-  const linked = new Map(((groups ?? []) as { id: string; event_id: string }[]).map((g) => [g.event_id, g.id]));
+  const linked = new Map(((groups ?? []) as { id: string; event_id: string; name: string }[]).map((g) => [g.event_id, g]));
   return evs.flatMap((e) => {
     const s = byEvent.get(e.id);
     const templateId = s ? (s.published_at ? s.live : s.draft) : null;
     if (!s || !isChristmasDesign(templateId)) return [];
-    return [{ eventId: e.id, name: e.name, date: e.event_date, venue: s.venue?.trim() || null, slug: s.slug, live: !!s.published_at, templateId: templateId!, groupId: linked.get(e.id) ?? null }];
+    return [{ eventId: e.id, name: e.name, date: e.event_date, venue: s.venue?.trim() || null, slug: s.slug, live: !!s.published_at, templateId: templateId!, groupId: linked.get(e.id)?.id ?? null, groupName: linked.get(e.id)?.name ?? null }];
   });
 }
 

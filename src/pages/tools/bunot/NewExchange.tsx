@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useSignedIn } from "../seating/cloud";
 import { useCreateEvent } from "@/pages/account/useCreateEvent";
@@ -7,8 +7,10 @@ import { trackEvent } from "@/lib/analytics";
 import { BUNOT_THEMES } from "../../../../api/_lib/bunot-copy";
 import { CHRISTMAS_INVITES } from "./invites";
 import KindArt from "./KindArt";
-import { clearDraft, createGroup, emptyDraft, errorText, iso, isDraw, loadDraft, myChristmasInvites, niceDate, parseNames, saveDraft, setEvent, suggestThemes, type Draft, type Kind, type MyInvite } from "./api";
-import InvitePicker, { type InvitePick } from "./InvitePicker";
+import { clearDraft, createGroup, emptyDraft, errorText, iso, isDraw, listGroups, loadDraft, myChristmasInvites, niceDate, parseNames, saveDraft, setEvent, suggestThemes, tooTight, type Draft, type Group, type Kind, type MyInvite } from "./api";
+import InvitePicker, { moveQuestion, type InvitePick } from "./InvitePicker";
+import NamesPreview from "./NamesPreview";
+import { useAsk } from "./Ask";
 import { demoInvites, previewing } from "./demo";
 import "./bunot.css";
 import DateInput from "@/components/fields/DateInput";
@@ -73,6 +75,12 @@ export default function NewExchange() {
   const [error, setError] = useState<string | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const { createEvent } = useCreateEvent();
+  const { ask, sheet } = useAsk();
+  // their exchanges, to catch a second one with the same name, and one made minutes ago
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [fresh] = useState(() => !fromEvent && !loadDraft()?.kind);
+  // a name they already said "make a new one" to: not asked again
+  const okName = useRef("");
   const set = (patch: Partial<Draft>) => setD((cur) => ({ ...cur, ...patch }));
   useEffect(() => saveDraft(d), [d]);
   useEffect(() => {
@@ -86,8 +94,10 @@ export default function NewExchange() {
       if (from?.groupId) return navigate(`/tools/bunot/${from.groupId}`, { replace: true });
       if (from) setD((cur) => ({ ...cur, name: cur.name || from.name, partyDate: cur.partyDate || from.date || "", venue: cur.venue || from.venue || "" }));
       else if (fromEvent) setPick(null);
-      setMine(all.filter((m) => !m.groupId));
+      // every Christmas invite, the ones another exchange uses too (picking one moves it here)
+      setMine(all);
     });
+    void listGroups().then((g) => alive && setGroups(g));
     return () => {
       alive = false;
     };
@@ -140,8 +150,54 @@ export default function NewExchange() {
       </div>
     );
 
+  // a family bigger than half the list can't be kept apart in one circle: say so before the draw
+  const tight = d.joinMode === "list" && draw ? tooTight(parsed.people) : null;
   const canNext =
-    step === 0 ? !!d.kind : step === 1 ? d.name.trim().length > 0 : step === 2 ? (d.joinMode === "rsvp" ? true : parsed.people.length >= (draw ? 3 : 2)) && !(draw && d.drawWhen === "date" && !d.drawOn) : true;
+    step === 0 ? !!d.kind : step === 1 ? d.name.trim().length > 0 : step === 2 ? (d.joinMode === "rsvp" ? true : parsed.people.length >= (draw ? 3 : 2) && !tight) && !(draw && d.drawWhen === "date" && !d.drawOn) : true;
+  // made minutes ago (Back from the invite builder used to land here, empty, and a second one followed)
+  const recent = fresh && step === 0 ? groups.find((g) => g.created_at && Date.now() - new Date(g.created_at).getTime() < 15 * 60_000) : undefined;
+
+  const next = async () => {
+    // the same name as one they already have: that one is usually what they're after
+    const name = d.name.trim().toLowerCase();
+    const same = step === 1 && name !== okName.current ? groups.find((g) => g.name.trim().toLowerCase() === name) : undefined;
+    if (same) {
+      const when = same.created_at ? niceDate(same.created_at.slice(0, 10), true) : "";
+      const open = await ask({
+        title: `You already have “${same.name}”`,
+        body: `${when ? `Made ${when}. ` : ""}Open it to add or remove people, change the details or redraw. Or make a new one with the same name.`,
+        ok: "Open it",
+        cancel: "Make a new one",
+      });
+      if (open) return navigate(`/tools/bunot/${same.id}`);
+      okName.current = name;
+    }
+    setStep((s) => s + 1);
+  };
+
+  // Pasted names drawn at setup: look them over first. A wrong or missing name used to mean a whole
+  // new exchange; now it's "Fix the list" here, or add/remove on the dashboard after.
+  const done = async (chosen: InvitePick | null) => {
+    if (!made && draw && d.joinMode === "list" && d.drawWhen === "now") {
+      const n = parsed.people.length;
+      const go = await ask({
+        title: `Draw names for these ${n}?`,
+        body: "You can still add or remove people after the draw.",
+        ok: "Draw names",
+        cancel: "Fix the list",
+        node: <NamesPreview people={parsed.people} />,
+      });
+      if (!go) return setStep(2);
+    }
+    void finish(chosen);
+  };
+
+  // An invite another exchange uses: moving it here is a real choice, so ask
+  const pickInvite = async (p: InvitePick) => {
+    const used = "event" in p ? mine.find((m) => m.eventId === p.event && m.groupId) : undefined;
+    if (used && !(await ask(moveQuestion(used, d.name.trim() || "this exchange")))) return;
+    setPick(p);
+  };
   // "On a date" with no date would never draw (bunot_maybe_draw needs draw_on): Next waits for one
 
   const finish = async (chosen: InvitePick | null) => {
@@ -157,10 +213,11 @@ export default function NewExchange() {
         setMade(g);
         trackEvent("bunot_create", { kind: d.kind, join: d.joinMode, invite: existing ? "existing" : (withInvite ?? "none") });
       }
+      // replace: Back from the exchange (or the builder) never lands on this finished setup again
       if (existing) {
-        await setEvent(g.id, existing.eventId);
+        await setEvent(g.id, existing.eventId, !!existing.groupId);
         clearDraft();
-        navigate(`/tools/bunot/${g.id}`);
+        navigate(`/tools/bunot/${g.id}`, { replace: true });
         return;
       }
       if (withInvite) {
@@ -175,11 +232,11 @@ export default function NewExchange() {
         if (!eventId) throw new Error("Your exchange is saved, but the invite couldn’t be made. Tap again to try once more.");
         await setEvent(g.id, eventId);
         clearDraft();
-        navigate(`/account/events/${eventId}/site-builder/edit`);
+        navigate(`/account/events/${eventId}/site-builder/edit`, { replace: true });
         return;
       }
       clearDraft();
-      navigate(`/tools/bunot/${g.id}`);
+      navigate(`/tools/bunot/${g.id}`, { replace: true });
     } catch (e) {
       setError(errorText(e));
       setBusy(false);
@@ -198,6 +255,14 @@ export default function NewExchange() {
 
         {step === 0 ? (
           <>
+            {recent ? (
+              <p className="bn-note" style={{ marginTop: 0, marginBottom: 18 }}>
+                You just made “{recent.name}”.{" "}
+                <Link to={`/tools/bunot/${recent.id}`} className="bn-link">
+                  Open it
+                </Link>
+              </p>
+            ) : null}
             <h1 className="bn-q">What’s your exchange?</h1>
             <p className="bn-muted">Pick the one your party is doing.</p>
             <div className="bn-kinds">
@@ -331,16 +396,12 @@ export default function NewExchange() {
                   onChange={(e) => set({ names: e.target.value })}
                   placeholder={"Paste from the group chat or a spreadsheet, one per line.\n\nAna Reyes & Ben Cruz\nCris Santos\nDina Lim"}
                 />
-                <p className="bn-hint">Put couples on one line, “Ana & Ben”, and they won’t draw each other.</p>
+                <p className="bn-hint">Put a couple or family on one line, “Ana & Ben” or “Inah & AJ & JB”, and they won’t draw each other.</p>
                 {d.names.trim() ? (
-                  <p className="bn-read">
-                    <b>{parsed.people.length}</b> {parsed.people.length === 1 ? "person" : "people"}
-                    {(() => {
-                      const couples = new Set(parsed.people.filter((p) => p.pair).map((p) => p.pair)).size;
-                      return couples ? ` · ${couples} ${couples === 1 ? "couple" : "couples"} kept apart` : "";
-                    })()}
-                    {parsed.repeats.length ? ` · listed twice: ${parsed.repeats.join(", ")}. If that’s two people, add a last initial.` : ""}
-                  </p>
+                  <div style={{ marginTop: 12 }}>
+                    <NamesPreview people={parsed.people} repeats={parsed.repeats} />
+                    {tight ? <p className="bn-alert">{tight.join(", ")} can’t all be kept apart in a list this size. Put some of them on their own lines.</p> : null}
+                  </div>
                 ) : null}
               </>
             ) : null}
@@ -383,7 +444,7 @@ export default function NewExchange() {
               {mine.length ? "Use one you already made, or start a free one. " : "Free. "}
               {d.joinMode === "rsvp" ? "Guests RSVP on it and join the exchange in the same step." : "Guests RSVP there for the party. The names stay as you pasted them."}
             </p>
-            <InvitePicker mine={mine} pick={pick} onPick={setPick} disabled={busy} />
+            <InvitePicker mine={mine} pick={pick} onPick={(p) => void pickInvite(p)} disabled={busy} />
             {!invites.length && !mine.length ? <p className="bn-note">The Christmas invites are almost ready. Set up your exchange now, and add the invite from your dashboard once they’re out.</p> : null}
             {d.joinMode === "rsvp" && (invites.length || mine.length) ? <p className="bn-hint">People join by RSVPing, so this exchange needs an invite.</p> : null}
           </>
@@ -397,17 +458,17 @@ export default function NewExchange() {
               Back
             </button>
             {step < 3 ? (
-              <button className="bn-btn primary" disabled={!canNext} onClick={() => setStep((s) => s + 1)}>
+              <button className="bn-btn primary" disabled={!canNext} onClick={() => void next()}>
                 Next
               </button>
             ) : (
               <span style={{ display: "flex", gap: 10, alignItems: "center" }}>
                 {d.joinMode === "list" && (invites.length || mine.length) ? (
-                  <button className="bn-link" disabled={busy} onClick={() => finish(null)}>
+                  <button className="bn-link" disabled={busy} onClick={() => void done(null)}>
                     Skip the invite
                   </button>
                 ) : null}
-                <button className="bn-btn primary" disabled={(!pick && (invites.length > 0 || mine.length > 0)) || busy} onClick={() => finish(pick)}>
+                <button className="bn-btn primary" disabled={(!pick && (invites.length > 0 || mine.length > 0)) || busy} onClick={() => void done(pick)}>
                   {busy ? "Setting up…" : draw && d.drawWhen === "now" ? "Draw names" : "Done"}
                 </button>
               </span>
@@ -416,6 +477,7 @@ export default function NewExchange() {
         ) : null}
         {step === 3 && d.partyDate ? <p className="bn-hint bn-center">Party on {niceDate(d.partyDate, true)}</p> : null}
       </main>
+      {sheet}
     </div>
   );
 }

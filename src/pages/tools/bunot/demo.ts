@@ -85,6 +85,6 @@ export const demoChains = (): ChainLink[][] => {
 
 /** Invites the host already made (the picker's "Your invites"). */
 export const demoInvites = (): MyInvite[] => [
-  { eventId: "preview-1", name: "Acme Year-End Party", date: day(14), venue: "Function Room B", slug: "acme-year-end", live: true, templateId: "xmas-raffle", groupId: null },
-  { eventId: "preview-2", name: "Reyes Family Noche Buena", date: day(18), venue: null, slug: "reyes-noche-buena", live: false, templateId: "xmas-table", groupId: null },
+  { eventId: "preview-1", name: "Acme Year-End Party", date: day(14), venue: "Function Room B", slug: "acme-year-end", live: true, templateId: "xmas-raffle", groupId: null, groupName: null },
+  { eventId: "preview-2", name: "Reyes Family Noche Buena", date: day(18), venue: null, slug: "reyes-noche-buena", live: false, templateId: "xmas-table", groupId: null, groupName: null },
 ];

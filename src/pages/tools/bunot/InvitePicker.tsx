@@ -8,6 +8,18 @@ import { niceDate, type MyInvite } from "./api";
 
 export type InvitePick = { event: string } | { template: string };
 
+/** Picking an invite another exchange uses moves it (bunot_set_event with move). An organizer who
+ *  started over used to find their invite missing from this list, so the new exchange ended up
+ *  without one and guests' RSVPs kept going to the old one. */
+export const moveQuestion = (m: MyInvite, to: string) => ({
+  title: "Move this invite?",
+  body:
+    m.groupName && m.groupName.trim().toLowerCase() === to.trim().toLowerCase()
+      ? `Your other “${m.groupName}” uses it now. It moves to this one, and the other keeps its names without an invite.`
+      : `“${m.groupName ?? "Another exchange"}” uses it now. It moves to “${to}”, and that one keeps its names without an invite.`,
+  ok: "Move it",
+});
+
 export const samePick = (a: InvitePick | null, b: InvitePick) => !!a && ("event" in a ? "event" in b && a.event === b.event : "template" in b && a.template === b.template);
 
 export default function InvitePicker({ mine, pick, onPick, disabled = false }: { mine: MyInvite[]; pick: InvitePick | null; onPick: (p: InvitePick) => void; disabled?: boolean }) {
@@ -25,7 +37,7 @@ export default function InvitePicker({ mine, pick, onPick, disabled = false }: {
                   <span className="bn-mine-pic" style={{ backgroundImage: `url(/event-templates/cards/${m.templateId}.webp?v=2)` }} aria-hidden />
                   <span className="bn-mine-text">
                     <b>{m.name}</b>
-                    <span>{[m.date ? niceDate(m.date, true) : "", m.live ? "Live" : "Not published yet"].filter(Boolean).join(" · ")}</span>
+                    <span>{[m.date ? niceDate(m.date, true) : "", m.live ? "Live" : "Not published yet", m.groupName ? `Used by “${m.groupName}”` : ""].filter(Boolean).join(" · ")}</span>
                   </span>
                   <span className="dot" aria-hidden />
                 </button>

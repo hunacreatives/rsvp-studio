@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import { useSignedIn } from "../seating/cloud";
 import { useCreateEvent } from "@/pages/account/useCreateEvent";
-import InvitePicker, { type InvitePick } from "./InvitePicker";
+import InvitePicker, { moveQuestion, type InvitePick } from "./InvitePicker";
 import {
   addPerson,
   clearFlag,
@@ -25,9 +25,13 @@ import {
   renamePerson,
   resetPerson,
   setEvent,
+  setJoinMode,
+  splitHousehold,
+  splitPerson,
   status as loadStatus,
   updateGroup,
   type Group,
+  type JoinMode,
   type Member,
   type MyInvite,
   type Status,
@@ -226,6 +230,8 @@ export default function Dashboard() {
   const blocked = group.join_mode === "rsvp" && (!site || !isChristmasDesign(site.templateId) || !site.live);
   const shareable = !!link && (group.join_mode === "list" || !!site?.live);
   const needed = drawKind && !st.drawn ? Math.max(0, 3 - people.length) : 0;
+  // drawn, and nobody has opened a paper: redraw sits in the Next card, not the footer
+  const untouched = drawKind && st.drawn && people.length > 0 && opened === 0 && !(group.kind === "weekly" && week >= 0);
 
   // Laid out like the account dashboard (src/pages/account/portal): the app header, a Lora title,
   // pill actions, and the people as one outlined list.
@@ -259,13 +265,25 @@ export default function Dashboard() {
             {editing ? "Close" : "Edit details"}
           </button>
         </p>
-        {editing ? <EditDetails group={group} onCancel={() => setEditing(false)} onSave={(patch) => act(() => updateGroup(group.id, patch), "Saved").then((ok) => ok && setEditing(false))} /> : null}
+        {editing ? (
+          <EditDetails
+            group={group}
+            ask={ask}
+            onCancel={() => setEditing(false)}
+            onSave={(patch, mode) =>
+              act(async () => {
+                if (mode !== group.join_mode) await setJoinMode(group.id, mode);
+                await updateGroup(group.id, patch);
+              }, "Saved").then((ok) => ok && setEditing(false))
+            }
+          />
+        ) : null}
 
         {error ? <p className="mt-5 rounded-2xl bg-[#fff3f0] px-4 py-3 text-[14px] text-[#c2412d]">{error}</p> : null}
 
         {group.join_mode === "rsvp" && !site ? (
           <OutlineCard className="mt-8 p-5 md:p-6">
-            <NoInvite group={group} onMade={reload} />
+            <NoInvite group={group} onMade={reload} ask={ask} />
           </OutlineCard>
         ) : group.join_mode === "rsvp" && site && !isChristmasDesign(site.templateId) ? (
           // only the Christmas designs ask "Count me in" (supabase/bunot-invite-link.sql), so on any
@@ -371,6 +389,14 @@ export default function Dashboard() {
                       bar: people.length ? (opened / people.length) * 100 : 0,
                       primary: { label: "Copy this week’s reminder", icon: "ri-chat-3-line", run: () => copy(themeMessage, "This week’s reminder copied") },
                     }
+                  : drawKind && untouched
+                    ? {
+                        // nobody has seen a name: the list can still change with no one noticing
+                        title: "The papers are out",
+                        body: "Nobody has opened their paper yet, so fix the list freely: add, remove or rename below. Or redraw for everyone.",
+                        primary: { label: "Copy the group chat message", icon: "ri-chat-3-line", run: () => copy(gcMessage, "Copied. Paste it in the group chat") },
+                        secondary: { label: "Redraw everyone", icon: "ri-shuffle-line", run: () => act(() => draw(group.id), "Drawn again") },
+                      }
                   : drawKind
                     ? {
                         title: opened === people.length ? "Everyone has their name" : "The papers are out",
@@ -415,6 +441,7 @@ export default function Dashboard() {
               disabled={busy}
               byRsvp={group.join_mode === "rsvp"}
               pairs={drawKind}
+              drawn={drawKind && st.drawn}
               onAdd={(names) =>
                 act(
                   async () => {
@@ -426,7 +453,7 @@ export default function Dashboard() {
             />
             <ul>
               {people.map((p) => (
-                <PersonRow key={p.id} p={p} drawKind={drawKind} drawn={st.drawn} busy={busy} act={act} copy={copy} newPick={newPick} ask={ask} />
+                <PersonRow key={p.id} p={p} drawKind={drawKind} drawn={st.drawn} busy={busy} act={act} copy={copy} newPick={newPick} ask={ask} say={say} />
               ))}
               {needed ? (
                 <li className="flex items-center gap-3 border-t border-[var(--line)] px-4 py-3 md:px-5">
@@ -463,7 +490,7 @@ export default function Dashboard() {
 
         {addingInvite && !site ? (
           <OutlineCard className="mt-14 p-5 md:p-6">
-            <NoInvite group={group} onMade={reload} />
+            <NoInvite group={group} onMade={reload} ask={ask} />
           </OutlineCard>
         ) : null}
 
@@ -479,7 +506,7 @@ export default function Dashboard() {
               </button>
             )
           ) : null}
-          {drawKind && st.drawn ? (
+          {drawKind && st.drawn && !untouched ? (
             <button
               className="text-[var(--slate)] underline underline-offset-4 hover:text-[var(--ink)]"
               disabled={busy}
@@ -586,7 +613,26 @@ function Slip({ tint, open, flagged }: { tint: string; open: boolean; flagged: b
   );
 }
 
-function PersonRow({ p, drawKind, drawn, busy, act, copy, newPick, ask }: { p: Member; drawKind: boolean; drawn: boolean; busy: boolean; act: (fn: () => Promise<unknown>, done?: string) => Promise<boolean>; copy: (t: string, done: string) => Promise<void>; newPick: (p: Member) => void; ask: ReturnType<typeof useAsk>["ask"] }) {
+function PersonRow({ p, drawKind, drawn, busy, act, copy, newPick, ask, say }: { p: Member; drawKind: boolean; drawn: boolean; busy: boolean; act: (fn: () => Promise<unknown>, done?: string) => Promise<boolean>; copy: (t: string, done: string) => Promise<void>; newPick: (p: Member) => void; ask: ReturnType<typeof useAsk>["ask"]; say: (t: string) => void }) {
+  // a couple or family typed as one name ("Inah & AJ & JB"): split them into their own papers
+  const parts = splitHousehold(p.name).filter(Boolean);
+  const split = async () => {
+    const inDraw = drawKind && drawn && !p.left;
+    if (
+      !(await ask({
+        title: `Split into ${parts.length} people?`,
+        body: `${parts.join(", ")} each get their own paper and never draw each other.${inDraw ? " Each new person is slotted into the draw." : ""}`,
+        ok: "Split",
+      }))
+    )
+      return;
+    let r: { added: number; changed: number } | null = null;
+    const ok = await act(async () => {
+      r = await splitPerson(p.id, parts);
+    });
+    const res = r as { added: number; changed: number } | null;
+    if (ok && res) say(res.changed ? `Split into ${parts.length}. ${res.changed === 1 ? "One other person’s name" : `${res.changed} other people’s names`} changed; they’ll see a note on their paper.` : `Split into ${parts.length} people`);
+  };
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -629,6 +675,7 @@ function PersonRow({ p, drawKind, drawn, busy, act, copy, newPick, ask }: { p: M
             >
               Rename
             </button>
+            {parts.length > 1 ? <button onClick={() => void split()}>Split into {parts.length} people</button> : null}
             {drawKind && p.looked ? <button onClick={() => act(() => resetPerson(p.id), `${p.name} can set a new PIN. Their pick stays the same`)}>Reset their PIN</button> : null}
             {drawKind && p.looked ? <button onClick={() => newPick(p)}>Someone else opened it: reset with a new pick</button> : null}
             <button
@@ -647,7 +694,7 @@ function PersonRow({ p, drawKind, drawn, busy, act, copy, newPick, ask }: { p: M
   );
 }
 
-function AddPeople({ onAdd, disabled, byRsvp, pairs }: { onAdd: (people: { name: string; pair?: string }[]) => Promise<boolean>; disabled: boolean; byRsvp: boolean; pairs: boolean }) {
+function AddPeople({ onAdd, disabled, byRsvp, pairs, drawn }: { onAdd: (people: { name: string; pair?: string }[]) => Promise<boolean>; disabled: boolean; byRsvp: boolean; pairs: boolean; drawn: boolean }) {
   // one name, or a list pasted from the group chat (one per line): a textarea keeps the lines
   const [text, setText] = useState("");
   const many = parseNames(text).people.length;
@@ -662,11 +709,15 @@ function AddPeople({ onAdd, disabled, byRsvp, pairs }: { onAdd: (people: { name:
   return (
     <form onSubmit={submit} className="rounded-t-[inherit] border-b border-[var(--line)] bg-[var(--paper)] px-4 py-4 md:px-5">
       <label htmlFor="bn-add-people" className="block text-[15px] font-semibold text-[var(--ink)]">
-        Add people
+        {drawn ? "Forgot someone?" : "Add people"}
       </label>
       <p className="mt-0.5 text-[13.5px] leading-[1.45] text-[var(--slate)]">
-        {byRsvp ? "Everyone who RSVPs yes shows up here. Add anyone else by name." : "Type a name, or paste a list with one name per line."}
-        {pairs ? " Couples on one line, like “Ana & Ben”, never draw each other." : ""}
+        {drawn
+          ? "Add them here, no need to start over. Only one other person’s pick changes."
+          : byRsvp
+            ? "Everyone who RSVPs yes shows up here. Add anyone else by name."
+            : "Type a name, or paste a list with one name per line."}
+        {pairs ? " A couple or family on one line, like “Ana & Ben”, never draw each other." : ""}
       </p>
       <div className="mt-3 flex items-start gap-2">
         <textarea
@@ -692,7 +743,7 @@ function AddPeople({ onAdd, disabled, byRsvp, pairs }: { onAdd: (people: { name:
   );
 }
 
-function NoInvite({ group, onMade }: { group: Group; onMade: () => Promise<void> }) {
+function NoInvite({ group, onMade, ask }: { group: Group; onMade: () => Promise<void>; ask: ReturnType<typeof useAsk>["ask"] }) {
   const { createEvent, errorDetail } = useCreateEvent();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -702,17 +753,20 @@ function NoInvite({ group, onMade }: { group: Group; onMade: () => Promise<void>
   useEffect(() => {
     if (previewing()) return void setMine(demoInvites());
     let alive = true;
-    void myChristmasInvites().then((all) => alive && setMine(all.filter((m) => !m.groupId)));
+    // every Christmas invite but this exchange's own; one another exchange uses can be moved here
+    void myChristmasInvites().then((all) => alive && setMine(all.filter((m) => m.groupId !== group.id)));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [group.id]);
   const choose = async (p: InvitePick) => {
     setBusy(true);
     setErr(null);
     try {
       if ("event" in p) {
-        await setEvent(group.id, p.event);
+        const used = mine.find((m) => m.eventId === p.event && m.groupId);
+        if (used && !(await ask(moveQuestion(used, group.name)))) return;
+        await setEvent(group.id, p.event, !!used);
         await onMade();
         return;
       }
@@ -740,7 +794,9 @@ function NoInvite({ group, onMade }: { group: Group; onMade: () => Promise<void>
   );
 }
 
-function EditDetails({ group, onSave, onCancel }: { group: Group; onSave: (patch: Partial<Group>) => Promise<void>; onCancel: () => void }) {
+function EditDetails({ group, onSave, onCancel, ask }: { group: Group; onSave: (patch: Partial<Group>, mode: JoinMode) => Promise<void>; onCancel: () => void; ask: ReturnType<typeof useAsk>["ask"] }) {
+  // how people join, changeable any time (it used to take a whole new exchange)
+  const [mode, setMode] = useState<JoinMode>(group.join_mode);
   const [f, setF] = useState({
     name: group.name,
     party_date: group.party_date ?? "",
@@ -759,8 +815,17 @@ function EditDetails({ group, onSave, onCancel }: { group: Group; onSave: (patch
     <OutlineCard className="mt-6 p-5 md:p-7">
       <form
         className="grid gap-4 sm:grid-cols-2"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
+          if (
+            mode !== group.join_mode &&
+            !(await ask(
+              mode === "rsvp"
+                ? { title: "Switch to RSVPs?", body: "Everyone already in stays in. From now on, guests who RSVP yes on the party invite join too.", ok: "Switch" }
+                : { title: "Switch to pasted names?", body: "Everyone already in stays in, the ones who joined by RSVP too. New RSVPs no longer join; you add people by name.", ok: "Switch" },
+            ))
+          )
+            return;
           void onSave({
             name: f.name.trim() || group.name,
             party_date: f.party_date || null,
@@ -771,7 +836,7 @@ function EditDetails({ group, onSave, onCancel }: { group: Group; onSave: (patch
             draw_on: f.draw_on || null,
             themes: f.themes.filter((t) => t.theme.trim()),
             steals_max: f.steals_max,
-          });
+          }, mode);
         }}
       >
         <div className="sm:col-span-2">
@@ -819,6 +884,14 @@ function EditDetails({ group, onSave, onCancel }: { group: Group; onSave: (patch
             </PillButton>
           </div>
         ) : null}
+        <div className="sm:col-span-2">
+          <Field label="How people join">
+            <Select value={mode} onChange={(e) => setMode(e.target.value as JoinMode)}>
+              <option value="list">I add the names</option>
+              <option value="rsvp">They RSVP on the invite</option>
+            </Select>
+          </Field>
+        </div>
         <div className="sm:col-span-2">
           <Field label="Note for everyone">
             <Input value={f.note} maxLength={400} onChange={(e) => setF({ ...f, note: e.target.value })} />
