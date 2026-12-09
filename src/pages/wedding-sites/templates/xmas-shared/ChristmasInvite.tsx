@@ -124,15 +124,25 @@ export function ChristmasInvite({ look, content, settings, editorPreview = false
     };
   }, [live, E, content.slug]);
 
-  // paper things settle in as they come into view
+  // paper things settle in as they come into view. Pieces that mount later (the exchange's gift
+  // tag loads after the page, the reply swaps in its thank-you) are picked up too; missed, they'd
+  // stay invisible and leave a blank gap on the page.
   useEffect(() => {
     if (!moving) return;
-    const els = document.querySelectorAll<HTMLElement>(".xd-reveal");
     const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add("is-in"), io.unobserve(e.target))), { threshold: 0.15 });
-    els.forEach((el) => io.observe(el));
-    const t = setTimeout(() => els.forEach((el) => el.classList.add("is-in")), 4000);
+    const seen = new WeakSet<Element>();
+    const watch = () =>
+      document.querySelectorAll<HTMLElement>(".xd-reveal:not(.is-in)").forEach((el) => {
+        if (!seen.has(el)) (seen.add(el), io.observe(el));
+      });
+    watch();
+    const mo = new MutationObserver(watch);
+    mo.observe(document.body, { childList: true, subtree: true });
+    // a last resort for anything the observer never reports (an odd scroll container, a print)
+    const t = setTimeout(() => document.querySelectorAll(".xd-reveal").forEach((el) => el.classList.add("is-in")), 4000);
     return () => {
       io.disconnect();
+      mo.disconnect();
       clearTimeout(t);
     };
   }, [moving]);
