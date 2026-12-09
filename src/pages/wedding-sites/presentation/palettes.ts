@@ -292,6 +292,13 @@ export const palettes: PaletteOption[] = [
     label: "Dusty Blue & Linen",
     swatches: ["#e9e3d8", "#2f3e52", "#6f87a3"],
   },
+  {
+    // Liham: a cream letter on an oak desk, near-black brown ink and a deep burgundy wax seal (the
+    // seal takes the third swatch; the envelope is the first, lightened).
+    id: "liham",
+    label: "Burgundy & Cream",
+    swatches: ["#efe4cf", "#2e2522", "#7a1f2b"],
+  },
 ];
 
 export const defaultPaletteId = palettes[0].id;

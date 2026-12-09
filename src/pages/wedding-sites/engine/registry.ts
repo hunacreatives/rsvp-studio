@@ -40,6 +40,7 @@ import { tinghunPorcelainTemplateDefinition } from "../templates/tinghun-porcela
 import { castleTemplateDefinition } from "../templates/castle";
 import { rotundaTemplateDefinition } from "../templates/rotunda";
 import { vellumTemplateDefinition } from "../templates/vellum";
+import { lihamTemplateDefinition } from "../templates/liham";
 
 // Template contract + registry.
 //
@@ -251,6 +252,7 @@ export const templateRegistry: Record<string, TemplateDefinition<any>> = {
   castle: castleTemplateDefinition,
   rotunda: rotundaTemplateDefinition,
   vellum: vellumTemplateDefinition,
+  liham: lihamTemplateDefinition,
 };
 
 // ---------------------------------------------------------------------------
