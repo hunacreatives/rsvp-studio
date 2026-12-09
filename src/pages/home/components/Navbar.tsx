@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { NAV_ITEMS, type NavItem } from "../nav-data";
+import { NAV_ITEMS, type NavFeature, type NavItem } from "../nav-data";
 import { FAQ_CATEGORIES } from "@/pages/faqs/faq-data";
 import { lenisRef } from "@/lib/lenis";
 import { supabase } from "@/lib/supabase";
@@ -472,6 +472,7 @@ export default function Navbar({
                 >
                   {activeItem.mega.exploreCta.label}
                 </button>
+                {activeItem.mega.feature ? <MegaFeature f={activeItem.mega.feature} go={go} /> : null}
               </div>
               <div className="col-span-8 grid sm:grid-cols-2 gap-x-10 gap-y-8">
                 {activeItem.mega.groups.map((group) => (
@@ -489,6 +490,7 @@ export default function Navbar({
                               className={`text-[15px] transition-colors text-left hover:text-[var(--acc-blue)] ${here ? "font-semibold text-[var(--acc-blue)]" : "text-[var(--indigo)]"}`}
                             >
                               {l.label}
+                              {l.badge ? <span className="ml-1.5 inline-block rounded-full bg-[#fff1cc] px-1.5 py-[1px] align-[2px] text-[10px] font-semibold uppercase tracking-[0.06em] text-[#8a6a10]">{l.badge}</span> : null}
                             </button>
                           </li>
                         );
@@ -549,6 +551,7 @@ export default function Navbar({
                       >
                         {item.mega.exploreCta.label}
                       </button>
+                      {item.mega.feature ? <MegaFeature f={item.mega.feature} go={go} compact /> : null}
                       {item.mega.groups.map((group) => (
                         <div key={group.title}>
                           <p className="eyebrow mb-1">{group.title}</p>
@@ -560,6 +563,7 @@ export default function Navbar({
                                   className="block w-full py-2.5 text-[16px] text-[var(--indigo)] text-left"
                                 >
                                   {l.label}
+                                  {l.badge ? <span className="ml-1.5 inline-block rounded-full bg-[#fff1cc] px-1.5 py-[1px] align-[2px] text-[10px] font-semibold uppercase tracking-[0.06em] text-[#8a6a10]">{l.badge}</span> : null}
                                 </button>
                               </li>
                             ))}
@@ -650,4 +654,21 @@ function siteSearch(q: string) {
     .filter((e) => e.score > 0 && !seen.has(e.to + e.label) && seen.add(e.to + e.label))
     .sort((a, b) => b.score - a.score)
     .slice(0, 7);
+}
+
+/** A featured collection in a menu: its real invitations as three small phone screens, then its name. */
+function MegaFeature({ f, go, compact = false }: { f: NavFeature; go: (to: string) => void; compact?: boolean }) {
+  return (
+    <button type="button" onClick={() => go(f.to)} className={`group block text-left ${compact ? "mt-4 mb-2 w-full" : "mt-8 w-full max-w-[300px]"}`}>
+      <span className={`flex ${compact ? "gap-2" : "gap-2.5"}`}>
+        {f.images.map((im) => (
+          <span key={im.src} className={`block overflow-hidden bg-[var(--warm-white)] shadow-[0_14px_28px_-18px_rgba(0,7,39,0.35)] ${compact ? "w-[64px] rounded-[10px]" : "w-1/3 rounded-[12px]"}`}>
+            <img src={im.src} alt={im.alt} loading="lazy" className="block aspect-[9/16] w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+          </span>
+        ))}
+      </span>
+      <span className="mt-3 block text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--slate)]">{f.eyebrow}</span>
+      <span className="mt-1 block font-display text-lg font-semibold text-[var(--ink)] transition-colors group-hover:text-[var(--acc-blue)]">{f.title} →</span>
+    </button>
+  );
 }

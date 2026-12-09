@@ -1,4 +1,7 @@
-export type NavLink = { label: string; to: string };
+export type NavLink = { label: string; to: string; /** A small tag beside the label, e.g. "New". */ badge?: string };
+
+/** A featured collection in a menu's left column: real thumbnails, a title and where it goes. */
+export type NavFeature = { eyebrow: string; title: string; to: string; images: { src: string; alt: string }[] };
 
 export type MegaGroup = { title: string; links: NavLink[] };
 
@@ -16,7 +19,21 @@ export type NavItem = {
     exploreEyebrow: string;
     exploreCta: NavLink;
     groups: MegaGroup[];
+    feature?: NavFeature;
   };
+};
+
+// The Watercolor Collection (Dec 8 2026): Francis — "so deep inside the nav bar people don't see it".
+// It is featured, with its three invitations, in both Services and Our work.
+const WATERCOLOR_FEATURE: NavFeature = {
+  eyebrow: "New · For weddings",
+  title: "The Watercolor Collection",
+  to: "/collections#watercolor",
+  images: [
+    { src: "/collections/watercolor/opening-night.webp", alt: "Opening Night" },
+    { src: "/collections/watercolor/special-delivery.webp", alt: "Special Delivery" },
+    { src: "/collections/watercolor/by-the-sea.webp", alt: "By the Sea" },
+  ],
 };
 
 // Five items (Oct 25 2026): the logo already goes home and "Get a quote" covers Inquire.
@@ -74,6 +91,7 @@ export const NAV_ITEMS: NavItem[] = [
         {
           title: "Collections",
           links: [
+            { label: "Watercolor Collection", to: "/collections#watercolor", badge: "New" },
             { label: "Wedding", to: "/collections#wedding" },
             { label: "Baby Shower", to: "/collections#baby-shower" },
             { label: "Birthday", to: "/collections#birthday" },
@@ -82,6 +100,7 @@ export const NAV_ITEMS: NavItem[] = [
           ],
         },
       ],
+      feature: WATERCOLOR_FEATURE,
     },
   },
   {
@@ -94,6 +113,7 @@ export const NAV_ITEMS: NavItem[] = [
         {
           title: "Our work",
           links: [
+            { label: "Watercolor Collection", to: "/portfolio#watercolor", badge: "New" },
             { label: "Milestone Events Website", to: "/portfolio#milestone" },
             { label: "Monogram", to: "/portfolio#monogram" },
             { label: "Digital Save the Date", to: "/portfolio#save-the-date" },
@@ -101,6 +121,7 @@ export const NAV_ITEMS: NavItem[] = [
           ],
         },
       ],
+      feature: { ...WATERCOLOR_FEATURE, to: "/portfolio#watercolor" },
     },
   },
   {

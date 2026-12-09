@@ -1,4 +1,5 @@
 export type Category =
+  | "Watercolor Collection"
   | "Milestone Events Website"
   | "Monogram"
   | "Digital Save the Date"
@@ -13,6 +14,8 @@ export type Work = {
   seed: number;
   /** Present only for real, delivered projects with a live site to embed. */
   liveUrl?: string;
+  /** A live demo that opens as it is (the Watercolor Collection pages), instead of a case study. */
+  demoUrl?: string;
   thumbnail?: string;
   /**
    * Monogram presentation instead of a 3:4 screenshot:
@@ -27,6 +30,40 @@ export type Work = {
 };
 
 export const WORKS: Work[] = [
+  // The Watercolor Collection (semi-custom weddings): live demos at /collections/<slug>, first because they're new.
+  {
+    slug: "opening-night",
+    title: "Opening Night",
+    category: "Watercolor Collection",
+    meta: "Watercolor Collection · Wedding",
+    tags: ["Semi-Custom", "Wedding"],
+    demoUrl: "/collections/opening-night",
+    thumbnail: "/collections/watercolor/opening-night.webp",
+    description: "A paper theatre. The curtain rises on your names.",
+    seed: 101,
+  },
+  {
+    slug: "special-delivery",
+    title: "Special Delivery",
+    category: "Watercolor Collection",
+    meta: "Watercolor Collection · Wedding",
+    tags: ["Semi-Custom", "Wedding"],
+    demoUrl: "/collections/special-delivery",
+    thumbnail: "/collections/watercolor/special-delivery.webp",
+    description: "A letter sealed in wax, opened scene by scene.",
+    seed: 102,
+  },
+  {
+    slug: "by-the-sea",
+    title: "By the Sea",
+    category: "Watercolor Collection",
+    meta: "Watercolor Collection · Wedding",
+    tags: ["Semi-Custom", "Wedding"],
+    demoUrl: "/collections/by-the-sea",
+    thumbnail: "/collections/watercolor/by-the-sea.webp",
+    description: "Paper waves, a sailboat, and replies sent in a bottle.",
+    seed: 103,
+  },
   {
     slug: "claudy-at-30",
     title: "Claudy at 30",

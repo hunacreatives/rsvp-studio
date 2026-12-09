@@ -48,7 +48,7 @@ const WATERCOLOR = [
 function WatercolorCollection() {
   const navigate = useNavigate();
   return (
-    <section className="pb-6 pt-12 md:pb-10 md:pt-16" style={{ background: "var(--warm-white)" }} aria-labelledby="watercolor-title">
+    <section id="watercolor" className="scroll-mt-24 pb-6 pt-12 md:pb-10 md:pt-16" style={{ background: "var(--warm-white)" }} aria-labelledby="watercolor-title">
       <div className="container-x">
         <Reveal className="mx-auto max-w-[560px] text-center">
           <p className="text-[12px] font-semibold uppercase tracking-[0.22em] text-[var(--slate)]">New · For weddings</p>

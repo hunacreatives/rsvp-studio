@@ -13,6 +13,7 @@ const OCCASION_FROM_TAG: [RegExp, string][] = [
   [/anniversary/i, "anniversary"],
 ];
 const SERVICE: Record<Category, NonNullable<InquiryContext["service"]>> = {
+  "Watercolor Collection": "website",
   "Milestone Events Website": "website",
   Monogram: "monogram",
   "Digital Save the Date": "save-the-date",
@@ -20,6 +21,7 @@ const SERVICE: Record<Category, NonNullable<InquiryContext["service"]>> = {
 };
 /** Portfolio hashes the category filter reads (/portfolio#monogram). */
 export const CATEGORY_HASH: Record<Category, string> = {
+  "Watercolor Collection": "watercolor",
   "Milestone Events Website": "milestone",
   Monogram: "monogram",
   "Digital Save the Date": "save-the-date",

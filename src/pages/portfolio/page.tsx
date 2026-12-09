@@ -13,6 +13,7 @@ import FilterTabs from "./components/FilterTabs";
 
 type Category =
   | "All"
+  | "Watercolor Collection"
   | "Milestone Events Website"
   | "Monogram"
   | "Digital Save the Date"
@@ -20,6 +21,7 @@ type Category =
 
 const CATEGORIES: Category[] = [
   "All",
+  "Watercolor Collection",
   "Milestone Events Website",
   "Monogram",
   "Digital Save the Date",
@@ -43,7 +45,7 @@ const MONOGRAM_GROUPS: Group[] = [
   { label: "Monogram", tags: ["Signature", "Duo", "Crest"] },
 ];
 
-const SUBFILTERS: Record<Exclude<Category, "All">, Group[]> = {
+const SUBFILTERS: Record<Exclude<Category, "All" | "Watercolor Collection">, Group[]> = {
   "Milestone Events Website": EVENT_GROUPS,
   "Digital Save the Date": EVENT_GROUPS.filter((g) => g.label !== "Type"),
   Stationery: EVENT_GROUPS,
@@ -54,7 +56,7 @@ export default function PortfolioPage() {
   // Menu links (/portfolio#monogram …) pre-select a category.
   const { hash } = useLocation();
   const fromHash = (h: string): Category =>
-    ({ "#milestone": "Milestone Events Website", "#monogram": "Monogram", "#save-the-date": "Digital Save the Date", "#stationery": "Stationery" } as Record<string, Category>)[h] ?? "All";
+    ({ "#watercolor": "Watercolor Collection", "#milestone": "Milestone Events Website", "#monogram": "Monogram", "#save-the-date": "Digital Save the Date", "#stationery": "Stationery" } as Record<string, Category>)[h] ?? "All";
   const [category, setCategory] = useState<Category>(() => fromHash(hash));
   useEffect(() => setCategory(fromHash(hash)), [hash]);
   const [tag, setTag] = useState<string | null>(null);
@@ -67,7 +69,7 @@ export default function PortfolioPage() {
     });
   }, [category, tag]);
 
-  const groups = category !== "All" ? SUBFILTERS[category] : null;
+  const groups = category !== "All" && category !== "Watercolor Collection" ? SUBFILTERS[category] : null;
 
   return (
     <>
@@ -168,7 +170,7 @@ export default function PortfolioPage() {
                       )}
                       <span className="absolute inset-0 hidden items-end justify-center bg-black/0 pb-6 opacity-0 sm:flex transition-all duration-200 group-hover:bg-black/20 group-hover:opacity-100 group-focus-visible:opacity-100">
                         <span className="rounded-full bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.1em] text-[var(--ink)]">
-                          {w.liveUrl ? "View Project" : "Ask about this"}
+                          {w.demoUrl ? "See it live" : w.liveUrl ? "View Project" : "Ask about this"}
                         </span>
                       </span>
                     </div>
@@ -178,14 +180,19 @@ export default function PortfolioPage() {
                     <p className="mt-0.5 text-[13px] leading-snug text-[var(--slate)] sm:text-sm">{w.meta}</p>
                     {/* Touch screens have no hover, so the card's action is spelled out. */}
                     <span className="mt-2 inline-block text-[13px] font-medium text-[var(--acc-blue)] [@media(hover:hover)]:hidden">
-                      {w.liveUrl ? "View project →" : "Ask about this →"}
+                      {w.demoUrl ? "See it live ↗" : w.liveUrl ? "View project →" : "Ask about this →"}
                     </span>
                   </div>
                 );
                 return (
                   <Reveal key={w.slug} delay={(i % 4) * 0.04}>
                     {/* Live sites open their case study; the rest go straight to an inquiry like this one. */}
-                    <Link className="group block" to={w.liveUrl ? `/portfolio/${w.slug}` : inquiryLink(inquiryFor(w))}>{card}</Link>
+                    {w.demoUrl ? (
+                      // The Watercolor Collection opens live, as guests see it (a static page outside the app).
+                      <a className="group block" href={w.demoUrl} target="_blank" rel="noopener">{card}</a>
+                    ) : (
+                      <Link className="group block" to={w.liveUrl ? `/portfolio/${w.slug}` : inquiryLink(inquiryFor(w))}>{card}</Link>
+                    )}
                   </Reveal>
                 );
               })}
