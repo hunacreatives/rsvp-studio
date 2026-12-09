@@ -39,6 +39,7 @@ import { tinghunLacquerTemplateDefinition } from "../templates/tinghun-lacquer";
 import { tinghunPorcelainTemplateDefinition } from "../templates/tinghun-porcelain";
 import { castleTemplateDefinition } from "../templates/castle";
 import { rotundaTemplateDefinition } from "../templates/rotunda";
+import { vellumTemplateDefinition } from "../templates/vellum";
 
 // Template contract + registry.
 //
@@ -249,6 +250,7 @@ export const templateRegistry: Record<string, TemplateDefinition<any>> = {
   "debut-issue": debutIssueTemplateDefinition,
   castle: castleTemplateDefinition,
   rotunda: rotundaTemplateDefinition,
+  vellum: vellumTemplateDefinition,
 };
 
 // ---------------------------------------------------------------------------

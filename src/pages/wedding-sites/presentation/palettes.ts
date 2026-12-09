@@ -285,6 +285,13 @@ export const palettes: PaletteOption[] = [
     label: "Garden Ink & Paper",
     swatches: ["#fcf9f4", "#3a4335", "#6f7868"],
   },
+  {
+    // Vellum: an oat linen tablecloth, deep dusty-navy ink and a dusty-blue silk ribbon (the
+    // ribbon takes the third swatch; the card's paper is the first, lightened).
+    id: "vellum",
+    label: "Dusty Blue & Linen",
+    swatches: ["#e9e3d8", "#2f3e52", "#6f87a3"],
+  },
 ];
 
 export const defaultPaletteId = palettes[0].id;

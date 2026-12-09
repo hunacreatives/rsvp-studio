@@ -205,6 +205,14 @@ export const fontPairings: FontPairingOption[] = [
     bodyFont: '"Montserrat", "Helvetica Neue", Arial, sans-serif',
   },
   {
+    // Vellum: Mrs Saint Delafield (a formal pointed-pen script) for the names and headings over
+    // Cormorant Garamond, like an engraved invitation.
+    id: "delafield-cormorant",
+    label: "Mrs Saint Delafield & Cormorant",
+    displayFont: '"Mrs Saint Delafield", cursive',
+    bodyFont: '"Cormorant Garamond", Georgia, serif',
+  },
+  {
     // Poolside: a warm, bold serif for the name and headings, Jost for everything else.
     id: "dmserif-jost",
     label: "DM Serif Display & Jost",
