@@ -292,7 +292,7 @@ export default function NewExchange() {
             </div>
             <p className="bn-muted" style={{ marginTop: 18 }}>
               No exchange this year?{" "}
-              <Link to="/build?occasion=christmas" className="bn-link">
+              <Link to="/build?event=party" className="bn-link">
                 Just make the party invite
               </Link>
             </p>
