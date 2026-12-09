@@ -140,7 +140,7 @@
     },
     {
       "source": "/build/:rest*",
-      "destination": "/api/invite-page?op=meta&p=/build"
+      "destination": "/api/invite-page?op=meta&p=/build&bare=1"
     },
     {
       "source": "/partners",

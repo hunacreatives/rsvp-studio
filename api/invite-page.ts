@@ -514,7 +514,11 @@ function metaPage(req: VercelRequest, res: VercelResponse, shellHtml: string) {
   ].join("\n    ");
   const h1 = H1S.find(([re]) => re.test(path))?.[1];
   const full = fullPage(path);
-  const body = full
+  // A design preview (/build/preview/<id>) keeps /build's tags but no visible text: the design
+  // loads straight over the blank page instead of flashing the /build blurb first.
+  const body = req.query.bare === "1"
+    ? ""
+    : full
     ? full.html
     : known
     ? [
