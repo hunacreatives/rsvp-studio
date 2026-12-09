@@ -98,7 +98,9 @@ export default function ScrapbookTemplate({ content, settings, editorPreview = f
   const town = deriveLocality(loc);
   const wedding = !content.occasion || content.occasion === "wedding";
   const story = (content.story ?? "").split("\n\n").map((p) => p.trim()).filter(Boolean);
-  useReveal(root, !editorPreview, [content.schedule.length, list.length]);
+  // `opened` re-runs it when the book mounts, so its sections are watched from the first tap
+  // (otherwise they sat hidden until the 6 s safety timer, or forever if tapped after it).
+  useReveal(root, !editorPreview, [content.schedule.length, list.length, opened]);
 
   // The movable sections (SB_SECTIONS). In the builder each one also shows while empty, with
   // its "+ Add …" item, so it can be filled in on the page.
