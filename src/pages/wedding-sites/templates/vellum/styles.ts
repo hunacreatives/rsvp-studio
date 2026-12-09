@@ -26,17 +26,17 @@ export const VELLUM_CSS = `
 
 /* the words, printed on the card (ink sinks into the cotton: multiply) */
 .vl-face{--fit:1;position:absolute;left:12.202%;top:11.638%;width:75.595%;height:76.724%;container-type:size;color:var(--vl-card-ink);text-align:center;mix-blend-mode:multiply;}
-.vl-face__block{position:absolute;left:10%;right:10%;display:flex;flex-direction:column;align-items:center;overflow:hidden;}
-.vl-face__block--top{top:8.5%;height:50.5%;justify-content:center;}
-.vl-face__block--bottom{top:72%;height:20%;justify-content:center;}
+.vl-face__block{position:absolute;left:6%;right:6%;display:flex;flex-direction:column;align-items:center;overflow:hidden;}
+.vl-face__block--top{top:5.5%;height:57%;justify-content:center;}
+.vl-face__block--bottom{top:68.5%;height:26%;justify-content:center;}
 .vl-face p,.vl-face h1{margin:0;}
-.vl-face__line{font-style:italic;font-size:calc(4.3cqw * var(--fit));line-height:1.35;opacity:.92;}
-.vl-face__names{display:flex;flex-direction:column;align-items:center;margin:calc(2.2cqw * var(--fit)) 0 calc(2.4cqw * var(--fit)) !important;font-family:var(--vl-script);font-weight:400;font-size:calc(15.5cqw * var(--fit));line-height:.98;letter-spacing:.005em;}
+.vl-face__line{font-style:italic;font-weight:500;font-size:calc(5.7cqw * var(--fit));line-height:1.3;}
+.vl-face__names{display:flex;flex-direction:column;align-items:center;margin:calc(2.2cqw * var(--fit)) 0 calc(2.4cqw * var(--fit)) !important;font-family:var(--vl-script);font-weight:400;font-size:calc(17cqw * var(--fit));line-height:.98;letter-spacing:.005em;}
 .vl-face__names span{display:block;}
 .vl-face__amp{font-size:.5em;line-height:1.2;opacity:.8;}
-.vl-face__date{margin-top:calc(4cqw * var(--fit)) !important;font-size:calc(3.5cqw * var(--fit));letter-spacing:.16em;text-transform:uppercase;font-weight:600;}
-.vl-face__venue{font-size:calc(3.5cqw * var(--fit));letter-spacing:.16em;text-transform:uppercase;font-weight:600;}
-.vl-face__script{margin-top:calc(1.6cqw * var(--fit)) !important;font-family:var(--vl-script);font-size:calc(7.4cqw * var(--fit));line-height:1.1;}
+.vl-face__date{margin-top:calc(3.6cqw * var(--fit)) !important;font-size:calc(4.6cqw * var(--fit));letter-spacing:.12em;text-transform:uppercase;font-weight:600;}
+.vl-face__venue{font-size:calc(4.6cqw * var(--fit));letter-spacing:.12em;text-transform:uppercase;font-weight:600;}
+.vl-face__script{margin-top:calc(1.6cqw * var(--fit)) !important;font-family:var(--vl-script);font-size:calc(9.4cqw * var(--fit));line-height:1.1;}
 
 /* the vellum jacket: frosted over the words, the render's light and lifted corner on top */
 .vl-veil{position:absolute;inset:0;pointer-events:none;}
