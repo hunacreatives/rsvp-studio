@@ -28,6 +28,9 @@ export const capizTemplateDefinition: TemplateDefinition<BaseTemplateSettings> =
   component: CapizTemplate,
   defaultSettings,
   tier: "premium",
+  // Retired Dec 10 2026: no longer offered. Still registered so existing
+  // Capiz sites keep rendering.
+  offered: false,
   demoContent: capizDemo,
   uses: ["story", "dateVenue", "schedule", "gallery", "accommodations", "travel", "registry", "faqs"],
   // The window, two story recesses, then the wall of photos.
