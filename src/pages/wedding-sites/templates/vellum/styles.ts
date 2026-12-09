@@ -88,8 +88,25 @@ export const VELLUM_CSS = `
 /* ---------- down the tablecloth ---------- */
 .vl-after{position:relative;display:flex;flex-direction:column;align-items:center;gap:clamp(30px,6vw,44px);padding:clamp(28px,6vw,48px) 16px 56px;}
 .vl--motion.is-open.vl--full .vl-after{animation:vl-fade .9s .15s ease-out both;}
-.vl-print{margin:0;width:min(80%,400px);padding:3.6% 3.6% 3.6%;background:#fbfaf6;transform:rotate(-2deg);box-shadow:0 1px 1.5px rgba(40,30,20,.2),4px 12px 18px rgba(40,30,20,.16);}
-.vl-print--two{transform:rotate(1.6deg);width:min(70%,340px);}
+.vl-print{margin:0;width:min(80%,400px);padding:3.6% 3.6% 3.6%;background:#fbfaf6;rotate:-2deg;box-shadow:0 1px 1.5px rgba(40,30,20,.2),4px 12px 18px rgba(40,30,20,.16);}
+/* the photos: a loose pile of prints, two across, wide ones across both, each a little askew and
+   overlapping the next; a note, if there is one, written on the print's white border */
+.vl-photos{width:min(100%,560px);text-align:center;}
+.vl-photos > .vl-title{color:var(--vl-ink);}
+.vl-pile{display:flex;flex-direction:column;padding:4px 0 0;}
+.vl-pile__row{display:flex;justify-content:center;align-items:flex-start;gap:4%;margin-top:-4%;}
+.vl-pile__row:first-child{margin-top:0;}
+.vl-pile__print{position:relative;flex:none;width:46%;margin:0;padding:5.5% 5.5% 0;background:#fbfaf6;rotate:var(--tilt,0deg);box-shadow:0 1px 1.5px rgba(40,30,20,.2),3px 10px 16px rgba(40,30,20,.16);}
+.vl-pile__row > .vl-pile__print:nth-child(2){margin-top:10%;}
+.vl-pile__row.is-lone > .vl-pile__print{width:56%;}
+.vl-pile__row.is-lone > .vl-pile__print.is-wide{width:90%;padding:3.4% 3.4% 0;}
+.vl-pile__photo{position:relative;aspect-ratio:var(--ar,4 / 5);overflow:hidden;background:color-mix(in srgb,var(--vl-bg) 60%,#fff);}
+.vl-pile__photo.photo-slot--empty{aspect-ratio:4 / 5;display:flex;align-items:center;justify-content:center;color:var(--vl-ink);font-size:13px;}
+.vl .photo-slot--empty .photo-slot__label{display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 10px;text-align:center;line-height:1.3;}
+.vl-pile__print figcaption{display:block;padding:6% 2% 7%;font-family:var(--vl-script);font-size:clamp(20px,5.6vw,26px);line-height:1.1;color:var(--vl-ink);}
+.vl-pile__print:not(:has(figcaption)){padding-bottom:5.5%;}
+.vl-pile__print.is-wide:not(:has(figcaption)){padding-bottom:3.4%;}
+.vl-pile__print.is-wide figcaption{padding:3.5% 2% 4%;}
 .vl-print__photo{position:relative;aspect-ratio:4/5;overflow:hidden;background:color-mix(in srgb,var(--vl-bg) 60%,#fff);}
 .vl-print__photo.photo-slot--empty{display:flex;align-items:center;justify-content:center;color:var(--vl-ink);font-size:14px;}
 .vl-insert{position:relative;width:min(100%,520px);transform:rotate(var(--tilt,0deg));filter:drop-shadow(0 1px 1px rgba(40,30,20,.2)) drop-shadow(3px 10px 12px rgba(40,30,20,.14));}

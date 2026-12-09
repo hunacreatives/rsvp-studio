@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { preload } from "react-dom";
 import type { TemplateProps } from "../../engine/registry";
+import type { GalleryItem } from "../../content/types";
 import { usePrefersReducedMotion } from "../../engine/motion";
 import { resolveEventTheme } from "../../engine/theme";
 import type { BaseTemplateSettings } from "../../presentation/types";
@@ -10,7 +11,7 @@ import VenueLinks from "../shared/VenueLinks";
 import { CashGifts, hasCashGifts } from "../shared/CashGifts";
 import EntourageBlock, { entourageTitle } from "../shared/Entourage";
 import { Countdown } from "../shared/Countdown";
-import { PhotoSlot } from "../shared/PhotoSlot";
+import { PhotoSlot, withAddSlots } from "../shared/PhotoSlot";
 import { photosOf, useReveal } from "../shared/reveal";
 import { AddItem, Field, HiddenSection, inOrder, siteEdit } from "../shared/siteEdit";
 import { ART, ART_FILES, Insert, Lit, Rule, Shadow, box } from "./art";
@@ -33,6 +34,28 @@ import { VELLUM_CSS } from "./styles";
  */
 
 const OPEN_MS = 2100;
+/** How each print in the pile lies on the cloth (degrees), in turn. */
+const TILTS = [-2.6, 1.9, 1.2, -1.8, 2.4, -1.1, -2.2, 1.6];
+
+type Print = { g: GalleryItem | null; i: number };
+const isWide = (g: GalleryItem | null) => !!(g?.image.width && g.image.height && g.image.width > g.image.height * 1.15);
+/** The pile in rows: a wide photo has a row to itself, upright ones pair up, a leftover one sits alone. */
+function pileRows(items: (GalleryItem | null)[]): Print[][] {
+  const rows: Print[][] = [];
+  let wait: Print | null = null;
+  items.forEach((g, i) => {
+    if (isWide(g)) {
+      if (wait) rows.push([wait]);
+      wait = null;
+      rows.push([{ g, i }]);
+    } else if (wait) {
+      rows.push([wait, { g, i }]);
+      wait = null;
+    } else wait = { g, i };
+  });
+  if (wait) rows.push([wait]);
+  return rows;
+}
 const INSIDE_HASHES = ["#details", "#rsvp"];
 
 function luminance(c: string): number {
@@ -151,7 +174,8 @@ export default function VellumTemplate({ content, settings, editorPreview = fals
   const town = customValue(content, "town") || content.primaryLocation.addressLine?.trim() || "";
   const photos = photosOf(content);
   const cover = settings.heroImage?.masterUrl ? settings.heroImage : photos[0]?.image;
-  const second = photos.find((p) => p.image !== cover && p.image.masterUrl !== cover?.masterUrl)?.image;
+  // the rest of the photos, as a pile of prints on the cloth (the first one is the print under the card)
+  const pile = photos.filter((p) => p.image !== cover && p.image.masterUrl !== cover?.masterUrl);
   const story = (content.story ?? "").split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
   const schedule = E ? content.schedule : [...content.schedule].sort((a, b) => a.startTime.localeCompare(b.startTime));
   const dress = customValue(content, "dressCode");
@@ -195,6 +219,33 @@ export default function VellumTemplate({ content, settings, editorPreview = fals
             <Field as="p" path="story#0" value="" placeholder="How you met, or a note to your guests." editor={E} multiline className="vl-text" />
           )}
         </Insert>
+      ) : null,
+    gallery: () =>
+      pile.length || E ? (
+        <section className="vl-photos" {...ed.section("gallery")}>
+          <Title path="custom.photosTitle" value={cv("photosTitle")} fallback="Moments" editor={E} />
+          <div className="vl-pile" {...ed.list("gallery")}>
+            {pileRows(withAddSlots(pile, E, 2)).map((row, r) => (
+              <div key={r} className={`vl-pile__row${row.length === 1 ? " is-lone" : ""}`}>
+                {row.map(({ g, i }) => {
+                  const w = g?.image.width, h = g?.image.height;
+                  return (
+                    <figure
+                      key={g?.id ?? `add-${i}`}
+                      {...(g ? ed.item(g.id) : {})}
+                      className={`vl-pile__print${isWide(g) ? " is-wide" : ""}`}
+                      style={{ ["--tilt" as string]: `${TILTS[i % TILTS.length]}deg`, ["--ar" as string]: w && h ? `${w} / ${h}` : "4 / 5" }}
+                      data-reveal
+                    >
+                      <PhotoSlot image={g?.image} editorPreview={E} className="vl-pile__photo" label="Add a photo" />
+                      {g?.caption || (E && g) ? <Field as="figcaption" path="caption" value={g?.caption} placeholder="Add a note" editor={E} /> : null}
+                    </figure>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </section>
       ) : null,
     schedule: () =>
       schedule.length || E ? (
@@ -429,11 +480,6 @@ export default function VellumTemplate({ content, settings, editorPreview = fals
             <HiddenSection k="rsvp" label="RSVP" editor={E} />
           )}
 
-          {second ? (
-            <figure className="vl-print vl-print--two" data-reveal>
-              <PhotoSlot image={second} className="vl-print__photo" />
-            </figure>
-          ) : null}
 
           <Field as="p" path="custom.closing" value={cv("closing")} fallback="With love, and with joy" placeholder="" editor={E} className="vl-closing" />
           {credit.show ? (

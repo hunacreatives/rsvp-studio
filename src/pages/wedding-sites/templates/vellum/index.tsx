@@ -17,7 +17,7 @@ const defaultSettings: BaseTemplateSettings = {
 // The invitation photographed from above on a linen tablecloth (Blender renders, tinted by the
 // palette): a deckled cotton card under a frosted vellum jacket, tied with a silk ribbon. A tap
 // on the bow slides the ribbon off and lifts the vellum away; the page goes on down the cloth as
-// a photo print and one insert card per section, ending on the reply card.
+// a photo print, a pile of photo prints and one insert card per section, ending on the reply card.
 export const vellumTemplateDefinition: TemplateDefinition<BaseTemplateSettings> = {
   id: "vellum",
   label: "Vellum",
@@ -30,7 +30,7 @@ export const vellumTemplateDefinition: TemplateDefinition<BaseTemplateSettings> 
   tier: "free",
   demoContent: vellumDemo,
   uses: ["story", "dateVenue", "schedule", "gallery", "accommodations", "travel", "registry", "faqs"],
-  galleryLimit: 2,
+  galleryLimit: 9,
   askTime: true,
   storyLabel: "Your story",
   storyHint: "Shown under “Our Story”. Leave a blank line between paragraphs.",
@@ -38,6 +38,7 @@ export const vellumTemplateDefinition: TemplateDefinition<BaseTemplateSettings> 
   hideable: [
     { key: "countdown", label: "Countdown" },
     { key: "hostIntro", label: "Our Story" },
+    { key: "gallery", label: "Photos" },
     { key: "schedule", label: "The Day (schedule)" },
     { key: "dress", label: "What to Wear" },
     { key: "entourage", label: "Entourage" },
@@ -55,6 +56,7 @@ export const vellumTemplateDefinition: TemplateDefinition<BaseTemplateSettings> 
     { key: "reception", label: "Script line at the bottom", placeholder: "Reception to follow", maxLength: 32 },
     { key: "openText", label: "Under the tied card", hint: "Guests tap the bow (or this) to open it.", placeholder: "Untie the ribbon", maxLength: 30 },
     { key: "replyButton", label: "Reply button", placeholder: "Kindly reply", maxLength: 24 },
+    { key: "photosTitle", label: "Photos heading", section: "gallery", placeholder: "Moments", maxLength: 30 },
     { key: "storyTitle", label: "Story heading", section: "hostIntro", placeholder: "Our Story", maxLength: 30 },
     { key: "dayTitle", label: "Schedule heading", section: "schedule", placeholder: "The Day", maxLength: 30 },
     { key: "dressTitle", label: "Dress code heading", section: "dress", placeholder: "What to Wear", maxLength: 30 },
