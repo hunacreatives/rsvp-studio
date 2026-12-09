@@ -35,18 +35,19 @@ import { VELLUM_CSS } from "./styles";
 
 const OPEN_MS = 2100;
 /** How each print in the pile lies on the cloth (degrees), in turn. */
-const TILTS = [-2.6, 1.9, 1.2, -1.8, 2.4, -1.1, -2.2, 1.6];
+const TILTS = [-0.7, 0.6, 0.5, -0.6, 0.7, -0.5, -0.6, 0.5];
 
 type Print = { g: GalleryItem | null; i: number };
 const isWide = (g: GalleryItem | null) => !!(g?.image.width && g.image.height && g.image.width > g.image.height * 1.15);
-/** The pile in rows: a wide photo has a row to itself, upright ones pair up, a leftover one sits alone. */
+/**
+ * The prints in rows: a wide photo has a row to itself, upright ones pair up. An upright one waiting
+ * for its pair lets a wide one go first rather than sit alone; only an odd one out, at the end, does.
+ */
 function pileRows(items: (GalleryItem | null)[]): Print[][] {
   const rows: Print[][] = [];
   let wait: Print | null = null;
   items.forEach((g, i) => {
     if (isWide(g)) {
-      if (wait) rows.push([wait]);
-      wait = null;
       rows.push([{ g, i }]);
     } else if (wait) {
       rows.push([wait, { g, i }]);
@@ -228,17 +229,17 @@ export default function VellumTemplate({ content, settings, editorPreview = fals
             {pileRows(withAddSlots(pile, E, 2)).map((row, r) => (
               <div key={r} className={`vl-pile__row${row.length === 1 ? " is-lone" : ""}`}>
                 {row.map(({ g, i }) => {
-                  const w = g?.image.width, h = g?.image.height;
                   return (
                     <figure
                       key={g?.id ?? `add-${i}`}
                       {...(g ? ed.item(g.id) : {})}
                       className={`vl-pile__print${isWide(g) ? " is-wide" : ""}`}
-                      style={{ ["--tilt" as string]: `${TILTS[i % TILTS.length]}deg`, ["--ar" as string]: w && h ? `${w} / ${h}` : "4 / 5" }}
+                      style={{ ["--tilt" as string]: `${TILTS[i % TILTS.length]}deg` }}
                       data-reveal
                     >
                       <PhotoSlot image={g?.image} editorPreview={E} className="vl-pile__photo" label="Add a photo" />
-                      {g?.caption || (E && g) ? <Field as="figcaption" path="caption" value={g?.caption} placeholder="Add a note" editor={E} /> : null}
+                      {/* every print keeps the same strip under the photo, note or not, so a pair lines up */}
+                      <figcaption className="vl-pile__cap">{g?.caption || (E && g) ? <Field path="caption" value={g?.caption} placeholder="Add a note" editor={E} /> : null}</figcaption>
                     </figure>
                   );
                 })}
