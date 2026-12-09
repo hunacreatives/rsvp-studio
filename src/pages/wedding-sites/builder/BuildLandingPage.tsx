@@ -36,6 +36,8 @@ const EVENTS: { id: string; label: string; words: string[] }[] = [
   // A filter-only tag (templates.event_types), like "debut". Theme words ("yacht", "pool") live on
   // each design's keywords, so "yacht" finds Riviera, not every party design.
   { id: "party", label: "Parties", words: ["party", "bachelorette", "bachelor", "proposal"] },
+  // The Christmas designs (Office desk, The gift table, Raffle night), the ones Bunot exchanges use.
+  { id: "christmas", label: "Christmas", words: ["christmas", "xmas", "pasko", "noche buena", "monito", "monita", "kris kringle", "exchange gift", "holiday", "year-end", "yearend"] },
 ];
 // The Ting Hun chip is for the Chinese engagement designs. A party design that also suits an
 // engagement (it lists "engagement" so a host's engagement can use it) shows under Parties.

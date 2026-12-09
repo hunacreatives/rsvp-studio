@@ -57,6 +57,7 @@ export const TEMPLATE_OCCASIONS = [
   { id: "engagement", label: "Engagement / Tinghun", short: "Engagement", hint: "Includes Tinghun" },
   { id: "anniversary", label: "Anniversary", short: "Anniversary", hint: "" },
   { id: "party", label: "Parties (filter only: yachts, cruises…)", short: "Parties", hint: "Filter only: yachts, cruises…" },
+  { id: "christmas", label: "Christmas (filter only)", short: "Christmas", hint: "Filter only: the Bunot invites" },
   { id: "other", label: "Other", short: "Other", hint: "" },
 ] as const;
 
