@@ -1,3 +1,4 @@
+import type { Wish } from "@/pages/tools/bunot/api";
 import type { SaveTheDate } from "@/pages/wedding-sites/content/saveTheDate";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
@@ -637,7 +638,7 @@ export async function loadToolUsage(): Promise<ToolUsage | null> {
 export type BunotDetail = {
   code: string; open_link: boolean; venue: string | null; budget: number | null; weekly_budget: number | null; note: string | null;
   themes: { date?: string; theme?: string }[]; revealed_at: string | null; drawn_at: string | null;
-  people: { name: string; pair: boolean; by_rsvp: boolean; left: boolean; email: string | null; joined_at: string; opened_at: string | null; flagged: boolean; wishlist: boolean; wishes?: string[]; drew?: string | null }[];
+  people: { name: string; pair: boolean; by_rsvp: boolean; left: boolean; email: string | null; joined_at: string; opened_at: string | null; flagged: boolean; wishlist: boolean; wishes?: Wish[]; drew?: string | null }[];
 };
 export async function loadBunotDetail(id: string): Promise<BunotDetail | null> {
   const { data, error } = await supabase.rpc("studio_bunot_detail", { p_group: id });

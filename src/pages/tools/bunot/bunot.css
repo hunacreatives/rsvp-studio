@@ -115,6 +115,32 @@
 .bn-weeks li em { font-style: normal; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bn-red); font-weight: 700; }
 .bn-weeks li.is-now b { color: var(--bn-red); }
 .bn-wish-inputs { display: grid; gap: 8px; margin-top: 12px; }
+.bn-wish-row { display: grid; gap: 6px; }
+.bn-wish-line { display: flex; gap: 6px; align-items: center; }
+.bn-wish-line .bn-input { flex: 1; min-width: 0; }
+.bn-wish-tool { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; border: 1px solid rgba(0, 7, 39, 0.12); background: #fff; color: var(--slate); font-size: 18px; cursor: pointer; transition: color 0.15s, border-color 0.15s, background 0.15s; }
+.bn-wish-tool:hover, .bn-wish-tool.is-on { color: var(--bn-red); border-color: var(--bn-red); background: var(--bn-wash); }
+.bn-wish-tool.is-busy { cursor: progress; }
+.bn-wish-tool.is-busy i { animation: bn-spin 0.9s linear infinite; }
+@keyframes bn-spin { to { transform: rotate(360deg); } }
+.bn-wish-url.bn-input { min-height: 40px; padding: 8px 12px; font-size: 15px; border-radius: 12px; }
+.bn-wish-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.bn-wish-chip { display: inline-flex; align-items: center; gap: 2px; height: 36px; padding: 0 2px 0 3px; border-radius: 10px; background: var(--bn-wash); font-size: 13.5px; max-width: 100%; }
+.bn-wish-chip img { width: 30px; height: 30px; border-radius: 7px; object-fit: cover; }
+.bn-wish-chip button { border: 0; background: none; padding: 0 6px; height: 100%; color: var(--slate); cursor: pointer; font: inherit; display: inline-flex; align-items: center; gap: 4px; }
+.bn-wish-chip .bn-wish-chip-text { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.bn-saved { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: #e9f7ee; color: #1c6b3c; font-size: 14px; line-height: 1.4; animation: bn-in 0.35s both; }
+.bn-saved i { font-size: 18px; flex: none; }
+.bn-btn i { vertical-align: -2px; }
+.bn-wishes li > span:first-child { display: block; }
+.bn-wish-extra { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+.bn-wish-thumb { border: 0; padding: 0; background: none; cursor: zoom-in; border-radius: 10px; overflow: hidden; width: 56px; height: 56px; flex: none; box-shadow: 0 0 0 1px var(--bn-line); }
+.bn-wish-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bn-wish-link { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: var(--bn-red); text-decoration: none; font-weight: 600; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bn-wish-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.bn-wish-big { position: fixed; inset: 0; z-index: 60; background: rgba(0, 7, 39, 0.82); display: grid; place-items: center; padding: 24px 16px; cursor: zoom-out; animation: bn-in 0.2s both; }
+.bn-wish-big img { max-width: 100%; max-height: 100%; border-radius: 14px; object-fit: contain; }
+.bn-wish-big-close { position: absolute; top: 14px; right: 14px; width: 42px; height: 42px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.92); color: var(--ink); font-size: 22px; display: grid; place-items: center; cursor: pointer; }
 
 /* ── organizer app ─────────────────────────────────────────────── */
 .bn-app { min-height: 100svh; background: var(--warm-white); }

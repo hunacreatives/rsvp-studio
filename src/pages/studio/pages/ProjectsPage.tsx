@@ -8,6 +8,7 @@ import { FilterTabs, PillButton, StatusPill } from "@/pages/account/portal/ui";
 import ProjectEditor, { NewProjectForm } from "../ProjectEditor";
 import { projectFromLead } from "../leads";
 import * as studio from "../studioApi";
+import { linkHost, wishParts } from "@/pages/tools/bunot/api";
 import { StudioHeader, useStudio } from "../StudioLayout";
 import { DEMO_BUNOT, DEMO_MESA, DEMO_TOOLS } from "../toolsDemo";
 
@@ -469,9 +470,24 @@ function BunotDetail({ id, kind, demo }: { id: string; kind: studio.BunotUse["ki
                       <td className="px-4 py-2.5">
                         {p.wishes?.length ? (
                           <ul className="space-y-0.5">
-                            {p.wishes.map((w, j) => (
-                              <li key={j}>{w}</li>
-                            ))}
+                            {p.wishes.map((w, j) => {
+                              const { text, link, photo } = wishParts(w);
+                              return (
+                                <li key={j} className="flex items-center gap-2">
+                                  {photo ? (
+                                    <a href={photo} target="_blank" rel="noopener noreferrer">
+                                      <img src={photo} alt="" className="h-7 w-7 rounded object-cover" />
+                                    </a>
+                                  ) : null}
+                                  <span>{text}</span>
+                                  {link ? (
+                                    <a href={link} target="_blank" rel="noopener noreferrer nofollow" className="text-[var(--acc-blue,#2f61d5)] underline underline-offset-2">
+                                      {linkHost(link)}
+                                    </a>
+                                  ) : null}
+                                </li>
+                              );
+                            })}
                           </ul>
                         ) : p.wishlist ? "Written" : "—"}
                       </td>

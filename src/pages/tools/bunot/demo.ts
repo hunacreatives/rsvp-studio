@@ -52,7 +52,7 @@ export const demoMine = (first: boolean): Mine => {
     ...g,
     drawn: true,
     me: { id: "p1", name: "Ben Cruz", wishes: ["A big mug for my desk"], first_time: first, pick_changed_at: null },
-    pick: { name: "Dina Lim", wishes: ["Anything matcha", "A small desk plant", "Socks, size M"] },
+    pick: { name: "Dina Lim", wishes: ["Anything matcha", { t: "A small desk plant", u: "https://shopee.ph/product/desk-plant", p: "/instagram/post-01.jpg" }, "Socks, size M"] },
   };
 };
 

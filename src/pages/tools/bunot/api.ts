@@ -354,7 +354,7 @@ export async function exchangeForEvent(eventId: string): Promise<{ id: string; k
 export interface ChainLink {
   giver: string;
   receiver: string;
-  wishes: string[];
+  wishes: Wish[];
 }
 export const reveal = (group: string) => (previewing() ? Promise.resolve(demoChains()) : call<ChainLink[][]>("bunot_reveal", { p_group: group }));
 
@@ -394,8 +394,8 @@ export interface Opened extends ExchangeInfo {
 }
 
 export interface Mine extends Omit<Opened, "people" | "personal" | "closed"> {
-  me: { id: string; name: string; wishes: string[]; first_time: boolean; pick_changed_at: string | null };
-  pick: { name: string; wishes: string[] } | null;
+  me: { id: string; name: string; wishes: Wish[]; first_time: boolean; pick_changed_at: string | null };
+  pick: { name: string; wishes: Wish[] } | null;
 }
 
 export type MeResult = Mine | { error: "wrong_pin"; left: number } | { error: "locked"; minutes: number } | { error: "not_found" | "pin_format" | "unclaimed" | "locked_out" };
@@ -409,7 +409,7 @@ export async function openGroup(code: string | null, token: string | null): Prom
 
 /** `claim: false` (a PIN saved on this phone): reopen a paper, never claim one that has no PIN
  *  (it was reset, maybe because whoever saved this PIN had opened someone else's name). */
-export async function openMine(args: { code: string | null; person: string | null; token: string | null; pin: string; wishes?: string[]; claim?: boolean }): Promise<MeResult> {
+export async function openMine(args: { code: string | null; person: string | null; token: string | null; pin: string; wishes?: Wish[]; claim?: boolean }): Promise<MeResult> {
   if (previewing()) return args.pin === "0000" ? { error: "wrong_pin", left: 3 } : demoMine(!args.wishes);
   const { data, error } = await supabase.rpc("bunot_me", {
     p_code: args.code,
@@ -421,6 +421,85 @@ export async function openMine(args: { code: string | null; person: string | nul
   });
   if (error) throw error;
   return data as MeResult;
+}
+
+// ── Wishes ────────────────────────────────────────────────────────────
+// Plain text, or {t, u, p} when it has a link (u) or a photo (p). bunot-wish-extras.sql checks them.
+export type Wish = string | { t?: string; u?: string; p?: string };
+export interface WishParts {
+  text: string;
+  link: string;
+  photo: string;
+}
+export const wishParts = (w: Wish): WishParts => (typeof w === "string" ? { text: w, link: "", photo: "" } : { text: w.t ?? "", link: w.u ?? "", photo: w.p ?? "" });
+/** "shopee.ph" for https://shopee.ph/…, to show instead of the whole address. */
+export const linkHost = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+};
+/** Typed without https:// ("shopee.ph/…"): add it. Null when it isn't a web address. */
+export const fixLink = (raw: string): string | null => {
+  const v = raw.trim();
+  if (!v) return "";
+  const url = /^https?:\/\//i.test(v) ? v : `https://${v}`;
+  try {
+    const u = new URL(url);
+    return u.hostname.includes(".") && url.length <= 500 ? url : null;
+  } catch {
+    return null;
+  }
+};
+export function toWish(p: WishParts): Wish | null {
+  const text = p.text.trim();
+  if (!text && !p.link && !p.photo) return null;
+  return p.link || p.photo ? { ...(text ? { t: text } : {}), ...(p.link ? { u: p.link } : {}), ...(p.photo ? { p: p.photo } : {}) } : text;
+}
+
+/** Every wish photo is redrawn as a WebP, at most 1200px on its long side (screenshots and camera
+ *  shots alike; a few hundred KB at most). Redrawing also drops where the photo was taken. A browser
+ *  that can't make WebP gets a JPEG instead, never a big PNG. White behind see-through PNGs. */
+async function wishPhotoFile(original: File): Promise<File> {
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(original, { imageOrientation: "from-image" });
+  } catch {
+    throw new Error("That photo didn’t open. Try a screenshot of it instead.");
+  }
+  const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Couldn’t add the photo. Try again.");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const encode = (type: string, quality: number) => new Promise<Blob | null>((r) => canvas.toBlob(r, type, quality));
+  let blob = await encode("image/webp", 0.8);
+  if (!blob || blob.type !== "image/webp") blob = await encode("image/jpeg", 0.8);
+  if (!blob) throw new Error("Couldn’t add the photo. Try again.");
+  const ext = blob.type === "image/webp" ? "webp" : "jpg";
+  return new File([blob], `wish.${ext}`, { type: blob.type });
+}
+
+/** A photo for one of your wishes: redrawn small on the phone, then straight to storage. Returns its address. */
+export async function uploadWishPhoto(args: { code: string | null; person: string | null; token: string | null; pin: string }, original: File): Promise<string> {
+  const file = await wishPhotoFile(original);
+  if (previewing()) return URL.createObjectURL(file);
+  const r = await fetch("/api/wedding-rsvp?op=wish-photo-url", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...args, contentType: file.type, size: file.size }),
+  });
+  const data = (await r.json().catch(() => ({}))) as { uploadUrl?: string; headers?: Record<string, string>; url?: string; error?: string };
+  if (!r.ok || !data.uploadUrl || !data.url) throw new Error(data.error ?? "Couldn’t add the photo. Try again.");
+  const put = await fetch(data.uploadUrl, { method: "PUT", headers: data.headers, body: file });
+  if (!put.ok) throw new Error("The photo didn’t finish uploading. Check your connection and try again.");
+  return data.url;
 }
 
 /** "That wasn't me": the name was already opened by someone else. */

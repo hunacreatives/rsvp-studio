@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useParams } from "react-router-dom";
 import Slip from "./Slip";
 import { NightBand } from "./BunotScene";
@@ -13,8 +14,15 @@ import {
   peso,
   recallMe,
   rememberMe,
+  fixLink,
+  linkHost,
+  toWish,
+  uploadWishPhoto,
+  wishParts,
   type Mine,
   type Opened,
+  type Wish,
+  type WishParts,
 } from "./api";
 import { trackEvent } from "@/lib/analytics";
 import "./bunot.css";
@@ -117,7 +125,9 @@ export default function JoinPage() {
             const r = await openMine({ code, person: mine.me.id, token, pin, wishes, claim: false });
             if ("error" in r) throw new Error(r.error);
             setMine(r);
+            return r.me.wishes;
           }}
+          onPhoto={(file) => uploadWishPhoto({ code, person: mine.me.id, token, pin: recallMe(where)?.pin ?? "" }, file)}
           pin={recallMe(where)?.pin ?? ""}
           onSwitch={
             group.personal
@@ -337,7 +347,7 @@ function PinStep({
   );
 }
 
-function MinePage({ mine, where, onSave, pin, onSwitch }: { mine: Mine; where: string; onSave: (wishes: string[], pin: string) => Promise<void>; pin: string; onSwitch?: () => void }) {
+function MinePage({ mine, where, onSave, onPhoto, pin, onSwitch }: { mine: Mine; where: string; onSave: (wishes: Wish[], pin: string) => Promise<Wish[]>; onPhoto: (file: File) => Promise<string>; pin: string; onSwitch?: () => void }) {
   // The papers until they've unfolded theirs on this phone (a reload before tapping keeps them).
   const seenKey = `bunot:seen:${where}:${mine.me.id}:${mine.pick?.name ?? ""}`;
   const [seen] = useState(() => {
@@ -373,11 +383,7 @@ function MinePage({ mine, where, onSave, pin, onSwitch }: { mine: Mine; where: s
               <p className="bn-muted" style={{ marginBottom: 18 }}>Keep it secret until the party.</p>
               <h3 className="bn-h3">{mine.pick.wishes.length ? `${mine.pick.name.split(" ")[0]}’s wishlist` : `${mine.pick.name.split(" ")[0]} hasn’t written a wishlist yet`}</h3>
               {mine.pick.wishes.length ? (
-                <ul className="bn-wishes">
-                  {mine.pick.wishes.map((w, i) => (
-                    <li key={i}>{w}</li>
-                  ))}
-                </ul>
+                <WishList wishes={mine.pick.wishes} />
               ) : (
                 <p className="bn-muted">Check back. It shows here once they do.</p>
               )}
@@ -435,7 +441,7 @@ function MinePage({ mine, where, onSave, pin, onSwitch }: { mine: Mine; where: s
         </section>
       ) : null}
 
-      <Wishlist initial={mine.me.wishes} onSave={(w) => onSave(w, pin)} />
+      <Wishlist initial={mine.me.wishes} onSave={(w) => onSave(w, pin)} onPhoto={onPhoto} drawn={!!mine.pick} />
       {mine.note ? (
         <section className="bn-card">
           <h3 className="bn-h3">From your organizer</h3>
@@ -495,55 +501,203 @@ function downloadCalendar(mine: Mine) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-function Wishlist({ initial, onSave }: { initial: string[]; onSave: (w: string[]) => Promise<void> }) {
-  const [rows, setRows] = useState<string[]>(() => [...initial, "", "", ""].slice(0, Math.max(3, initial.length)));
+/** Someone's wishes, as their monito sees them: the words, then a small photo and the shop link. */
+function WishList({ wishes }: { wishes: Wish[] }) {
+  const [big, setBig] = useState<string | null>(null);
+  return (
+    <>
+      <ul className="bn-wishes">
+        {wishes.map((w, i) => {
+          const { text, link, photo } = wishParts(w);
+          return (
+            <li key={i}>
+              {text ? <span>{text}</span> : null}
+              {photo || link ? (
+                <span className="bn-wish-extra">
+                  {photo ? (
+                    <button type="button" className="bn-wish-thumb" onClick={() => setBig(photo)} aria-label={`See the photo${text ? ` for ${text}` : ""}`}>
+                      <img src={photo} alt="" loading="lazy" />
+                    </button>
+                  ) : null}
+                  {link ? (
+                    <a className="bn-wish-link" href={link} target="_blank" rel="noopener noreferrer nofollow ugc">
+                      <i className="ri-external-link-line" aria-hidden /> {linkHost(link)}
+                    </a>
+                  ) : null}
+                </span>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+      {/* on the page itself: the paper's reveal animation would otherwise hold it inside the card */}
+      {big
+        ? createPortal(
+            <div className="bn-wish-big" role="dialog" aria-modal="true" aria-label="Photo" onClick={() => setBig(null)}>
+              <img src={big} alt="" />
+              <button type="button" className="bn-wish-big-close" aria-label="Close">
+                <i className="ri-close-line" aria-hidden />
+              </button>
+            </div>,
+            document.body,
+          )
+        : null}
+    </>
+  );
+}
+
+type Row = WishParts & { linkOpen: boolean; busy: boolean; error: string };
+const rowOf = (w: Wish): Row => ({ ...wishParts(w), linkOpen: false, busy: false, error: "" });
+const blankRow = (): Row => ({ text: "", link: "", photo: "", linkOpen: false, busy: false, error: "" });
+/** What a row saves as (an unreadable link is kept as typed, so it still counts as a change). */
+const rowWish = (r: Row) => toWish({ text: r.text, link: fixLink(r.link) ?? r.link.trim(), photo: r.photo });
+
+const rowsOf = (wishes: Wish[]) => {
+  const have = wishes.map(rowOf);
+  while (have.length < 3) have.push(blankRow());
+  return have;
+};
+
+function Wishlist({ initial, onSave, onPhoto, drawn }: { initial: Wish[]; onSave: (w: Wish[]) => Promise<Wish[]>; onPhoto: (file: File) => Promise<string>; drawn: boolean }) {
+  const [rows, setRows] = useState<Row[]>(() => rowsOf(initial));
   const [state, setState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
-  const dirty = rows.filter((r) => r.trim()).join("\n") !== initial.join("\n");
-  const savedAlready = !dirty && initial.length > 0;
+  const wishes = rows.map(rowWish).filter((w): w is Wish => w !== null);
+  const saved = JSON.stringify(initial.map((w) => toWish(wishParts(w))).filter(Boolean));
+  const dirty = JSON.stringify(wishes) !== saved;
+  const busy = rows.some((r) => r.busy);
+  const edit = (i: number, patch: Partial<Row>) => {
+    setState("idle");
+    setRows((cur) => cur.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  };
+
+  const addPhoto = async (i: number, file: File | undefined) => {
+    if (!file) return;
+    edit(i, { busy: true, error: "" });
+    try {
+      edit(i, { photo: await onPhoto(file), busy: false });
+    } catch (e) {
+      edit(i, { busy: false, error: e instanceof Error ? e.message : "Couldn’t add the photo. Try again." });
+    }
+  };
+
+  const save = async () => {
+    // A link that isn't a web address: say which one, save nothing.
+    const bad = rows.findIndex((r) => r.link.trim() && fixLink(r.link) === null);
+    if (bad >= 0) return edit(bad, { linkOpen: true, error: "That link doesn’t look right. Copy it again from the shop’s page." });
+    setState("saving");
+    try {
+      // What was really kept (empty rows gone, links tidied), so the form matches the paper.
+      setRows(rowsOf(await onSave(wishes)));
+      setState("saved");
+    } catch {
+      setState("failed");
+    }
+  };
+
   return (
     <section className="bn-card">
       <h3 className="bn-h3">Your wishlist</h3>
-      <p className="bn-muted small">Only the person who drew you sees this. Up to 5 things.</p>
+      <p className="bn-muted small">Only the person who drew you sees this. Up to 5 things. Add a link or a photo so they get the right one.</p>
       <div className="bn-wish-inputs">
         {rows.map((r, i) => (
-          <input
-            key={i}
-            className="bn-input"
-            value={r}
-            maxLength={120}
-            placeholder={["e.g. a mug for my desk", "e.g. size M, any color but yellow", "e.g. anything chocolate"][i] ?? "Another idea"}
-            onChange={(e) => {
-              setState("idle");
-              setRows((cur) => cur.map((x, j) => (j === i ? e.target.value : x)));
-            }}
-          />
+          <div key={i} className="bn-wish-row">
+            <div className="bn-wish-line">
+              <input
+                className="bn-input"
+                value={r.text}
+                maxLength={120}
+                aria-label={`Wish ${i + 1}`}
+                placeholder={["e.g. a mug for my desk", "e.g. size M, any color but yellow", "e.g. anything chocolate"][i] ?? "Another idea"}
+                onChange={(e) => edit(i, { text: e.target.value })}
+              />
+              <button type="button" className={`bn-wish-tool${r.link || r.linkOpen ? " is-on" : ""}`} aria-label="Add a link" aria-expanded={r.linkOpen} onMouseDown={(e) => e.preventDefault()} onClick={() => edit(i, { linkOpen: !r.linkOpen })}>
+                <i className="ri-link" aria-hidden />
+              </button>
+              <label className={`bn-wish-tool${r.photo ? " is-on" : ""}${r.busy ? " is-busy" : ""}`} aria-label="Add a photo">
+                <i className={r.busy ? "ri-loader-4-line" : "ri-image-add-line"} aria-hidden />
+                <input
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  disabled={r.busy}
+                  onChange={(e) => {
+                    void addPhoto(i, e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+            </div>
+            {r.linkOpen ? (
+              <input
+                className="bn-input bn-wish-url"
+                type="url"
+                inputMode="url"
+                autoFocus
+                value={r.link}
+                maxLength={500}
+                aria-label={`Link for wish ${i + 1}`}
+                placeholder="Paste a link (Shopee, Lazada, any shop)"
+                onChange={(e) => edit(i, { link: e.target.value, error: "" })}
+                onBlur={() => {
+                  const fixed = fixLink(r.link);
+                  if (fixed !== null) edit(i, { link: fixed, linkOpen: false });
+                }}
+              />
+            ) : null}
+            {r.photo || (r.link && !r.linkOpen) ? (
+              <div className="bn-wish-chips">
+                {r.photo ? (
+                  <span className="bn-wish-chip">
+                    <img src={r.photo} alt="" />
+                    <button type="button" aria-label="Remove the photo" onClick={() => edit(i, { photo: "" })}>
+                      <i className="ri-close-line" aria-hidden />
+                    </button>
+                  </span>
+                ) : null}
+                {r.link && !r.linkOpen ? (
+                  <span className="bn-wish-chip">
+                    <button type="button" className="bn-wish-chip-text" onClick={() => edit(i, { linkOpen: true })}>
+                      <i className="ri-link" aria-hidden /> {linkHost(r.link)}
+                    </button>
+                    <button type="button" aria-label="Remove the link" onClick={() => edit(i, { link: "" })}>
+                      <i className="ri-close-line" aria-hidden />
+                    </button>
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+            {r.error ? (
+              <p className="bn-error" role="alert" style={{ marginTop: 2 }}>
+                {r.error}
+              </p>
+            ) : null}
+          </div>
         ))}
       </div>
       <div className="bn-row">
         {rows.length < 5 ? (
-          <button type="button" className="bn-link" onClick={() => setRows((cur) => [...cur, ""])}>
+          <button type="button" className="bn-link" onClick={() => setRows((cur) => [...cur, blankRow()])}>
             Add one more
           </button>
         ) : (
           <span />
         )}
-        <button
-          type="button"
-          className="bn-btn primary"
-          disabled={!dirty || state === "saving"}
-          onClick={async () => {
-            setState("saving");
-            try {
-              await onSave(rows.filter((r) => r.trim()));
-              setState("saved");
-            } catch {
-              setState("failed");
-            }
-          }}
-        >
-          {state === "saving" ? "Saving…" : (state === "saved" && !dirty) || savedAlready ? "Saved" : "Save wishlist"}
+        <button type="button" className="bn-btn primary" disabled={!dirty || busy || state === "saving"} onClick={() => void save()}>
+          {state === "saving" ? "Saving…" : !dirty && saved !== "[]" ? (
+            <>
+              <i className="ri-check-line" aria-hidden /> Saved
+            </>
+          ) : (
+            "Save wishlist"
+          )}
         </button>
       </div>
+      {state === "saved" && !dirty ? (
+        <p className="bn-saved" role="status">
+          <i className="ri-checkbox-circle-fill" aria-hidden />
+          <span>{drawn ? "Wishlist saved. Whoever drew you can see it now." : "Wishlist saved. Whoever draws you will see it on their paper."}</span>
+        </p>
+      ) : null}
       {state === "failed" ? <p className="bn-error" role="alert">Couldn’t save. Check your connection and try again, or reopen your link.</p> : null}
     </section>
   );
