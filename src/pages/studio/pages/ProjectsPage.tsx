@@ -384,9 +384,11 @@ function Facts({ items }: { items: [string, ReactNode][] }) {
   );
 }
 
-/** One exchange: its settings and everyone in it. Who drew whom and the wishlists stay private (see studio-tool-usage.sql). */
+/** One exchange: its settings, everyone in it and their wishlists. Who drew whom sits behind a button,
+ *  so opening an exchange you're in yourself doesn't spoil it (studio-bunot-pairs.sql). */
 function BunotDetail({ id, kind, demo }: { id: string; kind: studio.BunotUse["kind"]; demo: boolean }) {
   const [d, setD] = useState<studio.BunotDetail | null | undefined>(undefined);
+  const [pairs, setPairs] = useState(false);
   useEffect(() => {
     if (demo) setD(DEMO_BUNOT);
     else studio.loadBunotDetail(id).then(setD);
@@ -396,6 +398,9 @@ function BunotDetail({ id, kind, demo }: { id: string; kind: studio.BunotUse["ki
   const monito = kind === "weekly" || kind === "once";
   const inIt = d.people.filter((p) => !p.left);
   const themes = d.themes.filter((t) => t.theme);
+  // older SQL (before studio-bunot-pairs.sql) sends no picks: no button then
+  const hasPairs = monito && !!d.drawn_at && d.people.some((p) => p.drew !== undefined);
+  const showPairs = hasPairs && pairs;
   return (
     <div className="space-y-5 border-t border-[var(--line)] bg-[#faf8f4] px-5 py-5">
       <Facts
@@ -425,7 +430,14 @@ function BunotDetail({ id, kind, demo }: { id: string; kind: studio.BunotUse["ki
         </div>
       ) : null}
       <div>
-        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--slate)]">People ({inIt.length})</p>
+        <div className="mb-1.5 flex items-center justify-between gap-3">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--slate)]">People ({inIt.length})</p>
+          {hasPairs ? (
+            <button type="button" onClick={() => setPairs(!pairs)} className="text-[13px] font-medium text-[var(--acc-blue)] hover:underline">
+              {pairs ? "Hide who drew whom" : "Show who drew whom"}
+            </button>
+          ) : null}
+        </div>
         {d.people.length ? (
           <div className="overflow-x-auto rounded-2xl border border-[var(--line)] bg-white">
             <table className="w-full min-w-[560px] text-left text-[13px]">
@@ -433,6 +445,7 @@ function BunotDetail({ id, kind, demo }: { id: string; kind: studio.BunotUse["ki
                 <tr className="border-b border-[var(--line)]">
                   <th className="px-4 py-2.5 font-semibold">Name</th>
                   <th className="px-4 py-2.5 font-semibold">Joined</th>
+                  {showPairs ? <th className="px-4 py-2.5 font-semibold">Drew</th> : null}
                   {monito ? <th className="px-4 py-2.5 font-semibold">Paper</th> : null}
                   {monito ? <th className="px-4 py-2.5 font-semibold">Wishlist</th> : null}
                 </tr>
@@ -446,12 +459,23 @@ function BunotDetail({ id, kind, demo }: { id: string; kind: studio.BunotUse["ki
                       {p.email ? <span className="block text-[12px] text-[var(--slate)]">{p.email}</span> : null}
                     </td>
                     <td className="px-4 py-2.5">{p.left ? "Left (can’t make it)" : `${p.by_rsvp ? "By RSVP" : "Added by the organizer"} · ${formatDate(p.joined_at)}`}</td>
+                    {showPairs ? <td className="px-4 py-2.5 font-medium">{p.drew ?? "—"}</td> : null}
                     {monito ? (
                       <td className="px-4 py-2.5">
                         {p.flagged ? <StatusPill tone="coral">Flagged</StatusPill> : p.opened_at ? `Opened ${formatDate(p.opened_at)}` : d.drawn_at ? "Not yet" : "—"}
                       </td>
                     ) : null}
-                    {monito ? <td className="px-4 py-2.5">{p.wishlist ? "Written" : "—"}</td> : null}
+                    {monito ? (
+                      <td className="px-4 py-2.5">
+                        {p.wishes?.length ? (
+                          <ul className="space-y-0.5">
+                            {p.wishes.map((w, j) => (
+                              <li key={j}>{w}</li>
+                            ))}
+                          </ul>
+                        ) : p.wishlist ? "Written" : "—"}
+                      </td>
+                    ) : null}
                   </tr>
                 ))}
               </tbody>
@@ -460,7 +484,7 @@ function BunotDetail({ id, kind, demo }: { id: string; kind: studio.BunotUse["ki
         ) : (
           <p className="text-[13px] text-[var(--slate)]">Nobody in it yet.</p>
         )}
-        {monito ? <p className="mt-2 text-[12px] text-[var(--slate)]">Who drew whom and the wishlists stay private: Bunot promises only the person who drew a name sees it.</p> : null}
+        {hasPairs ? <p className="mt-2 text-[12px] text-[var(--slate)]">Staff only. The organizer and the guests never see who drew whom before the party.</p> : null}
       </div>
     </div>
   );

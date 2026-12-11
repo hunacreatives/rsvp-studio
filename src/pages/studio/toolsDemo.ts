@@ -22,9 +22,9 @@ export const DEMO_BUNOT: BunotDetail = {
     { date: "2026-12-14", theme: "Something soft" },
   ],
   people: [
-    { name: "Jonathan Cruz", pair: false, by_rsvp: true, left: false, email: "jonathan@example.com", joined_at: "2026-12-02T09:00:00Z", opened_at: null, flagged: false, wishlist: true },
-    { name: "Ana & Ben", pair: true, by_rsvp: false, left: false, email: null, joined_at: "2026-12-03T09:00:00Z", opened_at: "2026-12-04T09:00:00Z", flagged: false, wishlist: false },
-    { name: "Dina Lim", pair: false, by_rsvp: true, left: true, email: "dina@example.com", joined_at: "2026-12-03T09:00:00Z", opened_at: null, flagged: true, wishlist: false },
+    { name: "Jonathan Cruz", pair: false, by_rsvp: true, left: false, email: "jonathan@example.com", joined_at: "2026-12-02T09:00:00Z", opened_at: null, flagged: false, wishlist: true, wishes: ["Coffee beans", "A good pen"], drew: "Ana & Ben" },
+    { name: "Ana & Ben", pair: true, by_rsvp: false, left: false, email: null, joined_at: "2026-12-03T09:00:00Z", opened_at: "2026-12-04T09:00:00Z", flagged: false, wishlist: false, wishes: [], drew: "Jonathan Cruz" },
+    { name: "Dina Lim", pair: false, by_rsvp: true, left: true, email: "dina@example.com", joined_at: "2026-12-03T09:00:00Z", opened_at: null, flagged: true, wishlist: false, wishes: [], drew: null },
   ],
 };
 
