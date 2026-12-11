@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { clean, esc, isEmail, normalizePhone } from "./_lib/email.js";
-import { customerReplyTo, reqCode, FROM, firstName, layout, ctaBox, leadRepliesOn, leadReplyAddress, partnerLayout, makeSendMail, ratingButtons, readLeadToken, readTipsToken, serviceFooter, STUDIO_INBOX, SUPPORT_TOPIC, threadHeaders } from "./_lib/support-mail.js";
+import { customerReplyTo, reqCode, FROM, firstName, layout, ctaBox, leadRepliesOn, leadReplyAddress, partnerLayout, makeSendMail, ratingButtons, readLeadToken, readMailToken, readTipsToken, serviceFooter, STUDIO_INBOX, SUPPORT_TOPIC, threadHeaders } from "./_lib/support-mail.js";
 import { customerMessageEmails } from "./_lib/support-notify.js";
 import { sendInvoiceEmail } from "./_lib/billing-mail.js";
 import { captureError } from "./_lib/sentry.js";
@@ -59,9 +59,10 @@ async function unsubscribe(req: VercelRequest, res: VercelResponse) {
   const t = String(req.query.t ?? "");
   const profileId = readTipsToken(t);
   const leadId = profileId ? null : readLeadToken(t);
+  const mailTo = profileId || leadId ? null : readMailToken(t);
   const page = (heading: string, body: string) =>
     res
-      .status(profileId || leadId ? 200 : 400)
+      .status(profileId || leadId || mailTo ? 200 : 400)
       .setHeader("Content-Type", "text/html; charset=utf-8")
       .setHeader("Cache-Control", "no-store")
       .send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${heading} · The RSVP Studio</title></head>
@@ -82,6 +83,19 @@ ${body}
       "Stop these emails?",
       `<p style="color:#4a4b63;line-height:1.6;margin:0 0 24px;">We’ll stop following up about your inquiry.</p>
 <form method="post" action="/api/notify?op=unsubscribe&amp;t=${encodeURIComponent(t)}"><button type="submit" style="border:0;border-radius:999px;background:#000727;color:#fff;font-size:15px;padding:14px 28px;cursor:pointer;">Stop these emails</button></form>`,
+    );
+  }
+  // a mailing-list email (a seasonal note to everyone we know): off for good, whoever they are
+  if (mailTo) {
+    if (req.method === "POST") {
+      const { error } = await supabaseAdmin.from("mail_optouts").upsert({ email: mailTo }, { onConflict: "email", ignoreDuplicates: true });
+      if (error) return res.status(500).send("Couldn’t update your settings. Please try again.");
+      return page("You’re unsubscribed", `<p style="color:#4a4b63;line-height:1.6;margin:0;">No more news from The RSVP Studio. You’ll still get emails about events you’re part of, like RSVP confirmations.</p>`);
+    }
+    return page(
+      "Unsubscribe from our news?",
+      `<p style="color:#4a4b63;line-height:1.6;margin:0 0 24px;">We’ll stop sending you news from The RSVP Studio. Emails about events you’re part of, like RSVP confirmations, still come through.</p>
+<form method="post" action="/api/notify?op=unsubscribe&amp;t=${encodeURIComponent(t)}"><button type="submit" style="border:0;border-radius:999px;background:#000727;color:#fff;font-size:15px;padding:14px 28px;cursor:pointer;">Unsubscribe</button></form>`,
     );
   }
   if (!profileId) return page("That link didn’t work", `<p style="color:#4a4b63;line-height:1.6;">Turn these emails off under Account → Notifications instead.</p>`);

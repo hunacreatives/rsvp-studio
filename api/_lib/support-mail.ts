@@ -321,6 +321,15 @@ export function readLeadToken(token: string): string | null {
   return id && /^[0-9a-f-]{36}$/i.test(id) ? id : null;
 }
 
+/** A mailing-list email's "unsubscribe" link (Studio → Mailing list sends): the address itself,
+ *  signed, so it works for people without an account (RSVP guests, leads). */
+export const mailToken = (email: string) => tipsToken(`mail:${email.trim().toLowerCase()}`);
+export function readMailToken(token: string): string | null {
+  const v = readSigned(token);
+  const email = v?.startsWith("mail:") ? v.slice(5) : null;
+  return email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? email : null;
+}
+
 /** The person an unsubscribe link is for, if the link is genuine. */
 export function readTipsToken(token: string): string | null {
   const id = readSigned(token);
