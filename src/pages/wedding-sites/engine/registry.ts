@@ -25,6 +25,11 @@ import { jci36TemplateDefinition } from "../templates/jci36";
 import { xmasDeskTemplateDefinition } from "../templates/xmas-desk";
 import { xmasTableTemplateDefinition } from "../templates/xmas-table";
 import { xmasRaffleTemplateDefinition } from "../templates/xmas-raffle";
+import { xmasMediaNocheTemplateDefinition } from "../templates/xmas-medianoche";
+import { xmasOfficeTemplateDefinition } from "../templates/xmas-office";
+import { xmasNocheBuenaTemplateDefinition } from "../templates/xmas-nochebuena";
+import { xmasStageTemplateDefinition } from "../templates/xmas-stage";
+import { xmasVideokeTemplateDefinition } from "../templates/xmas-videoke";
 import { pixelQuestTemplateDefinition } from "../templates/pixel-quest";
 import { rallyTemplateDefinition } from "../templates/rally";
 import { paddlecaseTemplateDefinition } from "../templates/paddlecase";
@@ -237,6 +242,11 @@ export const templateRegistry: Record<string, TemplateDefinition<any>> = {
   "xmas-desk": xmasDeskTemplateDefinition,
   "xmas-table": xmasTableTemplateDefinition,
   "xmas-raffle": xmasRaffleTemplateDefinition,
+  "xmas-medianoche": xmasMediaNocheTemplateDefinition,
+  "xmas-office": xmasOfficeTemplateDefinition,
+  "xmas-nochebuena": xmasNocheBuenaTemplateDefinition,
+  "xmas-stage": xmasStageTemplateDefinition,
+  "xmas-videoke": xmasVideokeTemplateDefinition,
   "pixel-quest": pixelQuestTemplateDefinition,
   rally: rallyTemplateDefinition,
   paddlecase: paddlecaseTemplateDefinition,

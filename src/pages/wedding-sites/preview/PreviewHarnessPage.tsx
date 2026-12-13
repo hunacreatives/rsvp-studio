@@ -17,6 +17,11 @@ import { promenadeDemo } from "../content/fixtures/promenade-demo";
 import { xmasDeskDemo } from "../content/fixtures/xmas-desk-demo";
 import { xmasTableDemo } from "../content/fixtures/xmas-table-demo";
 import { xmasRaffleDemo } from "../content/fixtures/xmas-raffle-demo";
+import { xmasMediaNocheDemo } from "../content/fixtures/xmas-medianoche-demo";
+import { xmasVideokeDemo } from "../content/fixtures/xmas-videoke-demo";
+import { xmasOfficeDemo } from "../content/fixtures/xmas-office-demo";
+import { xmasNocheBuenaDemo } from "../content/fixtures/xmas-nochebuena-demo";
+import { xmasStageDemo } from "../content/fixtures/xmas-stage-demo";
 import { getTemplateDefinition, listTemplateDefinitions } from "../engine/registry";
 import { resolveTemplate } from "../engine/render";
 import type { PresentationState } from "../presentation/types";
@@ -63,6 +68,11 @@ const fixtures: Record<string, unknown> = {
   "xmas-desk-demo": xmasDeskDemo,
   "xmas-table-demo": xmasTableDemo,
   "xmas-raffle-demo": xmasRaffleDemo,
+  "xmas-medianoche-demo": xmasMediaNocheDemo,
+  "xmas-videoke-demo": xmasVideokeDemo,
+  "xmas-office-demo": xmasOfficeDemo,
+  "xmas-nochebuena-demo": xmasNocheBuenaDemo,
+  "xmas-stage-demo": xmasStageDemo,
   "isabella-and-mateo": isabellaAndMateo,
   "the-smiths": theSmiths,
   "sparse-draft": sparseDraft,

@@ -24,6 +24,11 @@ const SCENES: Record<string, { panel: string }> = {
   "xmas-desk": { panel: "#141b38" },
   "xmas-table": { panel: "#17302a" },
   "xmas-raffle": { panel: "#171838" },
+  "xmas-videoke": { panel: "#120c08" },
+  "xmas-office": { panel: "#2a170c" },
+  "xmas-nochebuena": { panel: "#1a0f0a" },
+  "xmas-stage": { panel: "#0b0708" },
+  "xmas-medianoche": { panel: "#070a1c" },
 };
 
 /** The name in at most `n` balanced lines within `max` px (no lone last word); null if it doesn't fit. */

@@ -299,6 +299,36 @@ export const palettes: PaletteOption[] = [
     label: "Burgundy & Cream",
     swatches: ["#efe4cf", "#2e2522", "#7a1f2b"],
   },
+  {
+    // Media Noche: cream cards, midnight-navy ink, old-gold accents on a navy polka-dot cloth.
+    id: "xmas-medianoche",
+    label: "Midnight & Gold",
+    swatches: ["#f3ecdc", "#1b2140", "#6e5220"],
+  },
+  {
+    // Office desk: memo-paper white, near-black ink, office-plant green.
+    id: "xmas-office",
+    label: "Office Desk",
+    swatches: ["#fbf8f0", "#1c1a17", "#1f4d3d"],
+  },
+  {
+    // Raffle night: programme cream, midnight ink, raffle-ticket red.
+    id: "xmas-stage",
+    label: "Raffle Night",
+    swatches: ["#f6efdf", "#1c1a2e", "#a8222a"],
+  },
+  {
+    // The gift table: menu-card cream, warm near-black ink, Noche Buena red.
+    id: "xmas-nochebuena",
+    label: "Noche Buena",
+    swatches: ["#f6f0e2", "#2a120c", "#7a1620"],
+  },
+  {
+    // Videoke night: song-book paper, near-black ink, the videoke's blue and red.
+    id: "xmas-videoke",
+    label: "Song Book",
+    swatches: ["#f4f0e6", "#17181f", "#1d3c8f"],
+  },
 ];
 
 export const defaultPaletteId = palettes[0].id;

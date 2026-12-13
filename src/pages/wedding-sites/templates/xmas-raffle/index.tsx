@@ -24,6 +24,8 @@ export const xmasRaffleTemplateDefinition: TemplateDefinition<BaseTemplateSettin
   component: XmasRaffleTemplate,
   defaultSettings,
   tier: "free",
+  // Dec 14 2026: replaced in the gallery by xmas-stage (the redesign); still renders the invites made with it
+  offered: false,
   entourage: false,
   names: false,
   // the schedule shows each item's name and time only; the checklist asks for the party's start time

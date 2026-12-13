@@ -66,7 +66,7 @@ export default function NewExchange() {
   }, [step]);
   // made on a first try that failed further on (the invite): a retry reuses it, never a second exchange
   const [made, setMade] = useState<{ id: string } | null>(null);
-  // ?pick=xmas-desk: "Use this design" on that design's full preview
+  // ?pick=xmas-office: "Use this design" on that design's full preview
   const picked = params.get("pick");
   const [pick, setPick] = useState<InvitePick | null>(fromEvent ? { event: fromEvent } : picked && CHRISTMAS_INVITES.some((c) => c.id === picked) ? { template: picked } : null);
   // the host's own Christmas invites that don't have an exchange yet
