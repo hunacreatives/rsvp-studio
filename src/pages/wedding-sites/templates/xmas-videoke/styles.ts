@@ -7,11 +7,10 @@ export const VK_CSS = `
 .vk-root *{box-sizing:border-box}
 .vk-root.vk-page{min-height:100svh}
 .vk-root p,.vk-root h1,.vk-root h2,.vk-root h3,.vk-root ol,.vk-root ul{margin:0;padding:0}
-.vk-hero,.vk-body{--sx:var(--sx-w);--sy:var(--sy-w);--sw:var(--sw-w);--sh:var(--sh-w);--ar:var(--ar-w);--tw:1.1cqw;--ledk:.38}
+.vk-hero,.vk-body{--sx:var(--sx-w);--sy:var(--sy-w);--sw:var(--sw-w);--sh:var(--sh-w);--ar:var(--ar-w);--arn:var(--arn-w);--tw:1.1cqw;--ledk:.38}
 
 .vk-hero{position:relative;aspect-ratio:var(--ar);overflow:hidden}
 .vk-pic{position:absolute;inset:0}
-.vk-pic--tall{display:none}
 .vk-bg{position:absolute;inset:0;width:100%;height:100%;display:block}
 /* the LED: red segments on the box's dark window (its height is % of the picture's height; the
    font follows the picture's width, so it is set from the LED's share of the frame) */
@@ -52,10 +51,8 @@ export const VK_CSS = `
 .vk-sub{margin-top:calc(var(--s) * .04)!important;font-weight:600;font-size:max(14px,calc(var(--s) * .046));line-height:1.35;text-wrap:balance;
   -webkit-text-stroke:3px #0a1440;paint-order:stroke fill}
 
-/* ── the coffee table: the rest of the page ── */
-.vk-body{position:relative;display:flex;flex-direction:column;align-items:center;gap:clamp(36px,5cqw,60px);padding:clamp(44px,5cqw,72px) 18px clamp(48px,6cqw,90px);
-  background:var(--wood) 0 0/720px repeat}
-.vk-body::before{content:"";position:absolute;inset:0 0 auto;height:140px;background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,0));pointer-events:none}
+/* below the first screen the cards scroll up over the same room (the scene is pinned behind) */
+.vk-body{position:relative;display:flex;flex-direction:column;align-items:center;gap:clamp(36px,5cqw,60px);padding:clamp(44px,5cqw,72px) 18px clamp(48px,6cqw,90px)}
 .vk-reveal{opacity:0;transform:translateY(18px) rotate(var(--r,0deg));transition:opacity .8s ease,transform .8s ease}
 .vk-reveal.is-in{opacity:1;transform:rotate(var(--r,0deg))}
 .vk-card,.vk-book{position:relative;z-index:1;width:min(480px,100%);background:var(--paper);color:var(--ink);border-radius:3px;
@@ -96,7 +93,6 @@ export const VK_CSS = `
 /* the reply, and the score after a yes */
 .vk-slot{position:relative;width:min(480px,100%)}
 .vk-slot>.vk-card{width:100%}
-.vk-mic{position:absolute;z-index:0;width:calc(var(--pw) * 1px * .9);max-width:none;left:calc(var(--pw) * -.5px);top:-80px;pointer-events:none}
 .vk-by{text-align:center;font-size:14px;font-weight:600;color:var(--blue);margin-bottom:6px!important}
 .vk-root .xk-reply__h{font-family:var(--vk-serif);font-weight:500;font-size:28px;line-height:1.12;text-align:center;text-wrap:balance}
 .vk-root .xk-form{display:grid;gap:16px;margin-top:20px}
@@ -132,11 +128,8 @@ export const VK_CSS = `
 .vk-foot__guest a{color:#fff;font-weight:600}
 
 @container (max-width:700px){
-  .vk-hero,.vk-body{--sx:var(--sx-t);--sy:var(--sy-t);--sw:var(--sw-t);--sh:var(--sh-t);--ar:var(--ar-t);--tw:3.4cqw;--ledk:1.3}
-  .vk-pic--wide{display:none}
-  .vk-pic--tall{display:block}
+  .vk-hero,.vk-body{--sx:var(--sx-t);--sy:var(--sy-t);--sw:var(--sw-t);--sh:var(--sh-t);--ar:var(--ar-t);--arn:var(--arn-t);--tw:3.4cqw;--ledk:1.3}
   .vk-where{grid-template-columns:1fr}
-  .vk-body{background-size:420px}
 }
 @media (prefers-reduced-motion:reduce){.vk-root *{animation:none!important;transition:none!important}}
 `;

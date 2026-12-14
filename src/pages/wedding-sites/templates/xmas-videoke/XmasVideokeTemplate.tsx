@@ -8,7 +8,7 @@ import { useSiteCredit } from "../../engine/siteCredit";
 import { customValue } from "../../content/custom";
 import { AddItem, Field, HiddenSection, siteEdit, TimeField } from "../shared/siteEdit";
 import { eventIsOver, timeOf } from "../under-glass/content";
-import { dateOf, ExchangeSection, Faqs, Footer, lenOf, Reply, sortedSchedule, titleText, useExchange, useReveal, Venue } from "../xmas-kit/kit";
+import { dateOf, ExchangeSection, Faqs, Footer, lenOf, Reply, sortedSchedule, titleText, useExchange, usePinDim, useReveal, useShot, Venue, XK_PIN_CSS } from "../xmas-kit/kit";
 import { LAYOUT } from "./layout";
 import { VK_CSS } from "./styles";
 
@@ -19,11 +19,11 @@ import { VK_CSS } from "./styles";
  *   opening  — the lyric fills, word by word, left to right (and again every so often; live only)
  *   ambient  — the Christmas lights twinkle, the parols glow, the screen's backdrop drifts
  *   reply    — a yes ends on the videoke score: it rolls up to 100
- * Below, the coffee table: the night as a page of the song book, then cards and a mic.
+ * The room stays pinned behind the whole page; the song-book line-up and cards scroll up over it.
  */
 
 const BASE = "/event-templates/xmas-videoke";
-const V = 1;
+const V = 2;
 
 /** The song number on screen: the date and hour (Dec 18, 7 PM → 12187), or the host's own. */
 function songNo(c: { eventDate: string; custom?: Record<string, unknown> }, own: string) {
@@ -85,6 +85,9 @@ export default function XmasVideokeTemplate({ content, settings, editorPreview =
   const vis = settings.sectionVisibility;
   const moving = !reduced && !E && !gallery;
   const exchange = useExchange(content, { live, editor: E, demo });
+  const pinned = !E && !gallery;
+  const pin = usePinDim(pinned);
+  const [rootRef, shot] = useShot();
   useReveal(moving, "vk-reveal");
   const [scored, setScored] = useState(false);
 
@@ -112,25 +115,26 @@ export default function XmasVideokeTemplate({ content, settings, editorPreview =
     ...scr(LAYOUT.wide.screen, "w"),
     ["--ar-t" as string]: `${LAYOUT.tall.px[0]}/${LAYOUT.tall.px[1]}`,
     ["--ar-w" as string]: `${LAYOUT.wide.px[0]}/${LAYOUT.wide.px[1]}`,
-    ["--wood" as string]: `url(${BASE}/wood.webp?v=${V})`,
+    ["--arn-t" as string]: LAYOUT.tall.px[0] / LAYOUT.tall.px[1],
+    ["--arn-w" as string]: LAYOUT.wide.px[0] / LAYOUT.wide.px[1],
   } as CSSProperties;
 
   return (
-    <div className={`vk-root${gallery ? "" : " vk-page"}${moving ? " is-moving" : ""}`} style={vars}>
-      <style>{VK_CSS}</style>
+    <div ref={rootRef} className={`vk-root${gallery ? "" : " vk-page"}${moving ? " is-moving" : ""}`} style={vars}>
+      <style>{VK_CSS + XK_PIN_CSS}</style>
+      <div ref={pin} className={`xk-pin${pinned ? " is-pinned" : ""}`}>
       <section className="vk-hero">
-        <Picture shot="tall" moving={moving} no={no} />
-        <Picture shot="wide" moving={moving} no={no} />
+        <Picture shot={shot} moving={moving} no={no} />
         {/* the TV screen: the backdrop, the song number, the name as the lyric */}
         <div className="vk-screen">
           <span className="vk-scenic" aria-hidden />
-          <p className="vk-no" aria-hidden>
+          <p className="vk-no xk-fade" aria-hidden>
             ♪ {no}
           </p>
-          <p className="vk-res" aria-hidden>
+          <p className="vk-res xk-fade" aria-hidden>
             {customValue(content, "kicker") || "Reserve 1"}
           </p>
-          <div className="vk-lyric" data-len={lenOf(content, fallback)}>
+          <div className="vk-lyric xk-fade" data-len={lenOf(content, fallback)}>
             {E ? (
               <Field as="h1" className="vk-title" path="custom.title" value={customValue(content, "title")} fallback={fallback} placeholder="" editor={E}>
                 {titleText(content, fallback)}
@@ -147,7 +151,7 @@ export default function XmasVideokeTemplate({ content, settings, editorPreview =
               </h1>
             )}
           </div>
-          <p className="vk-sub" {...ed.open("dateVenue")}>
+          <p className="vk-sub xk-fade" {...ed.open("dateVenue")}>
             {/* each part stays whole: a narrow screen breaks the line between them, never inside */}
             {[day, at, venue].filter(Boolean).map((t, i) => (
               <span key={i}>
@@ -160,6 +164,7 @@ export default function XmasVideokeTemplate({ content, settings, editorPreview =
           </p>
         </div>
       </section>
+      </div>
 
       {gallery ? null : (
         <div className="vk-body">
@@ -211,7 +216,6 @@ export default function XmasVideokeTemplate({ content, settings, editorPreview =
             </section>
           ) : vis.rsvp !== false ? (
             <div className="vk-slot">
-              {LAYOUT.mic ? <img className="vk-mic" src={`${BASE}/mic.webp?v=${V}`} alt="" aria-hidden draggable={false} style={{ ["--pw" as string]: LAYOUT.mic.pw / 2 } as CSSProperties} /> : null}
               <section id="rsvp" className={`vk-card vk-reply ${rev}`} {...ed.section("rsvp")}>
                 <Reply
                   content={content}

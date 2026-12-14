@@ -8,8 +8,8 @@ import { useSiteCredit } from "../../engine/siteCredit";
 import { customValue } from "../../content/custom";
 import { AddItem, Field, HiddenSection, siteEdit, TimeField } from "../shared/siteEdit";
 import { eventIsOver, timeOf } from "../under-glass/content";
-import { ExchangeSection, Faqs, Footer, lenOf, longDay, Reply, sortedSchedule, Title, useCountdown, useExchange, useReveal, Venue } from "../xmas-kit/kit";
-import { LAYOUT, TILE_MM } from "./layout";
+import { ExchangeSection, Faqs, Footer, lenOf, longDay, Reply, sortedSchedule, Title, useCountdown, useExchange, usePinDim, useReveal, useShot, Venue, XK_PIN_CSS } from "../xmas-kit/kit";
+import { LAYOUT } from "./layout";
 import { MN_CSS } from "./styles";
 
 /**
@@ -18,11 +18,12 @@ import { MN_CSS } from "./styles";
  * round card like the hours of a clock; the party's name is on the card.
  *   opening  — the twelve fruits land round the clock one by one, twelve o'clock first (live only)
  *   ambient  — the hanging lamp sways a little (its light drifts over the table); coins catch the light
- * Below, the night is set out on cream cards on the same cloth, with grapes, coins and a torotot.
+ * The table stays pinned behind the whole page; the night, the RSVP and the rest scroll up over it
+ * on cream cards (kit XK_PIN_CSS).
  */
 
 const BASE = "/event-templates/xmas-medianoche";
-const V = 1;
+const V = 2;
 const FRAME = { tall: { w: 390, h: 844 }, wide: { w: 1150, h: 720 } } as const;
 // where the coins lie in each picture (mm from the picture's centre, y up): their glints
 const GLINTS = {
@@ -82,6 +83,10 @@ export default function XmasMediaNocheTemplate({ content, settings, editorPrevie
   const vis = settings.sectionVisibility;
   const moving = !reduced && !E && !gallery;
   const exchange = useExchange(content, { live, editor: E, demo });
+  // the scene stays behind the whole page (not in the builder or a gallery card)
+  const pinned = !E && !gallery;
+  const pin = usePinDim(pinned);
+  const [rootRef, shot] = useShot();
   useReveal(moving, "mn-reveal");
   const countdown = useCountdown(content.eventDate);
 
@@ -110,26 +115,18 @@ export default function XmasMediaNocheTemplate({ content, settings, editorPrevie
     ["--cx-w" as string]: LAYOUT.wide.card.x,
     ["--cy-w" as string]: LAYOUT.wide.card.y,
     ["--cr-w" as string]: LAYOUT.wide.card.r,
-    ["--tile" as string]: `url(${BASE}/tile.webp?v=${V})`,
-    ["--tile-t" as string]: `${(TILE_MM / FRAME.tall.w) * 100}cqw`,
-    ["--tile-w" as string]: `${(TILE_MM / FRAME.wide.w) * 100}cqw`,
-    ["--hh-t" as string]: `${(FRAME.tall.h / FRAME.tall.w) * 100}cqw`,
-    ["--hh-w" as string]: `${(FRAME.wide.h / FRAME.wide.w) * 100}cqw`,
+    ["--arn-t" as string]: FRAME.tall.w / FRAME.tall.h,
+    ["--arn-w" as string]: FRAME.wide.w / FRAME.wide.h,
   } as CSSProperties;
 
-  const prop = (name: "grapes" | "coins" | "torotot", cls: string) => {
-    const p = LAYOUT.tall.pieces[`prop-${name}`];
-    // drawn at the cloth's scale: the tall pictures are 2 px per mm
-    return <img className={`mn-prop ${cls}`} src={`${BASE}/${name}-tall.webp?v=${V}`} alt="" aria-hidden draggable={false} style={{ ["--pw" as string]: p.pw / 2 } as CSSProperties} />;
-  };
-
   return (
-    <div className={`mn-root${gallery ? "" : " mn-page"}${moving ? " is-moving" : ""}`} style={vars}>
-      <style>{MN_CSS}</style>
+    <div ref={rootRef} className={`mn-root${gallery ? "" : " mn-page"}${moving ? " is-moving" : ""}`} style={vars}>
+      <style>{MN_CSS + XK_PIN_CSS}</style>
+      <div ref={pin} className={`xk-pin${pinned ? " is-pinned" : ""}`}>
       <section className="mn-hero">
-        <Hero shot="tall" moving={moving} landed={landed} />
-        <Hero shot="wide" moving={moving} landed={landed} />
+        <Hero shot={shot} moving={moving} landed={landed} />
         <div className={`mn-card${moving ? " is-moving" : ""}${landed || !moving ? " is-in" : ""}`}>
+          <div className="xk-fade mn-card__in">
           {customValue(content, "kicker") || E ? <Field as="p" className="mn-k" path="custom.kicker" value={customValue(content, "kicker")} placeholder="A small line (optional)" editor={E} /> : null}
           {E ? (
             <Field as="h1" className="mn-title" data-len={lenOf(content, fallback)} path="custom.title" value={customValue(content, "title")} fallback={fallback} placeholder="" editor={E}>
@@ -145,14 +142,15 @@ export default function XmasMediaNocheTemplate({ content, settings, editorPrevie
             {at ? <span className="mn-at">{at}</span> : null}
           </p>
           {countdown && !over ? <p className="mn-count">{countdown}</p> : null}
+          </div>
         </div>
       </section>
+      </div>
 
       {gallery ? null : (
         <div className="mn-body">
           {vis.schedule !== false ? (
             <div className="mn-slot">
-              {prop("grapes", "mn-prop--grapes")}
             <section className={`mn-paper mn-night ${rev}`} {...ed.section("schedule")}>
               <Field as="h2" className="mn-h" path="custom.detailsTitle" value={customValue(content, "detailsTitle")} fallback="The night" placeholder="" editor={E} />
               {schedule.length || E ? (
@@ -173,7 +171,6 @@ export default function XmasMediaNocheTemplate({ content, settings, editorPrevie
           )}
 
           <div className="mn-slot">
-            {prop("coins", "mn-prop--coins")}
           <section className={`mn-paper mn-where ${rev}`} {...ed.open("dateVenue")}>
             <div className="mn-where__col">
               <h2 className="mn-h mn-h--s">Where</h2>
@@ -198,7 +195,6 @@ export default function XmasMediaNocheTemplate({ content, settings, editorPrevie
             </section>
           ) : vis.rsvp !== false ? (
             <div className="mn-slot">
-              {prop("torotot", "mn-prop--torotot")}
             <section id="rsvp" className={`mn-paper mn-reply ${rev}`} {...ed.section("rsvp")}>
               <Reply
                 content={content}

@@ -8,7 +8,7 @@ import { useSiteCredit } from "../../engine/siteCredit";
 import { customValue } from "../../content/custom";
 import { AddItem, Field, HiddenSection, siteEdit, TimeField } from "../shared/siteEdit";
 import { eventIsOver, timeOf } from "../under-glass/content";
-import { ExchangeSection, Faqs, Footer, lenOf, longDay, Reply, sortedSchedule, Title, useExchange, useReveal, Venue } from "../xmas-kit/kit";
+import { ExchangeSection, Faqs, Footer, lenOf, longDay, Reply, sortedSchedule, Title, useExchange, usePinDim, useReveal, useShot, Venue, XK_PIN_CSS } from "../xmas-kit/kit";
 import { LAYOUT } from "./layout";
 import { RF_CSS } from "./styles";
 
@@ -20,11 +20,12 @@ import { RF_CSS } from "./styles";
  *              picture, edges feathered into the still; live only)
  *   ambient  — the fringe shimmers, the haze drifts, the marquee bulbs chase
  *   reply    — a yes tears your ticket off: its stub drops away with your number
- * Below, the stage curtain: the programme, the prize card, the ticket.
+ * The stage stays pinned behind the whole page; the programme, the prize card and the ticket scroll
+ * up over it.
  */
 
 const BASE = "/event-templates/xmas-stage";
-const V = 1;
+const V = 2;
 
 function Picture({ shot, moving }: { shot: "tall" | "wide"; moving: boolean }) {
   const L = LAYOUT[shot];
@@ -73,6 +74,9 @@ export default function XmasStageTemplate({ content, settings, editorPreview = f
   const vis = settings.sectionVisibility;
   const moving = !reduced && !E && !gallery;
   const exchange = useExchange(content, { live, editor: E, demo });
+  const pinned = !E && !gallery;
+  const pin = usePinDim(pinned);
+  const [rootRef, shot] = useShot();
   useReveal(moving, "rf-reveal");
   const [torn, setTorn] = useState(false);
 
@@ -92,16 +96,17 @@ export default function XmasStageTemplate({ content, settings, editorPreview = f
     ["--rf-sans" as string]: theme.bodyFont,
     ["--ar-t" as string]: `${LAYOUT.tall.px[0]}/${LAYOUT.tall.px[1]}`,
     ["--ar-w" as string]: `${LAYOUT.wide.px[0]}/${LAYOUT.wide.px[1]}`,
-    ["--curtain" as string]: `url(${BASE}/curtain.webp?v=${V})`,
+    ["--arn-t" as string]: LAYOUT.tall.px[0] / LAYOUT.tall.px[1],
+    ["--arn-w" as string]: LAYOUT.wide.px[0] / LAYOUT.wide.px[1],
   } as CSSProperties;
 
   return (
-    <div className={`rf-root${gallery ? "" : " rf-page"}${moving ? " is-moving" : ""}`} style={vars}>
-      <style>{RF_CSS}</style>
+    <div ref={rootRef} className={`rf-root${gallery ? "" : " rf-page"}${moving ? " is-moving" : ""}`} style={vars}>
+      <style>{RF_CSS + XK_PIN_CSS}</style>
+      <div ref={pin} className={`xk-pin${pinned ? " is-pinned" : ""}`}>
       <section className="rf-hero">
-        <Picture shot="tall" moving={moving} />
-        <Picture shot="wide" moving={moving} />
-        <div className="rf-top">
+        <Picture shot={shot} moving={moving} />
+        <div className="rf-top xk-fade">
           {customValue(content, "kicker") || E ? <Field as="p" className="rf-k" path="custom.kicker" value={customValue(content, "kicker")} placeholder="A small line (optional)" editor={E} /> : null}
           {E ? (
             <Field as="h1" className="rf-title" data-len={lenOf(content, fallback)} path="custom.title" value={customValue(content, "title")} fallback={fallback} placeholder="" editor={E}>
@@ -120,6 +125,7 @@ export default function XmasStageTemplate({ content, settings, editorPreview = f
           </p>
         </div>
       </section>
+      </div>
 
       {gallery ? null : (
         <div className="rf-body">

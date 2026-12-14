@@ -1,23 +1,27 @@
 // The gift table. Phone layouts are container queries; the picture-specific numbers live on the
-// children (.tb-hero/.tb-body), since a container query can't restyle the container itself.
+// children (.tb-hero/.tb-body), since a container query can't restyle the container itself. The
+// table is pinned behind the page (kit XK_PIN_CSS), so the body has no background of its own.
 export const TB_CSS = `
 .tb-root{--ink:#2a120c;--gold:#7a5a22;--red:#7a1620;--paper:#f6f0e2;
   container-type:inline-size;position:relative;background:#1a0f0a;color:var(--ink);font-family:var(--tb-sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
 .tb-root *{box-sizing:border-box}
 .tb-root.tb-page{min-height:100svh}
 .tb-root p,.tb-root h1,.tb-root h2,.tb-root h3,.tb-root ol,.tb-root ul{margin:0;padding:0}
-.tb-hero,.tb-body{--kx:var(--kx-w);--ky:var(--ky-w);--kw:var(--kw-w);--kh:var(--kh-w);--ar:var(--ar-w);--mm:calc(100cqw / var(--mmw-w))}
+.tb-hero,.tb-body{--kx:var(--kx-w);--ky:var(--ky-w);--kw:var(--kw-w);--kh:var(--kh-w);--ar:var(--ar-w);--arn:var(--arn-w)}
 
-.tb-hero{position:relative;aspect-ratio:var(--ar);overflow:hidden}
+.tb-hero{position:relative;aspect-ratio:var(--ar);overflow:hidden;--gs:3.4cqw}
 .tb-pic{position:absolute;inset:0}
-.tb-pic--tall{display:none}
-.tb-base{position:absolute;inset:0;width:100%;height:100%;display:block}
-/* each candle's light, added on top of the table with every candle out */
-.tb-light{position:absolute;height:auto;display:block;pointer-events:none;mix-blend-mode:plus-lighter}
-.tb-light.is-moving{opacity:0}
-.tb-light.is-moving.is-lit{opacity:1;transition:opacity 1.2s cubic-bezier(.3,0,.2,1) calc(.5s + var(--i) * .95s);
-  animation:tb-flicker var(--fd) ease-in-out calc(1.7s + var(--i) * .95s) infinite}
-@keyframes tb-flicker{0%{filter:brightness(1)}18%{filter:brightness(.88)}31%{filter:brightness(1.05)}47%{filter:brightness(.93)}66%{filter:brightness(1.02)}82%{filter:brightness(.9)}100%{filter:brightness(1)}}
+/* the candles light one by one: each whole frame (one more candle lit) fades in over the last */
+.tb-state{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tb-state.is-moving{opacity:0;animation:tb-on 1.1s cubic-bezier(.3,0,.2,1) calc(.6s + var(--i) * .9s) forwards}
+@keyframes tb-on{to{opacity:1}}
+/* a soft glow over each flame, flickering on its own beat once its candle is lit */
+.tb-glow{position:absolute;width:var(--gs);aspect-ratio:1;translate:-50% -50%;border-radius:50%;pointer-events:none;mix-blend-mode:screen;
+  background:radial-gradient(closest-side,rgba(255,208,140,.55),rgba(255,170,90,.18) 45%,rgba(255,160,80,0) 100%);
+  animation:tb-flicker var(--fd) ease-in-out infinite}
+.tb-glow.is-moving{opacity:0;animation:tb-glow-on .9s ease calc(.6s + var(--i) * .9s) forwards,tb-flicker var(--fd) ease-in-out calc(1.5s + var(--i) * .9s) infinite}
+@keyframes tb-glow-on{to{opacity:1}}
+@keyframes tb-flicker{0%{opacity:1;scale:1}18%{opacity:.72;scale:.94}31%{opacity:1;scale:1.04}47%{opacity:.8;scale:.97}66%{opacity:.95;scale:1.02}82%{opacity:.75;scale:.95}100%{opacity:1;scale:1}}
 
 /* the menu card's words */
 .tb-menu{position:absolute;z-index:2;left:calc(var(--kx) * 1%);top:calc(var(--ky) * 1%);width:calc(var(--kw) * 1%);height:calc(var(--kh) * 1%);
@@ -34,10 +38,8 @@ export const TB_CSS = `
 .tb-rule{display:block;width:60%;height:1px;background:var(--gold);opacity:.7;margin:calc(var(--cw) * .05) 0}
 .tb-where{font-size:max(14px,calc(var(--cw) * .058));font-weight:500}
 
-/* ── the rest of the table: the runner carries on down the linen ── */
-.tb-body{position:relative;display:flex;flex-direction:column;align-items:center;gap:clamp(40px,5cqw,64px);padding:clamp(40px,5cqw,72px) 18px clamp(48px,6cqw,90px);
-  background:var(--runner) 50% 0 / calc(285 * var(--mm)) calc(400 * var(--mm)) repeat-y,var(--linen) 50% 0 / calc(400 * var(--mm)) repeat}
-.tb-body::before{content:"";position:absolute;inset:0 0 auto;height:160px;background:linear-gradient(rgba(10,5,3,.5),rgba(10,5,3,0));pointer-events:none}
+/* ── the cards, coming up over the table ── */
+.tb-body{position:relative;display:flex;flex-direction:column;align-items:center;gap:clamp(40px,5cqw,64px);padding:clamp(40px,5cqw,72px) 18px clamp(48px,6cqw,90px)}
 .tb-slot{position:relative;width:min(470px,100%)}
 .tb-paper{position:relative;z-index:1;width:min(470px,100%);padding:clamp(28px,3cqw,36px) clamp(24px,3cqw,34px);background:var(--paper) url(/event-templates/liham/paper.webp) 0 0/420px repeat;background-blend-mode:hard-light;color:var(--ink);
   box-shadow:inset 0 0 0 7px var(--paper),inset 0 0 0 8px rgba(122,90,34,.7),0 1px 1px rgba(0,0,0,.3),0 24px 36px -20px rgba(0,0,0,.7);transform:rotate(var(--r,0deg))}
@@ -94,12 +96,6 @@ export const TB_CSS = `
 .tb-root .xk-done__x{display:grid;gap:10px;justify-items:center;margin-top:6px;font-size:15px}
 .tb-over{text-align:center;font-size:16px}
 
-/* dishes on the cloth beside the cards, under them, never on the words */
-.tb-dish{position:absolute;z-index:0;width:calc(var(--pw) * var(--mm));max-width:none;height:auto;pointer-events:none;top:-24px}
-.tb-dish--r{right:calc(var(--pw) * var(--mm) * -.62)}
-.tb-dish--l{left:calc(var(--pw) * var(--mm) * -.62)}
-.tb-dish--low{top:auto;bottom:-40px}
-
 .tb-foot{display:grid;justify-items:center;gap:12px;padding:22px 26px;border-radius:18px;background:rgba(26,15,10,.86);color:#f1e6d2;font-size:15px;text-align:center}
 .tb-foot__made a{color:#fff;font-family:var(--tb-serif);font-style:italic;font-size:17px;text-decoration:none}
 .tb-foot__cta{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(241,230,210,.45);color:#f1e6d2;font-size:14px;text-decoration:none}
@@ -107,9 +103,8 @@ export const TB_CSS = `
 .tb-foot__guest a{color:#fff;font-weight:600}
 
 @container (max-width:700px){
-  .tb-hero,.tb-body{--kx:var(--kx-t);--ky:var(--ky-t);--kw:var(--kw-t);--kh:var(--kh-t);--ar:var(--ar-t);--mm:calc(100cqw / var(--mmw-t))}
-  .tb-pic--wide{display:none}
-  .tb-pic--tall{display:block}
+  .tb-hero,.tb-body{--kx:var(--kx-t);--ky:var(--ky-t);--kw:var(--kw-t);--kh:var(--kh-t);--ar:var(--ar-t);--arn:var(--arn-t)}
+  .tb-hero{--gs:9cqw}
   .tb-where-card{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){.tb-root *{animation:none!important;transition:none!important}}

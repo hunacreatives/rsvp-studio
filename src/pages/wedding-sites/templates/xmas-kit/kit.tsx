@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { customValue } from "../../content/custom";
 import type { EventContent } from "../../content/types";
 import { parseEventDate } from "../../content/parseEventDate";
@@ -358,4 +358,60 @@ export function useCountdown(iso: string) {
   if (days >= 1) return days === 1 ? "1 day to go" : `${days} days to go`;
   const hours = Math.max(1, Math.round(ms / 3_600_000));
   return hours === 1 ? "1 hour to go" : `${hours} hours to go`;
+}
+
+/**
+ * The scene stays put behind the whole page (Dec 14 2026: a separate background below the hero read
+ * as an abrupt change). The picture is pinned to the screen (sticky, covering it like a photo, from
+ * the top), and the cards scroll up over the same scene, which dims a little as they come. In the
+ * builder (and gallery cards) the picture is simply the top of the page, as before.
+ */
+export const XK_PIN_CSS = `
+.xk-pin{position:relative}
+.xk-pin.is-pinned{position:sticky;top:0;height:100svh;overflow:hidden;z-index:0}
+.xk-pin.is-pinned>section{position:absolute;left:50%;top:0;width:max(100%,calc(100svh * var(--arn)));translate:-50% 0;container-type:inline-size}
+.xk-pin.is-pinned::after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;background:rgba(5,4,8,.55);opacity:calc(var(--dim,0) * .85)}
+.xk-pin.is-pinned+*{position:relative;z-index:1;background:none!important}
+.xk-pin.is-pinned+*::before{display:none!important}
+/* the hero's words fade as the cards come up, so only the scene stays behind them */
+.xk-pin.is-pinned .xk-fade{opacity:calc(1 - var(--dim,0) * 1.6)}
+`;
+
+/** How far the page has scrolled past the first screen (0 to 1), written as --dim on the pinned scene. */
+export function usePinDim(on: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!on || !el) return;
+    let raf = 0;
+    const set = () => {
+      raf = 0;
+      el.style.setProperty("--dim", String(Math.min(1, Math.max(0, window.scrollY / (window.innerHeight * 0.8)))));
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(set);
+    };
+    set();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(raf);
+    };
+  }, [on]);
+  return ref;
+}
+
+/** Which picture this page shows: the tall (phone) or wide one, by the design's own width (the
+ *  builder's phone preview is narrow in a wide window). Only that picture's files are loaded. */
+export function useShot() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [shot, setShot] = useState<"tall" | "wide">(() => (typeof window !== "undefined" && window.innerWidth <= 700 ? "tall" : "wide"));
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setShot(e.contentRect.width <= 700 ? "tall" : "wide"));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, shot] as const;
 }

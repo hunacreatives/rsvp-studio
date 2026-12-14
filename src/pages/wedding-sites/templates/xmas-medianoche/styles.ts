@@ -10,14 +10,13 @@ export const MN_CSS = `
 .mn-root *{box-sizing:border-box}
 /* the picture-specific numbers: wide by default, the phone set below (set on the children, since a
    container query can't restyle the container itself) */
-.mn-hero,.mn-body{--cx:var(--cx-w);--cy:var(--cy-w);--cr:var(--cr-w);--tile-s:var(--tile-w);--hh:var(--hh-w);--mm:calc(100cqw / 1150)}
+.mn-hero,.mn-body{--cx:var(--cx-w);--cy:var(--cy-w);--cr:var(--cr-w);--arn:var(--arn-w)}
 .mn-root.mn-page{min-height:100svh}
 .mn-root p,.mn-root h1,.mn-root h2,.mn-root h3,.mn-root ol,.mn-root ul{margin:0;padding:0}
 
 /* ── the hero: the cloth, the twelve fruits, the round card ── */
 .mn-hero{position:relative;aspect-ratio:1150/720;overflow:hidden}
 .mn-pic{position:absolute;inset:0}
-.mn-pic--tall{display:none}
 .mn-bg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .mn-fruit{position:absolute;height:auto;display:block;pointer-events:none}
 /* the opening: each fruit drops onto its hour, twelve o'clock first, clockwise */
@@ -38,6 +37,7 @@ export const MN_CSS = `
 
 .mn-card{position:absolute;z-index:2;left:calc((var(--cx) - var(--cr)) * 1%);top:calc(var(--cy) * 1%);width:calc(var(--cr) * 2%);aspect-ratio:1;translate:0 -50%;
   --d:calc(var(--cr) * 2cqw);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(var(--d) * .13);color:var(--ink)}
+.mn-card__in{display:flex;flex-direction:column;align-items:center}
 .mn-card.is-moving{opacity:0}
 .mn-card.is-moving.is-in{opacity:1;transition:opacity 1s ease 2.4s}
 .mn-k{font-size:max(14px,calc(var(--d) * .063));font-weight:600;color:var(--gold);letter-spacing:.02em;margin-bottom:.4em!important}
@@ -51,10 +51,8 @@ export const MN_CSS = `
 .mn-count{margin-top:.5em!important;font-family:var(--mn-serif);font-style:italic;font-size:max(14px,calc(var(--d) * .068));color:var(--gold)}
 
 /* ── the rest of the table: the same cloth (a seamless tile lined up with the hero's dots) ── */
-.mn-body{position:relative;display:flex;flex-direction:column;align-items:center;gap:clamp(40px,5cqw,64px);padding:clamp(40px,5cqw,72px) 18px clamp(48px,6cqw,90px);
-  background:var(--tile) calc(50cqw) calc(var(--hh) * -.5) / var(--tile-s) repeat}
-/* the lamp's light ends where the hero does: a soft shade so the seam never shows */
-.mn-body::before{content:"";position:absolute;left:0;right:0;top:0;height:160px;background:linear-gradient(rgba(4,6,18,.18),rgba(4,6,18,0));pointer-events:none}
+/* below the first screen the cards scroll up over the same table (the scene is pinned behind) */
+.mn-body{position:relative;display:flex;flex-direction:column;align-items:center;gap:clamp(40px,5cqw,64px);padding:clamp(40px,5cqw,72px) 18px clamp(48px,6cqw,90px)}
 .mn-slot{position:relative;width:min(470px,100%)}
 .mn-paper{position:relative;z-index:1;width:min(470px,100%);padding:clamp(26px,3cqw,34px) clamp(22px,3cqw,32px);color:var(--ink);
   background:var(--cream) url(/event-templates/liham/paper.webp) 0 0/420px repeat;background-blend-mode:hard-light;border-radius:2px;
@@ -116,11 +114,6 @@ export const MN_CSS = `
 .mn-root .xk-done__x{display:grid;gap:10px;justify-items:center;margin-top:6px;font-size:15px}
 .mn-over{text-align:center;font-size:16px}
 
-/* grapes, coins and a torotot lie on the cloth beside the cards (under them, never on the words) */
-.mn-prop{position:absolute;z-index:0;width:calc(var(--pw) * var(--mm));height:auto;pointer-events:none}
-.mn-prop--grapes{right:calc(var(--pw) * var(--mm) * -.7);top:-30px}
-.mn-prop--coins{left:calc(var(--pw) * var(--mm) * -.62);bottom:-40px}
-.mn-prop--torotot{right:calc(var(--pw) * var(--mm) * -.45);top:-50px}
 
 /* the sign-off sits on a dark patch of cloth so it reads over the dots */
 .mn-foot{display:grid;justify-items:center;gap:12px;padding:22px 26px;border-radius:18px;background:rgba(7,10,28,.86);color:#efe6d2;font-size:15px;text-align:center}
@@ -130,10 +123,8 @@ export const MN_CSS = `
 .mn-foot__guest a{color:#fff;font-weight:600}
 
 @container (max-width:700px){
-  .mn-hero,.mn-body{--cx:var(--cx-t);--cy:var(--cy-t);--cr:var(--cr-t);--tile-s:var(--tile-t);--hh:var(--hh-t);--mm:calc(100cqw / 390)}
+  .mn-hero,.mn-body{--cx:var(--cx-t);--cy:var(--cy-t);--cr:var(--cr-t);--arn:var(--arn-t)}
   .mn-hero{aspect-ratio:390/844}
-  .mn-pic--wide{display:none}
-  .mn-pic--tall{display:block}
   .mn-where{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){.mn-root *{animation:none!important;transition:none!important}}

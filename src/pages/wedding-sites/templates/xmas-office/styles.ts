@@ -7,11 +7,10 @@ export const DK_CSS = `
 .dk-root *{box-sizing:border-box}
 .dk-root.dk-page{min-height:100svh}
 .dk-root p,.dk-root h1,.dk-root h2,.dk-root h3,.dk-root ol,.dk-root ul{margin:0;padding:0}
-.dk-hero,.dk-body{--ex:var(--ex-w);--ey:var(--ey-w);--ew:var(--ew-w);--eh:var(--eh-w);--er:var(--er-w);--ar:var(--ar-w);--tw:1.2cqw}
+.dk-hero,.dk-body{--ex:var(--ex-w);--ey:var(--ey-w);--ew:var(--ew-w);--eh:var(--eh-w);--er:var(--er-w);--ar:var(--ar-w);--arn:var(--arn-w);--tw:1.2cqw}
 
 .dk-hero{position:relative;aspect-ratio:var(--ar);overflow:hidden}
 .dk-pic{position:absolute;inset:0}
-.dk-pic--tall{display:none}
 .dk-base{position:absolute;inset:0;width:100%;height:100%;display:block}
 /* the envelope opening: a rendered clip of its corner of the picture, feathered into the still;
    it stays on its last frame (the envelope open) */
@@ -42,10 +41,8 @@ export const DK_CSS = `
   border:2.5px solid var(--stamp);border-radius:4px;padding:.35em .6em .3em;opacity:.84;max-width:62%}
 .dk-stamp b{display:block;font-weight:400;font-size:max(18px,calc(var(--e) * .075));letter-spacing:.06em}
 
-/* ── the rest of the desk ── */
-.dk-body{position:relative;display:flex;flex-direction:column;align-items:center;gap:clamp(40px,5cqw,64px);padding:clamp(44px,5cqw,72px) 18px clamp(48px,6cqw,90px);
-  background:var(--wood) 0 0/760px repeat}
-.dk-body::before{content:"";position:absolute;inset:0 0 auto;height:120px;background:linear-gradient(rgba(20,10,4,.4),rgba(20,10,4,0));pointer-events:none}
+/* below the first screen the papers scroll up over the same desk (the scene is pinned behind) */
+.dk-body{position:relative;display:flex;flex-direction:column;align-items:center;gap:clamp(40px,5cqw,64px);padding:clamp(44px,5cqw,72px) 18px clamp(48px,6cqw,90px)}
 .dk-reveal{opacity:0;transform:translateY(18px) rotate(var(--r,0deg));transition:opacity .8s ease,transform .8s ease}
 .dk-reveal.is-in{opacity:1;transform:rotate(var(--r,0deg))}
 .dk-spread{position:relative;width:min(760px,100%);display:grid;grid-template-columns:200px 1fr;gap:28px 30px;align-items:start}
@@ -118,11 +115,6 @@ export const DK_CSS = `
 .dk-root .xk-done__p{font-size:16px;line-height:1.5}
 .dk-root .xk-done__x{display:grid;gap:10px;margin-top:6px;font-size:15px}
 
-/* desk things beside the papers, under them */
-.dk-thing{position:absolute;z-index:0;width:calc(var(--pw) * 1px * var(--k,1));max-width:none;height:auto;pointer-events:none}
-.dk-thing--plant{left:-120px;bottom:-60px}
-.dk-thing--cane{right:-90px;top:-20px}
-.dk-thing--stapler{right:-110px;bottom:-30px}
 
 .dk-foot{display:grid;justify-items:center;gap:12px;padding:22px 26px;border-radius:18px;background:rgba(30,16,8,.84);color:#f1e6d2;font-size:15px;text-align:center}
 .dk-foot__made a{color:#fff;font-family:var(--dk-serif);font-style:italic;font-size:17px;text-decoration:none}
@@ -131,15 +123,11 @@ export const DK_CSS = `
 .dk-foot__guest a{color:#fff;font-weight:600}
 
 @container (max-width:700px){
-  .dk-hero,.dk-body{--ex:var(--ex-t);--ey:var(--ey-t);--ew:var(--ew-t);--eh:var(--eh-t);--er:var(--er-t);--ar:var(--ar-t);--tw:3.4cqw}
-  .dk-pic--wide{display:none}
-  .dk-pic--tall{display:block}
+  .dk-hero,.dk-body{--ex:var(--ex-t);--ey:var(--ey-t);--ew:var(--ew-t);--eh:var(--eh-t);--er:var(--er-t);--ar:var(--ar-t);--arn:var(--arn-t);--tw:3.4cqw}
   .dk-spread{grid-template-columns:1fr;gap:24px}
   .dk-cal{width:180px;justify-self:center}
   .dk-notes{grid-template-columns:1fr 1fr;gap:14px}
   .dk-note{min-height:0;padding:16px 14px 18px}
-  .dk-body{background-size:520px}
-  .dk-thing{--k:.7}
 }
 @media (prefers-reduced-motion:reduce){.dk-root *{animation:none!important;transition:none!important}}
 `;

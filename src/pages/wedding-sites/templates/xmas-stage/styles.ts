@@ -6,11 +6,10 @@ export const RF_CSS = `
 .rf-root *{box-sizing:border-box}
 .rf-root.rf-page{min-height:100svh}
 .rf-root p,.rf-root h1,.rf-root h2,.rf-root h3,.rf-root ol,.rf-root ul{margin:0;padding:0}
-.rf-hero,.rf-body{--ar:var(--ar-w);--top:9%;--bulb:1.4cqw}
+.rf-hero,.rf-body{--ar:var(--ar-w);--arn:var(--arn-w);--top:9%;--bulb:1.4cqw}
 
 .rf-hero{position:relative;aspect-ratio:var(--ar);overflow:hidden}
 .rf-pic{position:absolute;inset:0}
-.rf-pic--tall{display:none}
 .rf-base{position:absolute;inset:0;width:100%;height:100%;display:block}
 /* the drum's turn: a rendered clip of its corner of the picture, its edges feathered into the still */
 .rf-spin{position:absolute;object-fit:fill;opacity:0;transition:opacity .25s ease;
@@ -41,10 +40,8 @@ export const RF_CSS = `
 .rf-nw{white-space:nowrap}
 .rf-where{display:block}
 
-/* ── the curtain below: the programme, the prize card, the ticket ── */
-.rf-body{position:relative;display:flex;flex-direction:column;align-items:center;gap:clamp(40px,5cqw,64px);padding:clamp(44px,5cqw,72px) 18px clamp(48px,6cqw,90px);
-  background:var(--curtain) 50% 0 / 480px repeat}
-.rf-body::before{content:"";position:absolute;inset:0 0 auto;height:180px;background:linear-gradient(#0b0708,rgba(11,7,8,0));pointer-events:none}
+/* below the first screen the programme and ticket scroll up over the same stage (pinned behind) */
+.rf-body{position:relative;display:flex;flex-direction:column;align-items:center;gap:clamp(40px,5cqw,64px);padding:clamp(44px,5cqw,72px) 18px clamp(48px,6cqw,90px)}
 .rf-reveal{opacity:0;transform:translateY(18px) rotate(var(--r,0deg));transition:opacity .8s ease,transform .8s ease}
 .rf-reveal.is-in{opacity:1;transform:rotate(var(--r,0deg))}
 .rf-bill,.rf-card,.rf-prize{position:relative;z-index:1;width:min(520px,100%);background:#f6efdf;color:var(--ink);transform:rotate(var(--r,0deg))}
@@ -115,16 +112,13 @@ export const RF_CSS = `
 .rf-foot__guest a{color:#fff;font-weight:600}
 
 @container (max-width:700px){
-  .rf-hero,.rf-body{--ar:var(--ar-t);--top:13%;--bulb:5cqw}
-  .rf-pic--wide{display:none}
-  .rf-pic--tall{display:block}
+  .rf-hero,.rf-body{--ar:var(--ar-t);--arn:var(--arn-t);--top:13%;--bulb:5cqw}
   .rf-title{font-size:clamp(34px,11cqw,46px)}
   .rf-title[data-len="long"]{font-size:9cqw}
   .rf-title[data-len="longer"]{font-size:8cqw}
   .rf-dot{display:none}
   .rf-when .rf-nw{display:block}
   .rf-bill__foot{grid-template-columns:1fr}
-  .rf-body{background-size:360px}
 }
 @media (prefers-reduced-motion:reduce){.rf-root *{animation:none!important;transition:none!important}}
 `;

@@ -8,7 +8,7 @@ import { useSiteCredit } from "../../engine/siteCredit";
 import { customValue } from "../../content/custom";
 import { AddItem, Field, HiddenSection, siteEdit, TimeField } from "../shared/siteEdit";
 import { eventIsOver, timeOf } from "../under-glass/content";
-import { dateOf, ExchangeSection, Faqs, Footer, lenOf, Reply, sortedSchedule, titleText, useExchange, useReveal, Venue } from "../xmas-kit/kit";
+import { dateOf, ExchangeSection, Faqs, Footer, lenOf, Reply, sortedSchedule, titleText, useExchange, usePinDim, useReveal, useShot, Venue, XK_PIN_CSS } from "../xmas-kit/kit";
 import { LAYOUT } from "./layout";
 import { DK_CSS } from "./styles";
 
@@ -19,11 +19,12 @@ import { DK_CSS } from "./styles";
  *   opening  — the string unwinds off its two buttons and the flap swings open (a rendered clip of
  *              the envelope's part of the picture, feathered into the still; live only)
  *   ambient  — the string lights twinkle; steam rises off the coffee
- * Below, the same desk: a tear-off calendar, sticky notes, the night as a to-do list, a memo to reply.
+ * The desk stays pinned behind the whole page; a tear-off calendar, sticky notes, the night as a
+ * to-do list and a memo to reply scroll up over it.
  */
 
 const BASE = "/event-templates/xmas-office";
-const V = 1;
+const V = 2;
 
 function Picture({ shot, moving }: { shot: "tall" | "wide"; moving: boolean }) {
   const L = LAYOUT[shot];
@@ -73,6 +74,9 @@ export default function XmasOfficeTemplate({ content, settings, editorPreview = 
   const vis = settings.sectionVisibility;
   const moving = !reduced && !E && !gallery;
   const exchange = useExchange(content, { live, editor: E, demo });
+  const pinned = !E && !gallery;
+  const pin = usePinDim(pinned);
+  const [rootRef, shot] = useShot();
   useReveal(moving, "dk-reveal");
 
   const d = dateOf(content.eventDate);
@@ -93,22 +97,18 @@ export default function XmasOfficeTemplate({ content, settings, editorPreview = 
     ...env(LAYOUT.wide.env, "w"),
     ["--ar-t" as string]: `${LAYOUT.tall.px[0]}/${LAYOUT.tall.px[1]}`,
     ["--ar-w" as string]: `${LAYOUT.wide.px[0]}/${LAYOUT.wide.px[1]}`,
-    ["--wood" as string]: `url(${BASE}/wood.webp?v=${V})`,
+    ["--arn-t" as string]: LAYOUT.tall.px[0] / LAYOUT.tall.px[1],
+    ["--arn-w" as string]: LAYOUT.wide.px[0] / LAYOUT.wide.px[1],
   } as CSSProperties;
 
-  const thing = (name: keyof typeof LAYOUT.props, cls: string) => {
-    const p = LAYOUT.props[name];
-    return p ? <img className={`dk-thing ${cls}`} src={`${BASE}/${name}.webp?v=${V}`} alt="" aria-hidden draggable={false} style={{ ["--pw" as string]: p.pw / LAYOUT.pxmm } as CSSProperties} /> : null;
-  };
-
   return (
-    <div className={`dk-root${gallery ? "" : " dk-page"}${moving ? " is-moving" : ""}`} style={vars}>
-      <style>{DK_CSS}</style>
+    <div ref={rootRef} className={`dk-root${gallery ? "" : " dk-page"}${moving ? " is-moving" : ""}`} style={vars}>
+      <style>{DK_CSS + XK_PIN_CSS}</style>
+      <div ref={pin} className={`xk-pin${pinned ? " is-pinned" : ""}`}>
       <section className="dk-hero">
-        <Picture shot="tall" moving={moving} />
-        <Picture shot="wide" moving={moving} />
+        <Picture shot={shot} moving={moving} />
         {/* the words on the envelope, turned with it */}
-        <div className="dk-env">
+        <div className="dk-env xk-fade">
           {E ? (
             <Field as="h1" className="dk-marker" data-len={lenOf(content, fallback)} path="custom.title" value={customValue(content, "title")} fallback={fallback} placeholder="" editor={E}>
               {titleText(content, fallback)}
@@ -128,12 +128,12 @@ export default function XmasOfficeTemplate({ content, settings, editorPreview = 
           </p>
         </div>
       </section>
+      </div>
 
       {gallery ? null : (
         <div className="dk-body">
           {vis.schedule !== false ? (
             <div className="dk-spread" {...ed.section("schedule")}>
-              {thing("plant", "dk-thing--plant")}
               {/* a tear-off desk calendar */}
               <div className={`dk-cal ${rev}`} {...ed.open("dateVenue")}>
                 <span className="dk-cal__mo">{d ? d.toLocaleDateString("en-US", { month: "long" }) : "December"}</span>
@@ -176,7 +176,6 @@ export default function XmasOfficeTemplate({ content, settings, editorPreview = 
           )}
 
           <div className="dk-slot">
-            {thing("cane", "dk-thing--cane")}
             <ExchangeSection x={exchange} editor={E} vis={vis} ed={ed} className="dk-tag" rev={rev} />
           </div>
           <Faqs content={content} editor={E} vis={vis} ed={ed} className="dk-paper dk-faq" rev={rev} />
@@ -188,7 +187,6 @@ export default function XmasOfficeTemplate({ content, settings, editorPreview = 
             </section>
           ) : vis.rsvp !== false ? (
             <div className="dk-slot">
-              {thing("stapler", "dk-thing--stapler")}
               <section id="rsvp" className={`dk-paper dk-memo ${rev}`} {...ed.section("rsvp")}>
                 <Reply
                   content={content}

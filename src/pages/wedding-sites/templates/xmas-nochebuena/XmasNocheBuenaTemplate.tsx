@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import type { TemplateProps } from "../../engine/registry";
 import { usePrefersReducedMotion } from "../../engine/motion";
 import { resolveEventTheme } from "../../engine/theme";
@@ -8,37 +8,46 @@ import { useSiteCredit } from "../../engine/siteCredit";
 import { customValue } from "../../content/custom";
 import { AddItem, Field, HiddenSection, siteEdit, TimeField } from "../shared/siteEdit";
 import { eventIsOver, timeOf } from "../under-glass/content";
-import { ExchangeSection, Faqs, Footer, lenOf, longDay, Reply, sortedSchedule, Title, useExchange, useReveal, Venue } from "../xmas-kit/kit";
+import { ExchangeSection, Faqs, Footer, lenOf, longDay, Reply, sortedSchedule, Title, useExchange, usePinDim, useReveal, useShot, Venue, XK_PIN_CSS } from "../xmas-kit/kit";
 import { LAYOUT } from "./layout";
 import { TB_CSS } from "./styles";
 
 /**
- * The gift table (free, Dec 2026): the Noche Buena table from above, one long table the whole page
- * (rendered in Blender, ~/rsvp-renders/xmas/scripts/table.py). The party's name is printed on the
- * menu card at the head of the table.
- *   opening  — the candles light one by one: each candle's own light is a separate picture (its
- *              render lit, minus the table with every candle out), added on top, so the glow really
- *              falls on the queso, the flan and the cloth around it (live only; lit in the builder)
- *   ambient  — every flame flickers on its own beat
- * Below, the runner carries on: the night on menu cards, dishes either side.
+ * The gift table (free, Dec 2026): the Noche Buena table from above by candlelight, rendered in
+ * Blender (~/rsvp-renders/xmas/scripts/table.py). The party's name is printed on the menu card at
+ * the head of the table. The table stays put behind the whole page (kit XK_PIN_CSS); the cards come
+ * up over it.
+ *   opening  — the candles light one by one: whole rendered frames (state-k = the first k candles
+ *              lit) fade in over each other, so the glow really falls on the queso and the cloth
+ *   ambient  — a soft glow over each flame flickers on its own beat
+ * Only the picture for this width is loaded (tall on phones, wide otherwise).
  */
 
 const BASE = "/event-templates/xmas-nochebuena";
-const V = 1;
+const V = 2;
 
-function Picture({ shot, moving, lit }: { shot: "tall" | "wide"; moving: boolean; lit: boolean }) {
+function Picture({ shot, moving }: { shot: "tall" | "wide"; moving: boolean }) {
   const L = LAYOUT[shot];
+  const last = L.states - 1;
+  // still (builder, gallery, reduced motion): the table with every candle lit, one picture
+  const states = moving ? Array.from({ length: L.states }, (_, k) => k) : [last];
   return (
-    <div className={`tb-pic tb-pic--${shot}`} aria-hidden>
-      <img className="tb-base" src={`${BASE}/base-${shot}.webp?v=${V}`} alt="" draggable={false} />
-      {L.lights.map((l, i) => (
+    <div className="tb-pic" aria-hidden>
+      {states.map((k) => (
         <img
-          key={i}
-          className={`tb-light${moving ? " is-moving" : ""}${lit || !moving ? " is-lit" : ""}`}
-          src={`${BASE}/light-${shot}-${i}.webp?v=${V}`}
+          key={k}
+          className={`tb-state${moving && k > 0 ? " is-moving" : ""}`}
+          src={`${BASE}/${shot}/state-${k}.webp?v=${V}`}
           alt=""
           draggable={false}
-          style={{ left: `${l.x}%`, top: `${l.y}%`, width: `${l.w}%`, ["--i" as string]: i, ["--fd" as string]: `${1.7 + i * 0.37}s` } as CSSProperties}
+          style={{ ["--i" as string]: k - 1 } as CSSProperties}
+        />
+      ))}
+      {L.flames.map(([x, y], i) => (
+        <span
+          key={i}
+          className={`tb-glow${moving ? " is-moving" : ""}`}
+          style={{ left: `${x}%`, top: `${y}%`, ["--i" as string]: i, ["--fd" as string]: `${1.6 + i * 0.37}s` } as CSSProperties}
         />
       ))}
     </div>
@@ -55,14 +64,11 @@ export default function XmasNocheBuenaTemplate({ content, settings, editorPrevie
   const vis = settings.sectionVisibility;
   const moving = !reduced && !E && !gallery;
   const exchange = useExchange(content, { live, editor: E, demo });
+  // the table stays behind the whole page (not in the builder or a gallery card)
+  const pinned = !E && !gallery;
+  const pin = usePinDim(pinned);
+  const [rootRef, shot] = useShot();
   useReveal(moving, "tb-reveal");
-
-  const [lit, setLit] = useState(false);
-  useEffect(() => {
-    if (!moving) return;
-    const t = setTimeout(() => setLit(true), 300);
-    return () => clearTimeout(t);
-  }, [moving]);
 
   const day = longDay(content.eventDate);
   const at = content.eventDate.includes("T") ? timeOf(content.eventDate) : "";
@@ -80,26 +86,18 @@ export default function XmasNocheBuenaTemplate({ content, settings, editorPrevie
     ...card(LAYOUT.wide.card, "w"),
     ["--ar-t" as string]: `${LAYOUT.tall.px[0]}/${LAYOUT.tall.px[1]}`,
     ["--ar-w" as string]: `${LAYOUT.wide.px[0]}/${LAYOUT.wide.px[1]}`,
-    ["--mmw-t" as string]: LAYOUT.tall.mm[0],
-    ["--mmw-w" as string]: LAYOUT.wide.mm[0],
-    ["--linen" as string]: `url(${BASE}/linen.webp?v=${V})`,
-    ["--runner" as string]: `url(${BASE}/runner.webp?v=${V})`,
+    ["--arn-t" as string]: LAYOUT.tall.px[0] / LAYOUT.tall.px[1],
+    ["--arn-w" as string]: LAYOUT.wide.px[0] / LAYOUT.wide.px[1],
   } as CSSProperties;
 
-  // a dish lying on the cloth beside a card, at the table's scale (the cut-outs are 1.95 px per mm)
-  const dish = (name: keyof typeof LAYOUT.props, cls: string) => {
-    const p = LAYOUT.props[name];
-    return p ? <img className={`tb-dish ${cls}`} src={`${BASE}/${name}.webp?v=${V}`} alt="" aria-hidden draggable={false} style={{ ["--pw" as string]: p.pw / LAYOUT.pxmm } as CSSProperties} /> : null;
-  };
-
   return (
-    <div className={`tb-root${gallery ? "" : " tb-page"}${moving ? " is-moving" : ""}`} style={vars}>
-      <style>{TB_CSS}</style>
+    <div ref={rootRef} className={`tb-root${gallery ? "" : " tb-page"}${moving ? " is-moving" : ""}`} style={vars}>
+      <style>{TB_CSS + XK_PIN_CSS}</style>
+      <div ref={pin} className={`xk-pin${pinned ? " is-pinned" : ""}`}>
       <section className="tb-hero">
-        <Picture shot="tall" moving={moving} lit={lit} />
-        <Picture shot="wide" moving={moving} lit={lit} />
+        <Picture shot={shot} moving={moving} />
         {/* the words printed on the menu card */}
-        <div className="tb-menu">
+        <div className="tb-menu xk-fade">
           {customValue(content, "kicker") || E ? <Field as="p" className="tb-k" path="custom.kicker" value={customValue(content, "kicker")} placeholder="A small line (optional)" editor={E} /> : null}
           {E ? (
             <Field as="h1" className="tb-title" data-len={lenOf(content, fallback)} path="custom.title" value={customValue(content, "title")} fallback={fallback} placeholder="" editor={E}>
@@ -124,12 +122,12 @@ export default function XmasNocheBuenaTemplate({ content, settings, editorPrevie
           ) : null}
         </div>
       </section>
+      </div>
 
       {gallery ? null : (
         <div className="tb-body">
           {vis.schedule !== false ? (
             <div className="tb-slot">
-              {dish("flan", "tb-dish--r")}
               <section className={`tb-paper tb-night ${rev}`} {...ed.section("schedule")}>
                 <p className="tb-orn" aria-hidden>
                   ✦
@@ -153,7 +151,6 @@ export default function XmasNocheBuenaTemplate({ content, settings, editorPrevie
           )}
 
           <div className="tb-slot">
-            {dish("queso", "tb-dish--l")}
             <section className={`tb-paper tb-where-card ${rev}`} {...ed.open("dateVenue")}>
               <div>
                 <h2 className="tb-h tb-h--s">Where</h2>
@@ -169,7 +166,6 @@ export default function XmasNocheBuenaTemplate({ content, settings, editorPrevie
           </div>
 
           <div className="tb-slot">
-            {dish("bowl", "tb-dish--r")}
             <ExchangeSection x={exchange} editor={E} vis={vis} ed={ed} className="tb-paper tb-x" rev={rev} />
           </div>
           <Faqs content={content} editor={E} vis={vis} ed={ed} className="tb-paper tb-faq" rev={rev} />
@@ -181,8 +177,6 @@ export default function XmasNocheBuenaTemplate({ content, settings, editorPrevie
             </section>
           ) : vis.rsvp !== false ? (
             <div className="tb-slot">
-              {dish("cake", "tb-dish--l")}
-              {dish("gifts", "tb-dish--r tb-dish--low")}
               <section id="rsvp" className={`tb-paper tb-place ${rev}`} {...ed.section("rsvp")}>
                 <Reply
                   content={content}
