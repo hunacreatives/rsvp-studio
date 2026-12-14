@@ -26,6 +26,8 @@ type Collection = {
   tagline: string;
   events: EventType[];
   img: string;
+  /** Where it can be seen live (CollectionDemoPage), for a design that's on the site. */
+  live?: string;
 };
 
 const COLLECTIONS: Collection[] = [
@@ -36,7 +38,7 @@ const COLLECTIONS: Collection[] = [
   { name: "Alpine", tagline: "Crisp mountain air and quiet, timeless whites.", events: ["Wedding", "Engagement"], img: "/collections/alpine.webp" },
   { name: "Classic", tagline: "Ivory, gold, and timeless refinement.", events: ["Wedding", "Birthday"], img: "/collections/classic.webp" },
   // the little-prince design (templates/little-prince), a first birthday the studio sets up for each client
-  { name: "Little Prince", tagline: "A watercolour storybook for a first birthday, up among the stars.", events: ["Birthday"], img: "/collections/little-prince.webp" },
+  { name: "Little Prince", tagline: "A watercolour storybook for a first birthday, up among the stars.", events: ["Birthday"], img: "/collections/little-prince.webp", live: "/collections/little-prince" },
 ];
 
 // The Watercolor Collection: wedding invitations painted on cut paper, built scene by scene as guests scroll.
@@ -145,11 +147,28 @@ function CollectionsGrid() {
                   {c.name}
                 </h3>
                 <p className="mt-1 text-balance text-[13px] leading-snug text-[var(--slate)] sm:text-sm sm:leading-normal">{c.tagline}</p>
-                {/* Touch screens have no hover, so the card's action is spelled out. */}
-                <span className="mt-2 inline-block text-[13px] font-medium text-[var(--acc-blue)] [@media(hover:hover)]:hidden">
-                  Have us make this →
-                </span>
+                {/* Touch screens have no hover, so the card's action is spelled out (a design that can be
+                    seen live spells out both, under the card, as the Watercolor Collection does). */}
+                {c.live ? null : (
+                  <span className="mt-2 inline-block text-[13px] font-medium text-[var(--acc-blue)] [@media(hover:hover)]:hidden">
+                    Have us make this →
+                  </span>
+                )}
               </button>
+              {c.live ? (
+                <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] font-medium sm:mt-3 sm:text-[14px]">
+                  <a href={c.live} target="_blank" rel="noopener" className="text-[var(--acc-blue)] underline-offset-4 hover:underline">
+                    See it live ↗
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => navigate(inquiryLink({ service: "website", design: "semi-custom", collection: c.name, occasion: filter === "All" ? undefined : filter }))}
+                    className="text-[var(--ink)] underline-offset-4 hover:underline"
+                  >
+                    Have us make this →
+                  </button>
+                </div>
+              ) : null}
             </Reveal>
           ))}
           {shown.length === 0 && (

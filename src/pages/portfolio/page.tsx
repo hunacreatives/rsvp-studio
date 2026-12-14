@@ -188,7 +188,8 @@ export default function PortfolioPage() {
                   <Reveal key={w.slug} delay={(i % 4) * 0.04}>
                     {/* Live sites open their case study; the rest go straight to an inquiry like this one. */}
                     {w.demoUrl ? (
-                      // The Watercolor Collection opens live, as guests see it (a static page outside the app).
+                      // A design demo opens live, as guests see it (the Watercolor Collection: static pages outside
+                      // the app; Little Prince: CollectionDemoPage).
                       <a className="group block" href={w.demoUrl} target="_blank" rel="noopener">{card}</a>
                     ) : (
                       <Link className="group block" to={w.liveUrl ? `/portfolio/${w.slug}` : inquiryLink(inquiryFor(w))}>{card}</Link>

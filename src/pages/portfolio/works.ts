@@ -64,6 +64,19 @@ export const WORKS: Work[] = [
     description: "Paper waves, a sailboat, and replies sent in a bottle.",
     seed: 103,
   },
+  // Little Prince (a semi-custom first birthday): live with its sample content at /collections/little-prince
+  // (CollectionDemoPage), on the collections page under Birthday too.
+  {
+    slug: "little-prince",
+    title: "Little Prince",
+    category: "Milestone Events Website",
+    meta: "Semi-Custom · 1st Birthday",
+    tags: ["Semi-Custom", "1st Birthday"],
+    demoUrl: "/collections/little-prince",
+    thumbnail: "/collections/little-prince.webp",
+    description: "A watercolour storybook for a first birthday, up among the stars.",
+    seed: 104,
+  },
   {
     slug: "claudy-at-30",
     title: "Claudy at 30",

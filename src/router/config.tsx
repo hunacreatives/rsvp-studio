@@ -72,6 +72,7 @@ const DebutPage = lazy(() => import("../pages/landing/LandingPages").then((m) =>
 const ChristeningPage = lazy(() => import("../pages/landing/LandingPages").then((m) => ({ default: m.ChristeningPage })));
 const PricingPage = lazy(() => import("../pages/landing/LandingPages").then((m) => ({ default: m.PricingPage })));
 const TemplatePreviewPage = lazy(() => import("../pages/wedding-sites/public/TemplatePreviewPage"));
+const CollectionDemoPage = lazy(() => import("../pages/wedding-sites/public/CollectionDemoPage"));
 const SeatPlannerPage = lazy(() => import("../pages/tools/seating/SeatPlannerPage"));
 const BunotPage = lazy(() => import("../pages/tools/bunot/BunotPage"));
 const BunotNew = lazy(() => import("../pages/tools/bunot/NewExchange"));
@@ -90,6 +91,8 @@ const routes: RouteObject[] = [
   { path: "/services/stationery", element: <StationeryDesign /> },
   { path: "/services/rsvp", element: <RsvpManagement /> },
   { path: "/collections", element: <Collections /> },
+  // a semi-custom design live with its sample content ("See it live" on /collections)
+  { path: "/collections/:slug", element: <CollectionDemoPage /> },
   { path: "/portfolio", element: <Portfolio /> },
   { path: "/portfolio/:slug", element: <PortfolioDetail /> },
   { path: "/faqs", element: <Faqs /> },
