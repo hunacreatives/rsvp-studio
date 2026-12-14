@@ -46,6 +46,7 @@ import { castleTemplateDefinition } from "../templates/castle";
 import { rotundaTemplateDefinition } from "../templates/rotunda";
 import { vellumTemplateDefinition } from "../templates/vellum";
 import { lihamTemplateDefinition } from "../templates/liham";
+import { littlePrinceTemplateDefinition } from "../templates/little-prince";
 
 // Template contract + registry.
 //
@@ -263,6 +264,8 @@ export const templateRegistry: Record<string, TemplateDefinition<any>> = {
   rotunda: rotundaTemplateDefinition,
   vellum: vellumTemplateDefinition,
   liham: lihamTemplateDefinition,
+  // semi-custom (the studio sets it up for a client): hidden from the self-serve gallery
+  "little-prince": littlePrinceTemplateDefinition,
 };
 
 // ---------------------------------------------------------------------------

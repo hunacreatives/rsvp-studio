@@ -23,6 +23,7 @@ const EXTRA: Record<string, string[]> = {
   "cormorant-manrope": [CORMORANT, "Manrope:wght@400;500;600"],
   "cormorant-jost": ["Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600", "Jost:wght@400;500;600"],
   "cormorant-jost-light": ["Cormorant+Garamond:ital,wght@0,500;0,600;1,500", "Jost:wght@300;400;500"],
+  "cormorant-garamond": ["Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600"],
   "chakra-manrope": ["Chakra+Petch:ital,wght@0,500;0,600;0,700;1,700", "Manrope:wght@400;500;600;700"],
   "pressstart-pixelify": ["Press+Start+2P", "Pixelify+Sans:wght@400;500;600;700"],
   "archivo-inter": ["Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900"],

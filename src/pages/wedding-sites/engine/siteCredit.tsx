@@ -18,7 +18,8 @@ export function creditHref(slug?: string) {
 }
 
 /** The credit's words and links; the template supplies the footer around it. */
-export function CreditLine({ linkStyle }: { linkStyle?: CSSProperties }) {
+/** makeYourOwn: false leaves out the "Make your own" link, for semi-custom designs the studio sets up. */
+export function CreditLine({ linkStyle, makeYourOwn = true }: { linkStyle?: CSSProperties; makeYourOwn?: boolean }) {
   const { slug, photosUrl, tablesUrl } = useSiteCredit();
   const href = creditHref(slug);
   // A 44px-tall tap area on phones without changing the footer's layout:
@@ -46,10 +47,14 @@ export function CreditLine({ linkStyle }: { linkStyle?: CSSProperties }) {
       <a href={href} target="_blank" rel="noopener" style={style}>
         The RSVP Studio
       </a>
-      {" · "}
-      <a href={href} target="_blank" rel="noopener" style={style}>
-        Make your own
-      </a>
+      {makeYourOwn ? (
+        <>
+          {" · "}
+          <a href={href} target="_blank" rel="noopener" style={style}>
+            Make your own
+          </a>
+        </>
+      ) : null}
     </>
   );
 }

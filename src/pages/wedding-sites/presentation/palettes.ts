@@ -329,6 +329,13 @@ export const palettes: PaletteOption[] = [
     label: "Song Book",
     swatches: ["#f4f0e6", "#17181f", "#1d3c8f"],
   },
+  {
+    // Little Prince: slate-blue ink on white paper (the sky blue and peach dots
+    // are the design's own).
+    id: "little-prince",
+    label: "Sky & Cream",
+    swatches: ["#fffdf9", "#4d6774", "#7d939d"],
+  },
 ];
 
 export const defaultPaletteId = palettes[0].id;

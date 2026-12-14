@@ -213,6 +213,14 @@ export const fontPairings: FontPairingOption[] = [
     bodyFont: '"Cormorant Garamond", Georgia, serif',
   },
   {
+    // Little Prince: Cormorant Garamond throughout (the design also loads Cormorant SC for its
+    // small-capital lines, and Great Vibes for his name and the script).
+    id: "cormorant-garamond",
+    label: "Cormorant Garamond",
+    displayFont: '"Cormorant Garamond", Georgia, serif',
+    bodyFont: '"Cormorant Garamond", Georgia, serif',
+  },
+  {
     // Poolside: a warm, bold serif for the name and headings, Jost for everything else.
     id: "dmserif-jost",
     label: "DM Serif Display & Jost",
