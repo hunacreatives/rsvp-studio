@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTemplateCatalog } from "../engine/catalog";
 import { getTemplateDefinition, isOffered } from "../engine/registry";
@@ -11,6 +11,31 @@ import { scrollToTopNow } from "@/lib/lenis";
 import { normalizeEventContent } from "../content/normalize";
 import { isabellaAndMateo } from "../content/fixtures/isabella-and-mateo";
 import { DESIGN_THEMES, isDesignTheme } from "../builder/designThemes";
+import { supabase } from "@/lib/supabase";
+
+/** Studio staff can open a hidden design here (to check it on live before it's listed); everyone
+ *  else gets "That design isn't available". undefined while checking, only asked when needed. */
+function useStaffPreview(needed: boolean) {
+  const [staff, setStaff] = useState<boolean | undefined>(undefined);
+  useEffect(() => {
+    if (!needed) return;
+    let gone = false;
+    supabase.auth.getSession().then(({ data }) => {
+      const id = data.session?.user.id;
+      if (!id) return void (!gone && setStaff(false));
+      supabase
+        .from("profiles")
+        .select("is_staff")
+        .eq("id", id)
+        .maybeSingle()
+        .then(({ data: p }) => !gone && setStaff(!!p?.is_staff));
+    });
+    return () => {
+      gone = true;
+    };
+  }, [needed]);
+  return staff;
+}
 
 // /build/preview/:templateId — anyone can open a design as a full demo site
 // before signing up. Sample content only; the RSVP form doesn't send anything
@@ -39,7 +64,9 @@ export default function TemplatePreviewPage() {
   const navigate = useNavigate();
   const { ready } = useTemplateCatalog();
   // a design that's no longer offered (hidden from the gallery) has no preview to start from
-  const definition = !ready || isOffered(templateId) ? getTemplateDefinition(templateId) : undefined;
+  const hidden = ready && !isOffered(templateId) && !!getTemplateDefinition(templateId);
+  const staff = useStaffPreview(hidden);
+  const definition = !ready || isOffered(templateId) || (hidden && staff) ? getTemplateDefinition(templateId) : undefined;
   const resolved = definition ? resolveTemplate({ activeTemplateId: templateId, byTemplate: {} }) : undefined;
 
   useEffect(() => {
@@ -53,7 +80,7 @@ export default function TemplatePreviewPage() {
   if (!definition || !resolved) {
     return (
       <div className="grid min-h-[100svh] place-items-center bg-[var(--warm-white)] px-6 text-center">
-        {ready ? (
+        {ready && !(hidden && staff === undefined) ? (
           <div>
             <p className="font-display text-[1.6rem] font-semibold text-[var(--ink)]">That design isn’t available</p>
             <Link to="/build#designs" className="btn btn-primary mt-6 inline-flex">
