@@ -114,8 +114,10 @@ export default function PreviewHarnessPage() {
       ? resolveTemplate(buildPreviewPresentation(templateId))
       : undefined;
 
-  // ?bare=1: no toolbar (RSVP Template Studio's screenshots)
-  const bare = searchParams.get("bare") === "1";
+  // The toolbar is off unless asked for (?bar=1), so the design fills the screen (and a phone's
+  // browser bars take the design's colours, not the toolbar's). ?bare=1 still hides it (RSVP
+  // Template Studio's screenshots).
+  const bare = searchParams.get("bar") !== "1" || searchParams.get("bare") === "1";
   return (
     <div style={{ minHeight: "100vh", background: "#f5f5f2" }}>
       <div
