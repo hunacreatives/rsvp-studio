@@ -280,7 +280,7 @@ export default function BuildLandingPage({ theme }: { theme?: DesignTheme } = {}
                 <span />
               )}
               <div className="flex shrink-0 items-center gap-2 md:pb-2.5">
-                <label className="relative min-w-0 flex-1 md:w-[220px] md:flex-none">
+                <label className="relative min-w-0 flex-1 md:w-[180px] md:flex-none">
                   <span className="sr-only">Search designs</span>
                   <i className="ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[15px] text-[var(--slate)]" aria-hidden />
                   <input
@@ -288,7 +288,7 @@ export default function BuildLandingPage({ theme }: { theme?: DesignTheme } = {}
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Search"
-                    className="h-10 w-full rounded-full border border-[var(--line)] bg-white pl-9 pr-4 text-[16px] text-[var(--ink)] outline-none focus:border-[var(--ink)] md:h-9 md:text-[14px]"
+                    className="h-10 w-full rounded-full border border-[var(--line)] bg-white px-9 text-center text-[16px] text-[var(--ink)] outline-none focus:border-[var(--ink)] md:h-9 md:text-[14px]"
                   />
                 </label>
                 {hasPremium ? (
