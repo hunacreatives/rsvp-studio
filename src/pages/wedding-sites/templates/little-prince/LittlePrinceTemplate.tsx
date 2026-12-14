@@ -180,7 +180,19 @@ const DRIFT: Drift[] = [
 
 // From what to wear to the reply card the cards float in the same sky as the note: one watercolour
 // wash under all of them (.lp-cloudland), and each section's own drifting clouds behind its sheet.
-const CLOUDY = new Set<string>(["dress", "schedule", "registry", "faqs", "rsvp"]);
+const CLOUDY = new Set<string>(["portrait", "dress", "schedule", "registry", "faqs", "rsvp"]);
+
+// His photos: the first in his own little planet ("is turning ONE"), up to ALBUM more under it as
+// snapshots taped to the sheet ("Little moments"). index.tsx's galleryLimit is 1 + ALBUM.
+const ALBUM = 4;
+// Until the host adds them, the samples' snapshots show the design's own paintings, captioned:
+// a star, a cloud, a cratered moon, his crown. w: how wide the painting sits in its frame (%).
+const SAMPLE_SNAPS = [
+  { art: ART.handStar, w: 50, caption: "Hello, world" },
+  { art: ART.cloudSoft, w: 70, caption: "Over the moon" },
+  { art: ART.planetA, w: 50, caption: "Loved so much" },
+  { art: ART.crown, w: 58, caption: "Little explorer" },
+];
 
 // the blurred cloud image's padding: drawn this much wider, its cloud is the same size as the sharp one's
 const BLUR_PAD = 720 / 640;
@@ -348,6 +360,7 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
   const address = content.primaryLocation.addressLine?.trim() ?? "";
   const photos = photosOf(content);
   const photo = settings.heroImage?.masterUrl ? settings.heroImage : photos[0]?.image;
+  const album = photos.filter((p) => p.image.masterUrl !== photo?.masterUrl).slice(0, ALBUM);
   const story = (content.story ?? "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   const schedule = [...content.schedule].sort((a, b) => a.startTime.localeCompare(b.startTime)).filter((s) => E || s.label.trim());
   const dress = customValue(content, "dressCode");
@@ -359,7 +372,8 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
   const openLabel = customValue(content, "openLabel") || "Tap to begin the story";
 
   const show = {
-    portrait: vis.portrait !== false,
+    // on the published page only once there's a photo of him; the samples and the builder show where they go
+    portrait: vis.portrait !== false && (!live || !!photo?.masterUrl || album.length > 0),
     letter: vis.hostIntro !== false,
     dress: vis.dress !== false && (!!dress || swatches.length > 0 || E),
     schedule: vis.schedule !== false && (schedule.length > 0 || E),
@@ -367,7 +381,7 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
     faqs: vis.faqs !== false && (faqs.length > 0 || E),
     rsvp: over || vis.rsvp !== false,
   };
-  const order = gallery ? [] : (["letter", "details", "dress", "schedule", "registry", "faqs", "rsvp"] as const).filter((k) => (k === "details" ? !boot : show[k]));
+  const order = gallery ? [] : (["letter", "portrait", "details", "dress", "schedule", "registry", "faqs", "rsvp"] as const).filter((k) => (k === "details" ? !boot : show[k]));
   const orderKey = order.join(",");
 
   useReveal(rootRef, page && moving, [orderKey]);
@@ -585,6 +599,45 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
     );
   };
 
+  // The snapshots under his portrait: his photos, then (not on the published page) the frames still
+  // free: in the builder each is "Add a photo" (a tap opens the photo picker); on the samples, while
+  // there are none of his, the design's paintings with sample captions.
+  const free = live || gallery ? 0 : ALBUM - album.length;
+  const snaps: ReactNode[] = [
+    ...album.map((p) => (
+      <figure key={p.id} className="lp-snap">
+        <div className="lp-snap__photo">
+          <img src={p.image.masterUrl} alt={p.image.alt || p.caption || name} loading="lazy" decoding="async" style={{ ...photoFit(p.image, 0.5, 0.4) }} />
+        </div>
+        <figcaption>{p.caption?.trim() || " "}</figcaption>
+      </figure>
+    )),
+    ...(E
+      ? Array.from({ length: free }, (_, n) => (
+          <figure key={`add${n}`} className="lp-snap lp-snap--empty" data-add-photo role="button" aria-label="Add a photo">
+            <div className="lp-snap__photo">
+              <span className="lp-photo-hint lp-photo-hint--sm">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+                  <path d="M12 6v12M6 12h12" />
+                </svg>
+                Add a photo
+              </span>
+            </div>
+            <figcaption>{" "}</figcaption>
+          </figure>
+        ))
+      : album.length
+        ? []
+        : SAMPLE_SNAPS.slice(0, free).map((s) => (
+            <figure key={s.caption} className="lp-snap lp-snap--empty" aria-hidden>
+              <div className="lp-snap__photo lp-snap__photo--art">
+                <img src={s.art} alt="" loading="lazy" decoding="async" style={{ width: `${s.w}%` }} />
+              </div>
+              <figcaption>{s.caption}</figcaption>
+            </figure>
+          ))),
+  ];
+
   // ---------------------------------------------------------------- the first card
   const hero = (
     <header className="lp-hero">
@@ -652,6 +705,7 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
       section(
         "portrait",
         i,
+        <>
         <figure className="lp-portrait" data-reveal>
           <div className="lp-portrait__art">
             <span className="lp-ring lp-ring--back" aria-hidden />
@@ -660,7 +714,7 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
                 <img src={photo.masterUrl} alt={photo.alt || name} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", ...photoFit(photo, 0.5, 0.4) }} />
               ) : (
                 <div className="lp-portrait__stand" aria-hidden>
-                  <img src={ART.dome} alt="" decoding="async" loading="lazy" />
+                  <img src={ART.sceneDome} alt="" decoding="async" loading="lazy" />
                 </div>
               )}
               {!photo?.masterUrl ? photoHint() : null}
@@ -678,9 +732,21 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
               <i aria-hidden />
             </span>
           </figcaption>
-        </figure>,
+        </figure>
+        {snaps.length ? (
+          <div className="lp-album" data-reveal>
+            <Field as="p" className="lp-script lp-album__line" path="custom.albumLine" value={customValue(content, "albumLine")} fallback="Little moments" placeholder="" editor={E} />
+            <div className="lp-album__grid">{snaps}</div>
+          </div>
+        ) : null}
+        </>,
         "portrait",
-        <Cloud className="lp-sc-cloud lp-sc-cloud--r" />,
+        undefined,
+        <span className="lp-sc-stars lp-sc-stars--r" aria-hidden>
+          <Star className="lp-tw lp-sc-stars__a" v={2} />
+          <Star className="lp-tw lp-sc-stars__b" v={4} />
+          <Star className="lp-tw lp-sc-stars__c" v={5} />
+        </span>,
       ),
     details: (i) =>
       section(
@@ -1145,7 +1211,7 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
                 )}
               </div>
             ) : null}
-            {(["letter", "dress", "schedule", "registry", "faqs", "rsvp"] as const).map((k) => (order.includes(k) ? null : hidden[k]))}
+            {(["letter", "portrait", "dress", "schedule", "registry", "faqs", "rsvp"] as const).map((k) => (order.includes(k) ? null : hidden[k]))}
           </main>
         )}
         {ending}

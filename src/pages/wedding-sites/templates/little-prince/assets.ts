@@ -55,4 +55,7 @@ export const ART = {
   // him in his crown and cape, waving (04 Little Prince Waving/PNG, wave_frame_01-12, lifted off their
   // paper, cropped to one box so he stays put, and laid in one strip), standing on the dress-code note
   wave: `${A}wave.webp?v=1`,
+  // his crown on its own, for the photo snapshots' samples (12. Birthday - Little Prince.png: lifted off
+  // the paper and his hair by its gold, stood upright)
+  crown: `${A}crown.webp?v=1`,
 };

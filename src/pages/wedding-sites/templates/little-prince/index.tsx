@@ -36,8 +36,8 @@ export const littlePrinceTemplateDefinition: TemplateDefinition<BaseTemplateSett
   offered: false,
   demoContent: littlePrinceDemo,
   uses: ["story", "dateVenue", "schedule", "gallery", "registry", "faqs"],
-  // one photo: his own little planet, under the first card
-  galleryLimit: 1,
+  // his photos: the first in his own little planet ("is turning ONE"), up to four more as snapshots under it
+  galleryLimit: 5,
   askTime: true,
   storyLabel: "A note from Daddy & Mommy",
   storyHint: "Your letter to your guests, under “A Note from Daddy & Mommy”. Leave a blank line between paragraphs. Leave it empty for our sample letter.",
@@ -64,6 +64,7 @@ export const littlePrinceTemplateDefinition: TemplateDefinition<BaseTemplateSett
     { key: "portraitKicker", label: "Photo: small line", section: "portrait", placeholder: "Our little prince", maxLength: 30 },
     { key: "turningLine", label: "Photo: line above the big word", section: "portrait", placeholder: "is turning", maxLength: 30 },
     { key: "ageWord", label: "Photo: the big word", section: "portrait", hint: "Set in large capitals. Change it for another birthday, e.g. TWO.", placeholder: "ONE", maxLength: 8 },
+    { key: "albumLine", label: "Photos: over the snapshots", section: "portrait", hint: "Written in script over his other photos.", placeholder: "Little moments", maxLength: 30 },
     { key: "detailsKicker", label: "The celebration: small line", placeholder: "Save the date", maxLength: 30 },
     { key: "detailsTitle", label: "The celebration: heading", placeholder: "The Celebration", maxLength: 30 },
     { key: "countLabel", label: "Over the countdown", section: "countdown", placeholder: "Until the big day", maxLength: 34 },

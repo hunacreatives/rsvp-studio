@@ -138,7 +138,8 @@ export const LP_CSS = `
 .lp-portrait__photo{position:absolute;inset:7%;z-index:1;border-radius:50%;overflow:hidden;isolation:isolate;background:radial-gradient(circle at 50% 38%,#f7fbfd,#d9eaf2);
   box-shadow:0 0 0 6px var(--lp-paper),0 0 0 8px var(--lp-scallop),0 22px 34px -18px rgba(70,110,130,.5);}
 .lp-portrait__stand{position:absolute;inset:0;}
-.lp-portrait__stand img{position:absolute;left:50%;top:50%;width:40%;height:auto;translate:-50% -50%;}
+/* until his photo is in: the rose under its glass dome, painted as the moon scene has it (sitting above the hint) */
+.lp-portrait__stand img{position:absolute;left:50%;top:42%;width:34%;height:auto;translate:-50% -50%;}
 .lp-ring{position:absolute;left:-13%;right:-13%;top:41%;height:19%;border-radius:50%;border:2px solid #ecd08f;rotate:-13deg;pointer-events:none;}
 .lp-ring--back{z-index:0;opacity:.75;}
 .lp-ring--front{z-index:2;clip-path:inset(50% 0 0 0);}
@@ -149,6 +150,32 @@ export const LP_CSS = `
   border:1px dashed var(--lp-blue);color:var(--lp-blue-dp);font:600 11.5px/1 var(--lp-sc);letter-spacing:.14em;white-space:nowrap;pointer-events:none;translate:-50% -50%;}
 .lp-photo-hint svg{flex:none;display:block;}
 .lp-photo-hint[data-add-photo]{pointer-events:auto;cursor:pointer;}
+.lp-photo-hint--sm{top:50%;gap:5px;padding:7px 11px 7px 9px;font-size:10px;letter-spacing:.1em;}
+/* his photo's sheet: stars off its top right corner (the programme's, mirrored) */
+.lp-sc-stars--r{left:auto;right:-8px;scale:-1 1;}
+/* "Little moments": snapshots taped to the sheet under his portrait, two by two, each at its own tilt
+   (an odd last one centred under the others) */
+.lp-album{margin-top:clamp(34px,calc(9 * var(--lp-vw)),48px);}
+.lp-album__line{font-size:clamp(36px,calc(9.6 * var(--lp-vw)),44px);line-height:1.15;}
+.lp-album__grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(22px,calc(6 * var(--lp-vw)),30px) clamp(14px,calc(4 * var(--lp-vw)),22px);max-width:380px;margin:clamp(20px,calc(5 * var(--lp-vw)),26px) auto 0;}
+.lp-snap{position:relative;margin:0;padding:clamp(6px,calc(1.8 * var(--lp-vw)),9px) clamp(6px,calc(1.8 * var(--lp-vw)),9px) 0;background:#fff;rotate:-2.4deg;
+  box-shadow:0 1px 2px rgba(60,80,95,.14),0 12px 20px -12px rgba(52,86,108,.42);}
+.lp-snap:nth-child(4n+2){rotate:2deg;}
+.lp-snap:nth-child(4n+3){rotate:1.6deg;}
+.lp-snap:nth-child(4n+4){rotate:-1.8deg;}
+.lp-snap:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - clamp(7px,calc(2 * var(--lp-vw)),11px));}
+/* its tape, peach and dusty blue in turn, like the sheets' */
+.lp-snap::before{content:"";position:absolute;z-index:2;left:50%;top:-9px;width:clamp(40px,calc(12 * var(--lp-vw)),54px);height:18px;translate:-50% 0;rotate:-3deg;
+  background:linear-gradient(rgba(255,255,255,.28),rgba(255,255,255,0)),rgba(232,178,150,.66);box-shadow:0 1px 2px rgba(120,80,60,.12);
+  clip-path:polygon(0 0,100% 0,96% 25%,100% 50%,96% 75%,100% 100%,0 100%,4% 75%,0 50%,4% 25%);}
+.lp-snap:nth-child(even)::before{rotate:4deg;background:linear-gradient(rgba(255,255,255,.28),rgba(255,255,255,0)),rgba(170,195,212,.66);}
+.lp-snap__photo{position:relative;aspect-ratio:4/5;overflow:hidden;isolation:isolate;background:radial-gradient(circle at 50% 38%,#f7fbfd,#d9eaf2);}
+.lp-snap__photo>img{display:block;width:100%;height:100%;object-fit:cover;}
+.lp-snap__photo--art>img{position:absolute;left:50%;top:50%;width:52%;height:auto;object-fit:contain;translate:-50% -50%;}
+.lp-snap figcaption{display:flex;align-items:center;justify-content:center;min-height:clamp(34px,calc(9.4 * var(--lp-vw)),42px);padding:2px 4px 4px;
+  font-family:var(--lp-script);font-size:clamp(19px,calc(5.2 * var(--lp-vw)),23px);line-height:1.1;color:var(--lp-blue);text-align:center;}
+.lp-snap--empty[data-add-photo]{cursor:pointer;}
+.lp-snap--empty[data-add-photo] .lp-photo-hint{pointer-events:none;}
 .lp-portrait figcaption{display:flex;flex-direction:column;align-items:center;margin-top:clamp(22px,calc(5 * var(--lp-vw)),30px);}
 .lp-turning{margin-top:6px;font:500 16px/1.4 var(--lp-sc);letter-spacing:.18em;color:var(--lp-text);padding-left:.18em;}
 .lp-one{display:flex;align-items:center;justify-content:center;gap:clamp(12px,calc(3.4 * var(--lp-vw)),18px);margin-top:4px;font-family:var(--lp-display);font-weight:500;font-size:clamp(56px,calc(16 * var(--lp-vw)),84px);line-height:1;letter-spacing:.16em;color:var(--lp-blue);}
@@ -213,7 +240,10 @@ export const LP_CSS = `
 .lp-paper--sec{max-width:540px;padding:clamp(40px,calc(10 * var(--lp-vw)),56px) clamp(20px,calc(6 * var(--lp-vw)),44px) clamp(34px,calc(8 * var(--lp-vw)),48px);}
 /* the notes tilt left, right, then sit straight, and again down the page; each tape leans against its note */
 .lp-sec--letter .lp-paper,.lp-sec--registry .lp-paper{rotate:-1.4deg;}
-.lp-sec--dress .lp-paper,.lp-sec--faqs .lp-paper{rotate:1.4deg;}
+.lp-sec--dress .lp-paper,.lp-sec--faqs .lp-paper,.lp-sec--portrait .lp-paper{rotate:1.4deg;}
+.lp-sec--portrait .lp-paper__tape{rotate:-4deg;background:linear-gradient(rgba(255,255,255,.28),rgba(255,255,255,0)),rgba(170,195,212,.62);}
+/* his photo's sheet: room above it for the stars off its corner */
+.lp-sec--portrait{padding-top:clamp(24px,calc(6 * var(--lp-vw)),36px);}
 .lp-sec--schedule .lp-paper,.lp-sec--rsvp .lp-paper{rotate:none;}
 :is(.lp-sec--dress,.lp-sec--faqs) .lp-paper__tape{rotate:-4deg;}
 :is(.lp-sec--schedule,.lp-sec--rsvp) .lp-paper__tape{rotate:-1.5deg;}
@@ -222,7 +252,7 @@ export const LP_CSS = `
 /* the little prince waving, standing on the dress-code note's top edge (12 frames in one strip, waved
    back and forth; still, he holds his hand up mid-wave). The section leaves him room above the note. */
 .lp-sec--dress{padding-top:clamp(72px,calc(19 * var(--lp-vw)),100px);}
-.lp-waver{position:absolute;z-index:2;right:clamp(14px,calc(5 * var(--lp-vw)),30px);bottom:calc(100% - clamp(28px,calc(7.4 * var(--lp-vw)),36px));width:clamp(80px,calc(22 * var(--lp-vw)),112px);aspect-ratio:212/325;
+.lp-waver{position:absolute;z-index:2;right:clamp(14px,calc(5 * var(--lp-vw)),30px);bottom:calc(100% - clamp(42px,calc(11 * var(--lp-vw)),52px));width:clamp(80px,calc(22 * var(--lp-vw)),112px);aspect-ratio:212/325;
   background-repeat:no-repeat;background-size:1200% 100%;background-position:45.4545% 0;pointer-events:none;filter:drop-shadow(0 5px 4px rgba(60,90,110,.16));}
 .lp-motion .lp-waver{animation:lp-wave 1.5s steps(12,jump-none) infinite alternate;}
 @keyframes lp-wave{from{background-position:0 0}to{background-position:100% 0}}
