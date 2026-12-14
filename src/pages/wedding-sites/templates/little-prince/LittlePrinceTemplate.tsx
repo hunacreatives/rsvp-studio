@@ -188,7 +188,7 @@ const ALBUM = 4;
 // Until the host adds them, the samples' snapshots show the design's own paintings, captioned:
 // a star, a cloud, a cratered moon, his crown. w: how wide the painting sits in its frame (%).
 const SAMPLE_SNAPS = [
-  { art: ART.handStar, w: 50, caption: "Hello, world" },
+  { art: ART.stars[0], w: 64, caption: "Hello, world" },
   { art: ART.cloudSoft, w: 70, caption: "Over the moon" },
   { art: ART.planetA, w: 50, caption: "Loved so much" },
   { art: ART.crown, w: 58, caption: "Little explorer" },

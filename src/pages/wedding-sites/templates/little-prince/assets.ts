@@ -57,5 +57,5 @@ export const ART = {
   wave: `${A}wave.webp?v=1`,
   // his crown on its own, for the photo snapshots' samples (12. Birthday - Little Prince.png: lifted off
   // the paper and his hair by its gold, stood upright)
-  crown: `${A}crown.webp?v=1`,
+  crown: `${A}crown.webp?v=2`,
 };
