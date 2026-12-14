@@ -17,7 +17,7 @@ const defaultSettings: BaseTemplateSettings = {
 export const xmasMediaNocheTemplateDefinition: TemplateDefinition<BaseTemplateSettings> = {
   id: "xmas-medianoche",
   label: "Media Noche",
-  keywords: ["new year", "new year's eve", "nye", "media noche", "countdown", "bagong taon", "family", "reunion", "party", "12 fruits", "polka dots"],
+  keywords: ["christmas", "xmas", "holiday", "pasko", "year-end", "new year", "new year's eve", "nye", "media noche", "countdown", "bagong taon", "family", "reunion", "party", "12 fruits", "polka dots", "monito", "monita", "exchange gift"],
   archetype: "cinematic",
   previewThumbnailUrl: "/event-templates/xmas-medianoche/thumbnail.jpg?v=1",
   cardImage: "/event-templates/cards/xmas-medianoche.webp?v=1",

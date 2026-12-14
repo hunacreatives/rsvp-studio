@@ -27,6 +27,10 @@ type Tier = "all" | "free" | "premium";
 /** The events a visitor can narrow the designs to (templates.event_types), with the words people
  *  actually search for ("tinghon", "binyag", "18th"). Only the ones some design is for are shown. */
 const EVENTS: { id: string; label: string; words: string[] }[] = [
+  // The Christmas designs Bunot exchanges use (Office desk, The gift table, Raffle night, Videoke night,
+  // Media Noche). First, so it is seen next to All in season (the row runs out of
+  // room on a laptop before the last tab). The tab shows once a listed design has "christmas" in templates.event_types.
+  { id: "christmas", label: "Christmas", words: ["christmas", "xmas", "pasko", "noche buena", "monito", "monita", "kris kringle", "exchange gift", "holiday", "year-end", "yearend"] },
   { id: "wedding", label: "Wedding", words: ["wedding", "kasal", "bride", "groom", "civil"] },
   { id: "engagement", label: "Ting Hun", words: ["engagement", "tinghun", "tinghon", "ting hun", "tinghoon", "chinese", "betrothal", "訂婚", "proposal", "pamamanhikan"] },
   { id: "birthday", label: "Birthday", words: ["birthday", "bday", "party", "turning"] },
@@ -36,8 +40,6 @@ const EVENTS: { id: string; label: string; words: string[] }[] = [
   // A filter-only tag (templates.event_types), like "debut". Theme words ("yacht", "pool") live on
   // each design's keywords, so "yacht" finds Riviera, not every party design.
   { id: "party", label: "Parties", words: ["party", "bachelorette", "bachelor", "proposal"] },
-  // The Christmas designs (Office desk, The gift table, Raffle night), the ones Bunot exchanges use.
-  { id: "christmas", label: "Christmas", words: ["christmas", "xmas", "pasko", "noche buena", "monito", "monita", "kris kringle", "exchange gift", "holiday", "year-end", "yearend"] },
 ];
 // The Ting Hun chip is for the Chinese engagement designs. A party design that also suits an
 // engagement (it lists "engagement" so a host's engagement can use it) shows under Parties.
