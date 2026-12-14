@@ -38,7 +38,7 @@ const COLLECTIONS: Collection[] = [
   { name: "Alpine", tagline: "Crisp mountain air and quiet, timeless whites.", events: ["Wedding", "Engagement"], img: "/collections/alpine.webp" },
   { name: "Classic", tagline: "Ivory, gold, and timeless refinement.", events: ["Wedding", "Birthday"], img: "/collections/classic.webp" },
   // the little-prince design (templates/little-prince), a first birthday the studio sets up for each client
-  { name: "Little Prince", tagline: "A watercolour storybook for a first birthday, up among the stars.", events: ["Birthday"], img: "/collections/little-prince.webp", live: "/collections/little-prince" },
+  { name: "Little Prince", tagline: "A watercolour storybook for a first birthday, up among the stars.", events: ["Birthday"], img: "/collections/little-prince.webp?v=2", live: "/collections/little-prince" },
 ];
 
 // The Watercolor Collection: wedding invitations painted on cut paper, built scene by scene as guests scroll.

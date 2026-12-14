@@ -73,7 +73,7 @@ export const WORKS: Work[] = [
     meta: "Semi-Custom · 1st Birthday",
     tags: ["Semi-Custom", "1st Birthday"],
     demoUrl: "/collections/little-prince",
-    thumbnail: "/collections/little-prince.webp",
+    thumbnail: "/collections/little-prince.webp?v=2",
     description: "A watercolour storybook for a first birthday, up among the stars.",
     seed: 104,
   },
