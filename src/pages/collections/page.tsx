@@ -125,7 +125,28 @@ function CollectionsGrid() {
         <div className="mx-auto mt-10 grid max-w-[960px] grid-cols-2 gap-x-3 gap-y-8 sm:mt-12 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-3">
           {shown.map((c, i) => (
             <Reveal key={c.name} delay={(i % 3) * 0.05}>
-              {/* The whole card asks about this design (Semi-Custom website, this collection). */}
+              {c.live ? (
+                // A design that can be seen live: its photo opens the demo (as the Watercolor Collection's
+                // do); "Have us make this" is spelled out under it.
+                <>
+                  <a href={c.live} target="_blank" rel="noopener" className="group block" aria-label={`See ${c.name} live`}>
+                    <div className="relative aspect-[298/408] overflow-hidden rounded-[18px] bg-[var(--paper)] sm:rounded-[22px]">
+                      <img
+                        src={c.img}
+                        alt={`The ${c.name} collection`}
+                        loading={i < 3 ? "eager" : "lazy"}
+                        className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                      />
+                      <span className="absolute inset-x-3 bottom-3 hidden rounded-full bg-white/90 px-4 py-2 text-center text-[13px] font-medium text-[var(--ink)] opacity-0 backdrop-blur transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 sm:block">
+                        See it live ↗
+                      </span>
+                    </div>
+                  </a>
+                  <h3 className="mt-3 font-display text-lg font-semibold leading-snug text-[var(--ink)] sm:mt-4 sm:text-xl">{c.name}</h3>
+                  <p className="mt-1 text-balance text-[13px] leading-snug text-[var(--slate)] sm:text-sm sm:leading-normal">{c.tagline}</p>
+                </>
+              ) : (
+              /* The whole card asks about this design (Semi-Custom website, this collection). */
               <button
                 type="button"
                 onClick={() => navigate(inquiryLink({ service: "website", design: "semi-custom", collection: c.name, occasion: filter === "All" ? undefined : filter }))}
@@ -147,14 +168,12 @@ function CollectionsGrid() {
                   {c.name}
                 </h3>
                 <p className="mt-1 text-balance text-[13px] leading-snug text-[var(--slate)] sm:text-sm sm:leading-normal">{c.tagline}</p>
-                {/* Touch screens have no hover, so the card's action is spelled out (a design that can be
-                    seen live spells out both, under the card, as the Watercolor Collection does). */}
-                {c.live ? null : (
-                  <span className="mt-2 inline-block text-[13px] font-medium text-[var(--acc-blue)] [@media(hover:hover)]:hidden">
-                    Have us make this →
-                  </span>
-                )}
+                {/* Touch screens have no hover, so the card's action is spelled out. */}
+                <span className="mt-2 inline-block text-[13px] font-medium text-[var(--acc-blue)] [@media(hover:hover)]:hidden">
+                  Have us make this →
+                </span>
               </button>
+              )}
               {c.live ? (
                 <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] font-medium sm:mt-3 sm:text-[14px]">
                   <a href={c.live} target="_blank" rel="noopener" className="text-[var(--acc-blue)] underline-offset-4 hover:underline">
