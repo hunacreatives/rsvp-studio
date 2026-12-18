@@ -118,6 +118,7 @@ export const SAFARI_CSS = `
 .sf-form { text-align: left; }
 .sf-form label { display: block; font: 700 11px var(--sf-sans); letter-spacing: 0.18em; text-transform: uppercase; color: #7a5a3e; margin-top: 16px; }
 .sf-field { display: block; width: 100%; font: 17px var(--sf-sans); padding: 13px 14px; border: 0; border-radius: 12px; background: #fff; color: var(--ink); margin-top: 8px; box-shadow: inset 0 0 0 1.5px rgba(59, 38, 20, 0.18); letter-spacing: 0; text-transform: none; }
+.sf-field:focus { box-shadow: inset 0 0 0 2px var(--ink); }
 textarea.sf-field { resize: vertical; min-height: 88px; }
 .sf-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
 .sf-pill { min-height: 50px; padding: 0 8px; border: 0; border-radius: 999px; font: 700 15px var(--sf-sans); background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px rgba(59, 38, 20, 0.25); cursor: pointer; }

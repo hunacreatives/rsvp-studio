@@ -64,7 +64,7 @@ export default function FindTablePage() {
     );
 
   return (
-    <main style={{ minHeight: "100svh", background: "#f7f5f0", color: INK, fontFamily: "Inter, system-ui, sans-serif" }}>
+    <main data-invite="" style={{ minHeight: "100svh", background: "#f7f5f0", color: INK, fontFamily: "Inter, system-ui, sans-serif" }}>
       <div style={{ maxWidth: 480, margin: "0 auto", padding: "20px 16px 60px" }}>
         <Link to={`/invite/${slug}`} style={{ color: MUTED, fontSize: 15, textDecoration: "none", display: "inline-flex", alignItems: "center", minHeight: 44 }}>
           ← Back to the invitation
@@ -83,6 +83,7 @@ export default function FindTablePage() {
               </label>
               <input
                 id="table-name"
+                className="guest-field"
                 value={name}
                 onChange={(e) => (setName(e.target.value), setResult(null))}
                 autoComplete="name"

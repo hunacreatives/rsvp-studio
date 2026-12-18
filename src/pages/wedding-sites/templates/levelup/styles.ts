@@ -107,6 +107,7 @@ export const LEVELUP_CSS = `
 .lu-act.is-on { background: linear-gradient(140deg, rgba(198,255,94,0.25), rgba(127,240,255,0.2)); border-color: var(--lime); }
 .lu-form label { display: block; margin-top: 16px; font: 700 11px var(--lu-hud); letter-spacing: 0.2em; text-transform: uppercase; color: rgba(234,246,255,0.72); }
 .lu-field { display: block; width: 100%; margin-top: 8px; padding: 13px 14px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.08); color: #fff; font: 16px var(--lu-sans); letter-spacing: 0; text-transform: none; }
+.lu-field:focus { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
 .lu-field::placeholder { color: rgba(234,246,255,0.45); }
 textarea.lu-field { resize: vertical; min-height: 84px; }
 .lu-seats { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; font: 700 11px var(--lu-hud); letter-spacing: 0.2em; text-transform: uppercase; color: rgba(234,246,255,0.72); }

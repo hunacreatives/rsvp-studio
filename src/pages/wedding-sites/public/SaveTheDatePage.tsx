@@ -39,7 +39,7 @@ export default function SaveTheDatePage({ std, slug, preview = false }: { std: S
 
   return (
     <SiteCreditProvider value={{ show: true, slug }}>
-      <main className="stdp">
+      <main className="stdp" data-invite="">
         <div className="stdp-wash" style={{ backgroundImage: `url("${std.image.url}")` }} aria-hidden />
         <div className="stdp-inner">
           <p className="stdp-kicker">Save the date</p>

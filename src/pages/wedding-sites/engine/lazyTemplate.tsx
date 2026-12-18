@@ -24,10 +24,14 @@ export function lazyTemplate<S extends BaseTemplateSettings>(load: Loader<S>): L
   const Design = lazy(() => preload() as ReturnType<Loader<S>>);
   function Template(props: TemplateProps<S>) {
     const fallback = useContext(TemplateFallback);
+    // `data-invite` marks the design for index.css (no blue focus box on its fields); display:contents
+    // keeps the wrapper out of the layout, so every design sits exactly where it did.
     return (
-      <Suspense fallback={fallback}>
-        <Design {...props} />
-      </Suspense>
+      <div data-invite="" style={{ display: "contents" }}>
+        <Suspense fallback={fallback}>
+          <Design {...props} />
+        </Suspense>
+      </div>
     );
   }
   loaders.push(preload);

@@ -91,6 +91,7 @@ export const POOLSIDE_CSS = `
 .ps-form { text-align: left; }
 .ps-form label { display: block; font: 600 11px var(--ps-sans); letter-spacing: 0.2em; text-transform: uppercase; color: var(--deck-ink); margin-top: 22px; }
 .ps-field { display: block; width: 100%; font: 17px var(--ps-sans); padding: 14px 16px; border: 0; border-radius: 12px; background: #fff; color: var(--ink); margin-top: 8px; box-shadow: inset 0 0 0 1.5px rgba(14, 53, 85, 0.18); letter-spacing: 0; text-transform: none; }
+.ps-field:focus { box-shadow: inset 0 0 0 2px var(--ink); }
 textarea.ps-field { resize: vertical; min-height: 90px; }
 .ps-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 24px; }
 .ps-pill { min-height: 50px; padding: 0 8px; border: 0; border-radius: 999px; font: 15px var(--ps-sans); background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px rgba(14, 53, 85, 0.25); cursor: pointer; }

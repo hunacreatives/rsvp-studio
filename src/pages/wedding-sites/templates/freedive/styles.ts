@@ -77,6 +77,7 @@ export const FREEDIVE_CSS = `
 .fd-form { text-align: left; }
 .fd-form label { display: block; font: 600 11px var(--fd-sans); letter-spacing: 0.2em; text-transform: uppercase; color: #4a6577; margin-top: 20px; }
 .fd-field { display: block; width: 100%; font: 17px var(--fd-sans); padding: 13px 14px; border: 0; border-radius: 10px; background: #fff; color: var(--ink); margin-top: 8px; box-shadow: inset 0 0 0 1.5px rgba(11, 42, 64, 0.18); letter-spacing: 0; text-transform: none; }
+.fd-field:focus { box-shadow: inset 0 0 0 2px var(--ink); }
 textarea.fd-field { resize: vertical; min-height: 90px; }
 .fd-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; }
 .fd-pill { min-height: 50px; padding: 0 8px; border: 0; border-radius: 999px; font: 15px var(--fd-sans); background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px rgba(11, 42, 64, 0.25); cursor: pointer; }

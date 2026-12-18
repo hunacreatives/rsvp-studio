@@ -127,7 +127,7 @@ export default function GuestPhotosPage() {
   );
 
   return (
-    <main style={{ minHeight: "100svh", background: "#f7f5f0", color: INK, fontFamily: "Inter, system-ui, sans-serif" }}>
+    <main data-invite="" style={{ minHeight: "100svh", background: "#f7f5f0", color: INK, fontFamily: "Inter, system-ui, sans-serif" }}>
       <div style={{ maxWidth: 960, margin: "0 auto", padding: "20px 16px 60px" }}>
         {back}
         <header style={{ textAlign: "center", padding: "18px 0 28px" }}>
@@ -148,6 +148,7 @@ export default function GuestPhotosPage() {
               </label>
               <input
                 id="photo-name"
+                className="guest-field"
                 value={name}
                 onChange={(e) => setName(e.target.value.slice(0, 80))}
                 autoComplete="name"

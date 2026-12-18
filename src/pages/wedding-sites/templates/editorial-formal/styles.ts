@@ -143,7 +143,7 @@ export const EF_CSS = `
 .ef-rsvp__corner--tl{left:10px;top:10px;border-right:0;border-bottom:0}
 .ef-rsvp__corner--br{right:10px;bottom:10px;border-left:0;border-top:0}
 .ef-field{width:100%;min-height:50px;padding:12px 16px;border:1px solid color-mix(in srgb,var(--ef-muted) 60%,transparent);border-radius:4px;background:#fff;color:var(--ef-ink);font-family:var(--ef-body)}
-.ef-field:focus{outline:2px solid var(--ef-ink);outline-offset:1px}
+.ef-field:focus{border-color:var(--ef-ink);box-shadow:inset 0 0 0 1px var(--ef-ink)}
 .ef-choice{cursor:pointer;font-weight:500}
 .ef-choice.is-on{background:var(--ef-ink);border-color:var(--ef-ink);color:var(--ef-bg)}
 

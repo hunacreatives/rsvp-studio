@@ -558,6 +558,18 @@ h1, h2, h3, h4 { text-wrap: balance; }
   outline: 2px solid var(--acc-blue, #1862dd) !important;
   outline-offset: 2px;
 }
+/* Except the fill-in fields of what guests see: a text field counts as focus-visible on every tap,
+   which drew a blue box over the guest's reply. data-invite marks every design (its wrapper is in
+   engine/lazyTemplate.tsx) and the guest pages round them (password, save the date, find your
+   table, guest photos). Each marks its field in use its own way: an underline, a darker border. */
+[data-invite] :is(input, textarea, select):focus-visible {
+  outline: none !important;
+}
+/* the guest pages' fields, styled inline: their border darkens (a wrong password keeps its red) */
+.guest-field:focus:not([aria-invalid="true"]) {
+  border-color: #1f1d1a !important;
+  box-shadow: inset 0 0 0 1px #1f1d1a;
+}
 
 
 /* Milestone "Designed to be shared" — typing dots in the conversation. */

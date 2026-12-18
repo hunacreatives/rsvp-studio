@@ -14,13 +14,15 @@ export default function PasswordGate({ onSubmit, wrong }: { onSubmit: (password:
     setBusy(false);
   };
   return (
-    <main style={{ minHeight: "100svh", display: "grid", placeItems: "center", padding: 24, background: "#f7f5f0", fontFamily: "Georgia, 'Times New Roman', serif", color: "#1f1d1a" }}>
+    <main data-invite="" style={{ minHeight: "100svh", display: "grid", placeItems: "center", padding: 24, background: "#f7f5f0", fontFamily: "Georgia, 'Times New Roman', serif", color: "#1f1d1a" }}>
       <form onSubmit={submit} style={{ width: "100%", maxWidth: 380, textAlign: "center" }}>
         <p style={{ margin: 0, fontSize: 13, letterSpacing: "0.22em", textTransform: "uppercase", color: "#8a8378", fontFamily: "Inter, system-ui, sans-serif" }}>You’re invited</p>
         <h1 style={{ margin: "14px 0 8px", fontSize: 30, fontWeight: 400, lineHeight: 1.2 }}>This invitation is private</h1>
         <p style={{ margin: "0 0 26px", fontSize: 16, lineHeight: 1.6, color: "#5c574f", fontFamily: "Inter, system-ui, sans-serif" }}>Enter the password from the hosts to open it.</p>
         <input
           type="password"
+          className="guest-field"
+          aria-invalid={wrong || undefined}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           placeholder="Password"

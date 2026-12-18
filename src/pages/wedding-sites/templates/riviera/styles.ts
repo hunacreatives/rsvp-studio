@@ -96,6 +96,7 @@ export const RIVIERA_CSS = `
 .rv-form { text-align: left; margin-top: 8px; }
 .rv-form label { display: block; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-2); margin-top: 16px; }
 .rv-field { display: block; width: 100%; font: 16px var(--rv-sans); padding: 13px 14px; border: 1px solid #ddd3c3; border-radius: 4px; background: #fff; color: var(--ink); margin-top: 8px; letter-spacing: 0; text-transform: none; }
+.rv-field:focus { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
 textarea.rv-field { resize: vertical; min-height: 96px; }
 .rv-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
 .rv-pill { min-height: 48px; padding: 0 8px; border: 1px solid #ddd3c3; border-radius: 4px; background: #fff; color: var(--ink); font: 15px var(--rv-sans); cursor: pointer; }
