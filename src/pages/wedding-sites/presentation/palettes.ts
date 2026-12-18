@@ -336,6 +336,13 @@ export const palettes: PaletteOption[] = [
     label: "Sky & Cream",
     swatches: ["#fffdf9", "#4d6774", "#7d939d"],
   },
+  {
+    // Circus: soft sepia ink on cream paper (the coral, mustard, sage blue and
+    // olive are the design's own).
+    id: "circus",
+    label: "Storybook Cream & Sepia",
+    swatches: ["#f7f1e5", "#5a4a40", "#76665a"],
+  },
 ];
 
 export const defaultPaletteId = palettes[0].id;

@@ -88,8 +88,10 @@ function buildPreviewPresentation(templateId: string): PresentationState {
 
 export default function PreviewHarnessPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const fixtureId = searchParams.get("fixture") ?? "scrapbook-demo";
   const templateId = searchParams.get("template") ?? "";
+  // no fixture named: the template's own sample if it has one (as its gallery card shows it), else
+  // the Scrapbook wedding
+  const fixtureId = searchParams.get("fixture") ?? (getTemplateDefinition(templateId)?.demoContent ? "demo" : "scrapbook-demo");
   // Chrome can't open a window narrower than ~500px, so narrow layouts
   // are checked by constraining the PREVIEW BOX instead. Templates that
   // size from their own container (e.g. Scrapbook's container queries)
@@ -98,6 +100,10 @@ export default function PreviewHarnessPage() {
   // Mirrors what the builder passes, so editor-only affordances can be
   // checked here instead of needing a real signed-in draft.
   const editorPreview = searchParams.get("editor") === "1";
+  const gallery = searchParams.get("gallery") === "1";
+  // on the template's own sample it plays as the demo site does (its opening, e.g. a curtain or an
+  // envelope, then the page), so this link and /build/preview/<id> show the same thing; ?demo=0 skips it
+  const demo = searchParams.get("demo") === "1" || (searchParams.get("demo") !== "0" && fixtureId === "demo" && !editorPreview && !gallery);
   const previewWidth = widthParam ? Number(widthParam) : undefined;
 
   const templates = listTemplateDefinitions();
@@ -151,6 +157,7 @@ export default function PreviewHarnessPage() {
               setSearchParams(next);
             }}
           >
+            <option value="demo">demo (the template's own)</option>
             {Object.keys(fixtures).map((id) => (
               <option key={id} value={id}>
                 {id}
@@ -198,6 +205,8 @@ export default function PreviewHarnessPage() {
             onChange={(e) => {
               const next = new URLSearchParams(searchParams);
               next.set("template", e.target.value);
+              // a new template opens on its own sample, not the last one's fixture
+              next.delete("fixture");
               setSearchParams(next);
             }}
           >
@@ -225,7 +234,7 @@ export default function PreviewHarnessPage() {
         <HarnessEditor key={`${templateId}:${fixtureId}`} initial={content} templateId={templateId} cover={searchParams.get("cover") === "1"} />
       ) : resolved ? (
         <div data-harness-render data-gallery-width={resolved.definition.galleryWidth ?? 1100} style={{ width: previewWidth ?? "100%", maxWidth: "100%", margin: "0 auto" }}>
-          <resolved.definition.component content={content} settings={resolved.settings} editorPreview={editorPreview} live={searchParams.get("live") === "1"} demo={searchParams.get("demo") === "1"} gallery={searchParams.get("gallery") === "1"} />
+          <resolved.definition.component content={content} settings={resolved.settings} editorPreview={editorPreview} live={searchParams.get("live") === "1"} demo={demo} gallery={gallery} />
         </div>
       ) : (
         <div style={{ padding: 48, textAlign: "center", color: "#868697" }}>

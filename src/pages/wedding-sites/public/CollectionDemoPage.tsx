@@ -16,6 +16,7 @@ import { normalizeEventContent } from "../content/normalize";
 // (vercel.json sends their slugs to /public/watercolor/<slug>/).
 const LIVE: Record<string, { templateId: string; title: string }> = {
   "little-prince": { templateId: "little-prince", title: "Little Prince" },
+  circus: { templateId: "circus", title: "Circus" },
 };
 
 export default function CollectionDemoPage() {
