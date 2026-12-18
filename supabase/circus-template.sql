@@ -11,8 +11,9 @@
 --   To offer it in the self-serve gallery later: status = 'listed' (and drop `offered: false` in
 --   templates/circus/index.tsx).
 insert into templates (id, label, kind, tier, status, event_types, sort) values
-  ('circus', 'Circus', 'code', 'premium', 'hidden', '{birthday,baby}', 18)
-on conflict (id) do update set label = excluded.label, tier = 'premium', status = 'hidden', event_types = excluded.event_types, updated_at = now();
+  ('circus', 'Circus', 'code', 'premium', 'hidden', '{birthday,baby}', 165)
+-- (sort 165: next to Little Prince, 160)
+on conflict (id) do update set label = excluded.label, tier = 'premium', status = 'hidden', event_types = excluded.event_types, sort = excluded.sort, updated_at = now();
 
 -- Check: expect one hidden Premium row.
 select id, label, tier, status, event_types, sort from templates where id = 'circus';
