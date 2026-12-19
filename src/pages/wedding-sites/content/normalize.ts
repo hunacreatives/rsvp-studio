@@ -12,6 +12,7 @@ import type {
   ScheduleItem,
   TravelInformation,
 } from "./types";
+import { fixOrdinals } from "./ordinals";
 
 // Defensive runtime normalization for EventContent.
 //
@@ -30,6 +31,17 @@ function asOptionalString(value: unknown): string | undefined {
   return typeof value === "string" && value.length > 0 ? value : undefined;
 }
 
+// What a host wrote, as guests read it: "21th Birthday" shows as "21st Birthday" (ordinals.ts).
+// Only for words on the page, never ids, links, account numbers or dates.
+function asText(value: unknown, fallback = ""): string {
+  return fixOrdinals(asString(value, fallback));
+}
+
+function asOptionalText(value: unknown): string | undefined {
+  const s = asOptionalString(value);
+  return s === undefined ? undefined : fixOrdinals(s);
+}
+
 function asNumber(value: unknown, fallback = 0): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
@@ -43,7 +55,7 @@ function normalizeCustom(raw: unknown): Record<string, string> | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-    if (/^[a-zA-Z0-9_-]{1,40}$/.test(k) && typeof v === "string") out[k] = v.slice(0, 2000);
+    if (/^[a-zA-Z0-9_-]{1,40}$/.test(k) && typeof v === "string") out[k] = fixOrdinals(v.slice(0, 2000));
   }
   return Object.keys(out).length ? out : undefined;
 }
@@ -57,7 +69,7 @@ function normalizeImageAsset(raw: unknown): ImageAsset | undefined {
     masterUrl: asString(r.masterUrl),
     width: asNumber(r.width),
     height: asNumber(r.height),
-    alt: asString(r.alt),
+    alt: asText(r.alt),
     focalPoint: { x: asNumber(focal.x, 0.5), y: asNumber(focal.y, 0.5) },
     ...(typeof r.zoom === "number" && r.zoom > 1 ? { zoom: Math.min(3, r.zoom) } : {}),
     createdAt: asString(r.createdAt, new Date(0).toISOString()),
@@ -68,10 +80,10 @@ function normalizePerson(raw: unknown): Person {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   return {
     id: asString(r.id),
-    name: asString(r.name),
-    role: asOptionalString(r.role),
+    name: asText(r.name),
+    role: asOptionalText(r.role),
     photo: normalizeImageAsset(r.photo),
-    note: asOptionalString(r.note),
+    note: asOptionalText(r.note),
   };
 }
 
@@ -79,8 +91,8 @@ function normalizeLocation(raw: unknown): Location {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   return {
     id: asString(r.id),
-    name: asString(r.name),
-    addressLine: asString(r.addressLine),
+    name: asText(r.name),
+    addressLine: asText(r.addressLine),
     mapUrl: asOptionalString(r.mapUrl),
     photo: normalizeImageAsset(r.photo),
   };
@@ -92,9 +104,9 @@ function normalizeScheduleItem(raw: unknown): ScheduleItem {
     id: asString(r.id),
     startTime: asString(r.startTime),
     endTime: asOptionalString(r.endTime),
-    label: asString(r.label),
+    label: asText(r.label),
     location: r.location ? normalizeLocation(r.location) : undefined,
-    description: asOptionalString(r.description),
+    description: asOptionalText(r.description),
   };
 }
 
@@ -102,11 +114,11 @@ function normalizeAccommodation(raw: unknown): Accommodation {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   return {
     id: asString(r.id),
-    name: asString(r.name),
-    addressLine: asString(r.addressLine),
+    name: asText(r.name),
+    addressLine: asText(r.addressLine),
     mapUrl: asOptionalString(r.mapUrl),
     bookingUrl: asOptionalString(r.bookingUrl),
-    notes: asOptionalString(r.notes),
+    notes: asOptionalText(r.notes),
   };
 }
 
@@ -114,8 +126,8 @@ function normalizeTravelInformation(raw: unknown): TravelInformation {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   return {
     id: asString(r.id),
-    title: asString(r.title),
-    body: asString(r.body),
+    title: asText(r.title),
+    body: asText(r.body),
   };
 }
 
@@ -123,7 +135,7 @@ function normalizeCashGift(raw: unknown): CashGift {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   return {
     id: asString(r.id),
-    label: asString(r.label),
+    label: asText(r.label),
     accountName: asString(r.accountName),
     accountNumber: asString(r.accountNumber),
     qrUrl: asOptionalString(r.qrUrl),
@@ -144,8 +156,8 @@ function normalizeFAQ(raw: unknown, index: number): FAQ {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   return {
     id: asString(r.id),
-    question: asString(r.question),
-    answer: asString(r.answer),
+    question: asText(r.question),
+    answer: asText(r.answer),
     order: asNumber(r.order, index),
   };
 }
@@ -158,8 +170,8 @@ function normalizeGalleryItem(raw: unknown, index: number): GalleryItem | undefi
   return {
     id: asString(r.id),
     image,
-    caption: asOptionalString(r.caption),
-    back: asOptionalString(r.back),
+    caption: asOptionalText(r.caption),
+    back: asOptionalText(r.back),
     order: asNumber(r.order, index),
     layoutHint:
       layoutHint === "wide" || layoutHint === "portrait" || layoutHint === "standard"
@@ -176,7 +188,7 @@ function normalizeGallery(raw: unknown): Gallery {
     .sort((a, b) => a.order - b.order);
   return {
     id: asString(r.id),
-    title: asOptionalString(r.title),
+    title: asOptionalText(r.title),
     items,
   };
 }
@@ -202,7 +214,7 @@ export function normalizeEventContent(raw: unknown): EventContent {
     slug: asString(r.slug),
     hosts: asArray<unknown>(r.hosts).map(normalizePerson),
     eventDate: asString(r.eventDate),
-    story: asOptionalString(r.story),
+    story: asOptionalText(r.story),
     primaryLocation: normalizeLocation(r.primaryLocation),
     schedule,
     accommodations: asArray<unknown>(r.accommodations).map(normalizeAccommodation),
@@ -210,28 +222,28 @@ export function normalizeEventContent(raw: unknown): EventContent {
     galleries: asArray<unknown>(r.galleries).map(normalizeGallery),
     registryLinks: asArray<unknown>(r.registryLinks).map(normalizeRegistryLink),
     cashGifts: asArray<unknown>(r.cashGifts).map(normalizeCashGift),
-    cashGiftNote: asOptionalString(r.cashGiftNote),
+    cashGiftNote: asOptionalText(r.cashGiftNote),
     rsvpDeadline: /^\d{4}-\d{2}-\d{2}$/.test(asString(r.rsvpDeadline)) ? asString(r.rsvpDeadline) : undefined,
     rsvpQuestions: (asArray(r.rsvpQuestions) as Record<string, unknown>[])
       .filter((q) => q && typeof q === "object" && asString(q.label).trim())
       .slice(0, 5)
       .map((q) => ({
         id: asString(q.id) || asString(q.label).toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 30),
-        label: asString(q.label).slice(0, 120),
+        label: asText(q.label).slice(0, 120),
         type: (["choice", "yesno", "text"] as const).find((t) => t === q.type) ?? "text",
-        options: asArray<unknown>(q.options).map((x) => asString(x)).filter(Boolean).slice(0, 8),
+        options: asArray<unknown>(q.options).map((x) => asText(x)).filter(Boolean).slice(0, 8),
         required: q.required === true,
       })),
     askPartyNames: r.askPartyNames === true || undefined,
     entourage: (asArray(r.entourage) as Record<string, unknown>[])
       .filter((g) => g && typeof g === "object")
       .slice(0, 20)
-      .map((g, i) => ({ id: asString(g.id) || `group-${i}`, title: asString(g.title).slice(0, 60), people: asArray<unknown>(g.people).map((x) => asString(x)).filter(Boolean).slice(0, 60) }))
+      .map((g, i) => ({ id: asString(g.id) || `group-${i}`, title: asText(g.title).slice(0, 60), people: asArray<unknown>(g.people).map((x) => asText(x)).filter(Boolean).slice(0, 60) }))
       .filter((g) => g.title || g.people.length),
     motifColors: asArray(r.motifColors).map((x) => asString(x)).filter((c) => /^#[0-9a-f]{6}$/i.test(c)).slice(0, 6),
     faqs,
     keyPeople: asArray<unknown>(r.keyPeople).map(normalizePerson),
-    rsvpTableName: asString(r.rsvpTableName),
+    rsvpTableName: asText(r.rsvpTableName),
     occasion: (["wedding", "birthday", "anniversary", "baby", "engagement", "other"] as const).find((o) => o === r.occasion),
     custom: normalizeCustom(r.custom),
   };

@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createClient } from "@supabase/supabase-js";
 import { esc } from "./_lib/email.js";
+import { fixOrdinals } from "./_lib/ordinals.js";
 import { sitemap } from "./_lib/sitemap.js";
 import { qrHandler } from "./_lib/qr.js";
 import { FACEBOOK_REVIEWS_URL, readReviewToken } from "./_lib/support-mail.js";
@@ -60,7 +61,8 @@ function describe(c: Content, ended: boolean) {
   const kind = c.occasion === "baby" ? BABY[c.custom?.babyEvent ?? ""] ?? "Christening" : c.occasion ? KIND[c.occasion] ?? "" : "";
   const facts = [kind, [longDate(c.eventDate), timeOf(c.eventDate)].filter(Boolean).join(", "), where].filter(Boolean).join(" · ");
   const ask = ended ? "Thank you for celebrating with us." : "Tap for the details and to RSVP.";
-  return { title, description: facts ? `${facts}. ${ask}` : ask };
+  // what the host typed, with "21th" as "21st" (as on the site itself)
+  return { title: fixOrdinals(title), description: fixOrdinals(facts ? `${facts}. ${ask}` : ask) };
 }
 
 /** "6:00 PM" from "2026-12-19T18:00"; "" without a time. */
@@ -79,7 +81,7 @@ function artCardOf(c: Content, pres: Presentation | undefined): ArtCard | null {
   const day = /^\d{4}-\d{2}-\d{2}/.test(c.eventDate ?? "")
     ? new Date(`${c.eventDate!.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })
     : "";
-  return { templateId, title, when: [day, timeOf(c.eventDate)].filter(Boolean).join(" · "), where: c.primaryLocation?.name?.trim() ?? "" };
+  return { templateId, title: fixOrdinals(title), when: [day, timeOf(c.eventDate)].filter(Boolean).join(" · "), where: fixOrdinals(c.primaryLocation?.name?.trim() ?? "") };
 }
 
 /** The photo guests see first: the design's cover photo, else the first photo in the couple's order. */

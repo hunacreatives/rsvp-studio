@@ -4,6 +4,7 @@ import { getTemplateDefinition } from "../engine/registry";
 import { preloadAllTemplates } from "../engine/lazyTemplate";
 import { useTemplateCatalog } from "../engine/catalog";
 import { resolveTemplate } from "../engine/render";
+import { normalizeEventContent } from "../content/normalize";
 import { editorGroups } from "./ContentEditor";
 import DetailsPanel, { openPanelPage, startPanelStep } from "./DetailsPanel";
 import NextStepBar from "./components/NextStepBar";
@@ -465,7 +466,8 @@ export default function BuilderShellPage() {
           <div onClick={(e) => e.stopPropagation()}>
             <RsvpSampleContext.Provider value>
               <SiteCreditProvider value={{ show: true, slug }}>
-                <resolved.definition.component content={content} settings={resolved.settings} />
+                {/* exactly as the live site reads it ("21th" → "21st": content/ordinals.ts) */}
+                <resolved.definition.component content={{ ...normalizeEventContent(content), occasion: content.occasion }} settings={resolved.settings} />
               </SiteCreditProvider>
             </RsvpSampleContext.Provider>
           </div>
