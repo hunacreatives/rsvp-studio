@@ -306,6 +306,20 @@ const DEFAULT_SWATCHES = ["#a9cbd8", "#efe3c4", "#a8c79a", "#f3cf72"];
 const SKY = "#ecf4f8";
 /** the page's width on a computer or tablet: the widest phones' (styles.ts has the same) */
 const COLUMN = 430;
+/** Shown as a phone on a computer: wide enough, and a mouse (not a tablet held sideways). */
+const DESK_QUERY = "(min-width: 860px) and (hover: hover)";
+/** The phone's height on a computer (Rotunda's: at most 880px, 92% of the window); 0 when not on one. */
+const deskHeight = () => (window.matchMedia(DESK_QUERY).matches ? Math.round(Math.min(880, window.innerHeight * 0.92)) : 0);
+/**
+ * The stylesheet for the phone on a computer: every screen height (svh, and the 100vh in --lp-vmax)
+ * becomes that much of the phone's height, in plain px so the scroll-run animations stay on the
+ * compositor as they are on a phone; and the scroll they run on is the phone's own (--lp-page), not
+ * the window's. On a phone the stylesheet is used as it is.
+ */
+const deskCss = (h: number) =>
+  LP_CSS.replace(/(\d*\.?\d+)svh/g, (_m, n: string) => `${((Number(n) * h) / 100).toFixed(2)}px`)
+    .replace(/100vh/g, `${h}px`)
+    .replace(/scroll\(root block\)/g, "--lp-page");
 
 const DEFAULT_LETTER =
   "A year ago, a little prince landed on our planet and made everything brighter. Every giggle, every first and every sleepy cuddle has been a gift we never knew we were waiting for.\n\nNow he is turning one, and we would be so happy to have you with us as we celebrate him. Come as you are, bring your warmest wishes, and help us make his very first birthday a day to remember.";
@@ -319,6 +333,36 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
   const page = live || demo;
   const moving = !reduced && !E && !gallery;
   const rootRef = useRef<HTMLDivElement>(null);
+  // On a computer (wide, with a mouse) the published page and the design preview show as a phone on
+  // the right, with "Best opened on your phone" and a QR code on the left, as Rotunda does. The story
+  // then scrolls inside that phone (scrollRef), and its screen-height sizes follow the phone's height
+  // (deskCss). desk: the phone's height in px, 0 when it's not shown that way.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const framed = page && !E && !gallery;
+  const [desk, setDesk] = useState(() => (framed && typeof window !== "undefined" ? deskHeight() : 0));
+  const [qr, setQr] = useState("");
+  useEffect(() => {
+    if (!framed) return;
+    const mq = window.matchMedia(DESK_QUERY);
+    const on = () => setDesk(deskHeight());
+    mq.addEventListener("change", on);
+    window.addEventListener("resize", on);
+    return () => {
+      mq.removeEventListener("change", on);
+      window.removeEventListener("resize", on);
+    };
+  }, [framed]);
+  useEffect(() => {
+    if (!desk || qr) return;
+    let off = false;
+    import("qrcode")
+      .then((QR) => QR.toDataURL(window.location.href.split("#")[0], { margin: 0, width: 296, color: { dark: "#5d8194", light: "#00000000" } }))
+      .then((u) => !off && setQr(u))
+      .catch(() => {});
+    return () => {
+      off = true;
+    };
+  }, [desk, qr]);
   const [boot] = useState(() => page && moving && (typeof window === "undefined" || window.location.hash !== "#rsvp"));
   // sealed: the prelude, waiting for the tap; opening: the flight, on its own; reading: the plane scene,
 // then the guest scrolls on through the clouds to the rest of the invitation (the cover stays, run by
@@ -401,14 +445,15 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
           else el.setAttribute("data-lp-still", "");
         }
       },
-      { rootMargin: "60% 0px 60% 0px" },
+      // (in the phone on a computer, the phone is what scrolls: the half screen ahead is the phone's)
+      { root: desk ? scrollRef.current : null, rootMargin: "60% 0px 60% 0px" },
     );
     root.querySelectorAll<HTMLElement>(".lp-sec, .lp-end, .lp-hero").forEach((n) => io.observe(n));
     return () => {
       io.disconnect();
       root.querySelectorAll("[data-lp-still]").forEach((n) => n.removeAttribute("data-lp-still"));
     };
-  }, [page, moving, orderKey]);
+  }, [page, moving, orderKey, desk]);
 
   // The browser round the page in its sky: the phone's status bar and Safari's toolbar take their colour
   // from the theme colour and the page behind, so both are set to the sky while it's open (not in
@@ -440,9 +485,11 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
   // or Enter / Space; the page can't scroll until the plane scene is there
   useEffect(() => {
     if (phase === "open" || phase === "reading") return;
-    const html = document.documentElement, prev = html.style.overflow;
+    // what scrolls: the page, or the phone on a computer
+    const box = desk ? scrollRef.current : null;
+    const html = box ?? document.documentElement, prev = html.style.overflow;
     html.style.overflow = "hidden";
-    window.scrollTo(0, 0);
+    (box ?? window).scrollTo(0, 0);
     if (phase === "opening") {
       const t = window.setTimeout(() => setPhase("reading"), READY_MS);
       return () => {
@@ -460,7 +507,7 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
       evs.forEach((ev) => window.removeEventListener(ev, go));
       html.style.overflow = prev;
     };
-  }, [phase]);
+  }, [phase, desk]);
   // The plane scene onwards runs on the guest's scroll, so they can read it for as long as they like:
   // it's the page's first screen, and scrolling on carries it up and away; --lp-p (0 to 1 over that
   // screen) sets how far each of its depths has risen, and data-landed (p = 1: it's gone) rests its
@@ -479,9 +526,14 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
     const flag = (k: string, on: boolean) => {
       if (root.hasAttribute(k) !== on) on ? root.setAttribute(k, "") : root.removeAttribute(k);
     };
+    // what scrolls: the page, or the phone on a computer
+    const box = desk ? scrollRef.current : null;
+    const scroller: HTMLElement | Window = box ?? window;
+    const top = () => (box ? box.scrollTop : window.scrollY);
     const update = () => {
       raf = 0;
-      const p = Math.min(1, Math.max(0, window.scrollY / Math.max(1, run.offsetHeight)));
+      const y = top();
+      const p = Math.min(1, Math.max(0, y / Math.max(1, run.offsetHeight)));
       // (where the scroll drives the plane scene in CSS, nothing here touches what's seen: the flags
       // below only rest its animations once it's gone and let taps through to the letter)
       if (!onScrollTimeline) cover?.style.setProperty("--lp-p", p.toFixed(4));
@@ -489,7 +541,7 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
       // the cloud transition, from a third of the way down the plane scene's screen and over about a
       // fifth of it (VEIL_FROM, VEIL_SPAN; the CSS has the same): rises, covers (the swap underneath,
       // data-covered, which the CSS does itself where it can), and clears as the letter comes up
-      const v = Math.min(1, Math.max(0, (window.scrollY - VEIL_FROM * run.offsetHeight) / Math.max(1, VEIL_SPAN * run.offsetHeight)));
+      const v = Math.min(1, Math.max(0, (y - VEIL_FROM * run.offsetHeight) / Math.max(1, VEIL_SPAN * run.offsetHeight)));
       if (!onScrollTimeline) veil?.style.setProperty("--lp-v", v.toFixed(4));
       flag("data-covered", v >= 0.5);
     };
@@ -497,7 +549,7 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
       if (!raf) raf = requestAnimationFrame(update);
     };
     update();
-    window.addEventListener("scroll", onScroll, { passive: true });
+    scroller.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     // the CSS takes over the scroll two frames from now (data-sd), once the page, held still through the
     // opening, is scrolling again: animations started on the scroll in the same frame stay off the
@@ -505,12 +557,12 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
     let sd = 0;
     if (onScrollTimeline) sd = requestAnimationFrame(() => (sd = requestAnimationFrame(() => flag("data-sd", true))));
     return () => {
-      window.removeEventListener("scroll", onScroll);
+      scroller.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       if (raf) cancelAnimationFrame(raf);
       if (sd) cancelAnimationFrame(sd);
     };
-  }, [phase]);
+  }, [phase, desk]);
   useEffect(() => {
     if (live && window.location.hash === "#rsvp") setTimeout(() => document.getElementById("rsvp")?.scrollIntoView({ block: "start" }), 300);
   }, [live]);
@@ -983,9 +1035,9 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
     </footer>
   );
 
-  return (
+  const site = (
     <div ref={rootRef} className={cls} style={vars}>
-      <style>{LP_CSS}</style>
+      <style>{desk ? deskCss(desk) : LP_CSS}</style>
       <div className="lp-col">
         {phase !== "open" ? (
           // a button only while it waits for the tap: after, it's the scene the guest scrolls past, and a
@@ -1218,4 +1270,55 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
       </div>
     </div>
   );
+  if (!framed) return site;
+
+  // On a computer: the phone on the right (the page scrolls inside it), the words and the QR code on
+  // the left. A scroll over the left side still scrolls the phone. The phone's frame is always there
+  // on the published page and the design preview, just switched off (display: contents) on a phone,
+  // so a window crossing the line (resized, devtools docked) doesn't rebuild the page under the guest
+  // and lose where its scroll-run scenes were.
+  return (
+    <div
+      className={desk ? "lp-desk" : "lp-desk lp-desk--off"}
+      style={desk ? { ["--lp-ph" as string]: `${desk}px`, ["--lp-pw" as string]: `${Math.round((desk * 390) / 844)}px` } : undefined}
+      onWheel={(e) => {
+        const box = desk ? scrollRef.current : null;
+        if (box && !box.contains(e.target as Node)) box.scrollBy({ top: e.deltaY });
+      }}
+    >
+      <style>{LP_DESK_CSS}</style>
+      {desk ? (
+        <aside className="lp-desk__aside">
+          {name ? <p className="lp-desk__name">{name}</p> : null}
+          <p className="lp-desk__k">Best opened on your phone</p>
+          <p className="lp-desk__t">This invitation is made for a phone. Scan the code with your camera to open it there, or explore it right here.</p>
+          {qr ? <img src={qr} alt="QR code that opens this invitation" /> : null}
+        </aside>
+      ) : null}
+      <div className="lp-desk__phone">
+        <div ref={scrollRef} className="lp-desk__scroll">
+          {site}
+        </div>
+      </div>
+    </div>
+  );
 }
+
+// The computer's view (above): the sky round the phone, and the phone itself. Its transform makes it
+// the frame the cover and the cloud wall (position: fixed, styles.ts) fill, as a phone's screen is
+// on a phone; it doesn't scroll itself, so they stay put while the page scrolls inside it.
+const LP_DESK_CSS = `
+.lp-desk{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:clamp(48px,8vw,140px);padding:0 24px;
+  background:linear-gradient(180deg,#f3f8fb 0,#ecf4f8 40%,#e8f2f7 100%);color:#4f6b79;}
+.lp-desk__aside{max-width:340px;text-align:left;}
+.lp-desk__name{margin:0 0 18px;font:400 64px/1.05 "Great Vibes","Snell Roundhand",cursive;color:#6c91a3;}
+.lp-desk__k{margin:0;font:600 13px/1.8 "Cormorant SC","Cormorant Garamond",Georgia,serif;letter-spacing:.28em;color:#5d8194;}
+.lp-desk__t{margin:14px 0 26px;font:500 18px/1.6 "Cormorant Garamond",Georgia,serif;}
+.lp-desk__aside img{display:block;width:148px;height:148px;}
+.lp-desk__phone{position:relative;flex:none;width:var(--lp-pw);height:var(--lp-ph);overflow:hidden;transform:translateZ(0);border-radius:44px;
+  background:#ecf4f8;box-shadow:0 0 0 1px rgba(108,145,163,.2),0 30px 80px -30px rgba(58,87,103,.4);}
+.lp-desk__scroll{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;scroll-timeline:--lp-page block;}
+.lp-desk__scroll::-webkit-scrollbar{display:none;}
+/* on a phone: no frame at all, the page is the page */
+.lp-desk--off,.lp-desk--off .lp-desk__phone,.lp-desk--off .lp-desk__scroll{display:contents;}
+`;
