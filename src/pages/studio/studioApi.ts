@@ -1035,3 +1035,32 @@ export async function saveSaveTheDate(eventId: string, std: SaveTheDate, live: b
   }
   return data as string;
 }
+
+// ── Instagram (supabase/instagram.sql, api/_lib/instagram.ts) ─────────────────
+export type InstagramStatus = {
+  configured: boolean;
+  connected: boolean;
+  username: string | null;
+  connectedAt: string | null;
+  expiresAt: string | null;
+  lastError: string | null;
+  lastErrorAt: string | null;
+};
+async function instagramCall(method: "GET" | "POST" | "DELETE") {
+  const { data } = await supabase.auth.getSession();
+  const res = await fetch("/api/instagram/connect", { method, headers: { Authorization: `Bearer ${data.session?.access_token ?? ""}` } });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((json as { error?: string }).error ?? "Couldn’t reach the server.");
+  return json;
+}
+/** null = not deployed yet / offline. */
+export async function loadInstagramStatus(): Promise<InstagramStatus | null> {
+  try {
+    return (await instagramCall("GET")) as InstagramStatus;
+  } catch {
+    return null;
+  }
+}
+/** Instagram's login page, to send the browser to. */
+export const startInstagramConnect = async () => ((await instagramCall("POST")) as { url: string }).url;
+export const disconnectInstagram = async () => void (await instagramCall("DELETE"));

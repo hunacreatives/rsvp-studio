@@ -71,6 +71,22 @@
       "destination": "/api/invite-page?op=sitemap"
     },
     {
+      "source": "/api/instagram",
+      "destination": "/api/invite-page?op=instagram"
+    },
+    {
+      "source": "/api/instagram/photo/:id.jpg",
+      "destination": "/api/invite-page?op=instagram-photo&id=:id"
+    },
+    {
+      "source": "/api/instagram/connect",
+      "destination": "/api/invite-page?op=instagram-connect"
+    },
+    {
+      "source": "/api/instagram/callback",
+      "destination": "/api/invite-page?op=instagram-callback"
+    },
+    {
       "source": "/api/site-health",
       "destination": "/api/pay-checkout?op=site-health"
     },

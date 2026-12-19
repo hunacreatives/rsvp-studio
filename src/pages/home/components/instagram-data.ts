@@ -1,6 +1,6 @@
-// Pulled from instagram.com/rsvpstudioo — images mirrored into /public/instagram
-// so the grid doesn't depend on Instagram's expiring CDN URLs.
-// Refresh: re-render the profile with headless Chrome, re-download post thumbs.
+// The homepage's Instagram strip shows the live account (/api/instagram, connected in
+// Studio → Website). These saved posts (Sept 2026, images in /public/instagram) are only the
+// fallback: before Instagram is connected, or when it doesn't answer.
 
 export const IG_PROFILE = {
   handle: "rsvpstudioo",

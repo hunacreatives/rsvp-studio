@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createClient } from "@supabase/supabase-js";
 import { esc } from "./_lib/email.js";
 import { fixOrdinals } from "./_lib/ordinals.js";
+import { instagramCallbackHandler, instagramConnectHandler, instagramFeedHandler, instagramPhotoHandler } from "./_lib/instagram.js";
 import { sitemap } from "./_lib/sitemap.js";
 import { qrHandler } from "./_lib/qr.js";
 import { FACEBOOK_REVIEWS_URL, readReviewToken } from "./_lib/support-mail.js";
@@ -195,6 +196,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
   // /og/<slug>.jpg: the link preview's photo, from our own domain (see ogImage).
   if (req.query.op === "og") return ogImage(req, res);
+  // /api/instagram…: the homepage's Instagram strip and its Studio connection (_lib/instagram.ts).
+  if (req.query.op === "instagram") return instagramFeedHandler(req, res);
+  if (req.query.op === "instagram-photo") return instagramPhotoHandler(req, res);
+  if (req.query.op === "instagram-connect") return instagramConnectHandler(req, res);
+  if (req.query.op === "instagram-callback") return instagramCallbackHandler(req, res);
   const host = String(req.headers["x-forwarded-host"] ?? req.headers.host ?? "");
   const origin = `https://${host}`;
   let slug = String(req.query.slug ?? "").toLowerCase();

@@ -1,8 +1,36 @@
+import { useEffect, useState } from "react";
 import { Reveal } from "@/lib/Reveal";
-import { IG_PROFILE, IG_POSTS } from "./instagram-data";
+import { IG_PROFILE, IG_POSTS, type IgPost } from "./instagram-data";
+
+const SHOW = 6;
+
+/**
+ * The latest posts on @rsvpstudioo, once Instagram is connected in Studio → Website (api/_lib/instagram.ts);
+ * until then, or if Instagram doesn't answer, the photos saved in instagram-data.ts.
+ */
+function useInstagramPosts(): IgPost[] | null {
+  const [posts, setPosts] = useState<IgPost[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/instagram")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { connected?: boolean; posts?: IgPost[] } | null) => {
+        if (live) setPosts(j?.connected && j.posts?.length ? j.posts : IG_POSTS);
+      })
+      .catch(() => {
+        if (live) setPosts(IG_POSTS);
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+  return posts;
+}
 
 export default function InstagramStrip() {
-  const posts = IG_POSTS.slice(0, 6);
+  const loaded = useInstagramPosts();
+  // Until the answer arrives: empty tiles of the same size, so nothing jumps.
+  const posts: (IgPost | null)[] = loaded ? loaded.slice(0, SHOW) : Array.from({ length: SHOW }, () => null);
 
   return (
     <section className="py-20 md:py-24" style={{ background: "var(--warm-white)" }}>
@@ -25,7 +53,10 @@ export default function InstagramStrip() {
 
       <div className="container-x mt-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-4">
         {posts.map((post, i) => (
-          <Reveal key={post.url} delay={i * 0.05}>
+          <Reveal key={post?.url ?? i} delay={i * 0.05}>
+            {!post ? (
+              <span className="block aspect-[4/5] rounded-xl bg-[var(--line)] opacity-40" aria-hidden />
+            ) : (
             <a
               href={post.url}
               target="_blank"
@@ -43,6 +74,7 @@ export default function InstagramStrip() {
                 <i className="ri-instagram-line text-2xl" />
               </span>
             </a>
+            )}
           </Reveal>
         ))}
       </div>

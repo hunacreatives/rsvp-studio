@@ -4,6 +4,7 @@ import { StudioHeader } from "../StudioLayout";
 import BannerCard from "../BannerCard";
 import SourcesCard from "../SourcesCard";
 import SiteHealthCard from "../SiteHealthCard";
+import InstagramCard from "../InstagramCard";
 import { loadFreeSiteStats, type FreeSiteStats } from "../studioApi";
 
 // Studio → Website: thersvpstudio.com itself — is it up, where visitors and signups come from,
@@ -19,7 +20,7 @@ export default function WebsitePage() {
 
   return (
     <>
-      <StudioHeader title="Website" sub="How thersvpstudio.com is doing, and the banner across the top." />
+      <StudioHeader title="Website" sub="How thersvpstudio.com is doing, the banner across the top, and the Instagram photos." />
       <SiteHealthCard demo={demo} />
       {freeSites ? (
         <section className="mt-5 min-w-0 rounded-[22px] border border-[var(--line)] bg-white px-5 py-4">
@@ -46,6 +47,7 @@ export default function WebsitePage() {
       ) : null}
       <SourcesCard />
       <BannerCard />
+      <InstagramCard demo={demo} />
     </>
   );
 }
