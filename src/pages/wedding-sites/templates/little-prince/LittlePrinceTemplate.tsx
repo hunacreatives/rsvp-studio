@@ -121,7 +121,7 @@ const SWOOP: CSSProperties[] = SWOOP_BIRDS.map((b) => ({
   ["--s" as string]: b.s,
   ["--at" as string]: `${b.at + 0.05}s`,
   ["--d" as string]: `${b.d}s`,
-  ["--rise" as string]: `${-b.rise}svh`,
+  ["--rise" as string]: `calc(${-b.rise} * var(--lp-sh, 1svh))`,
   ["--b" as string]: `${b.b}px`,
   ["--fl" as string]: `${b.fl}s`,
   ["--fd" as string]: `${b.fd}s`,
@@ -277,7 +277,7 @@ const FLOCK: CSSProperties[] = FLOCK_BIRDS.map((b) => ({
   ["--s" as string]: b.s,
   ["--x0" as string]: `calc(${b.x0} * var(--lp-vw))`,
   ["--x1" as string]: `calc(${b.x1} * var(--lp-vw))`,
-  ["--dy" as string]: `${b.dy}svh`,
+  ["--dy" as string]: `calc(${b.dy} * var(--lp-sh, 1svh))`,
   ["--at" as string]: `${b.at}s`,
   ["--tilt" as string]: `${b.tilt}deg`,
   ["--fl" as string]: `${b.fl}s`,
@@ -569,6 +569,9 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
 
   const longest = Math.max(5, ...name.split(/\s+/).map((w) => w.length));
   const vars = {
+    // a hundredth of the screen's height, for the inline styles' heights (the clouds' and birds'): the
+    // phone's own on a computer (deskCss does the same for the stylesheet); unset on a phone, so 1svh
+    ...(desk ? { ["--lp-sh" as string]: `${desk / 100}px` } : {}),
     ["--lp-ink" as string]: theme.ink,
     ["--lp-muted" as string]: theme.muted,
     ["--lp-display" as string]: theme.displayFont,
@@ -1223,7 +1226,7 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
                     src={(v.b ?? 0) >= 4 ? ART.cloudBlur : ART.cloudSoft}
                     alt=""
                     decoding="async"
-                    style={{ ["--x" as string]: `calc(${v.x} * var(--lp-vw))`, ["--y" as string]: `${v.y}svh`, ["--w" as string]: `calc(${(v.b ?? 0) >= 4 ? v.w * BLUR_PAD : v.w} * var(--lp-vmax))`, ["--r" as string]: `${v.r ?? 0}deg` }}
+                    style={{ ["--x" as string]: `calc(${v.x} * var(--lp-vw))`, ["--y" as string]: `calc(${v.y} * var(--lp-sh, 1svh))`, ["--w" as string]: `calc(${(v.b ?? 0) >= 4 ? v.w * BLUR_PAD : v.w} * var(--lp-vmax))`, ["--r" as string]: `${v.r ?? 0}deg` }}
                   />
                 ))}
               </div>
