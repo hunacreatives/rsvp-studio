@@ -9,6 +9,7 @@ import { claimGuestConfirmation, isPremium, recordRsvpEmails } from "./_lib/rsvp
 import { captureError } from "./_lib/sentry.js";
 import { guestPhotoHandler } from "./_lib/guest-photos.js";
 import { wishPhotoHandler } from "./_lib/bunot-wish-photos.js";
+import { agreementHandler } from "./_lib/package-agreement.js";
 import { guestConfirmation, hostSender, type GuestContent, type GuestPresentation } from "./_lib/guest-mail.js";
 import { layout } from "./_lib/support-mail.js";
 import { confirmText, hostAlertText, sendTexts, shortWhen } from "./_lib/sms.js";
@@ -69,6 +70,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.query.op === "photo-url" || req.query.op === "photo-done") return guestPhotoHandler(supabaseAdmin, req, res);
   // Bunot wishlists: a photo for a wish (/bunot/…).
   if (req.query.op === "wish-photo-url") return wishPhotoHandler(supabaseAdmin, req, res);
+  // A bespoke client's package page and its signing (/package/<token>).
+  if (req.query.op === "agreement" || req.query.op === "agreement-sign") return agreementHandler(supabaseAdmin, req, res);
   if (req.method !== "POST") {
     res.status(405).json({ error: "Method not allowed" });
     return;

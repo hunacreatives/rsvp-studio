@@ -51,6 +51,7 @@ const SECTIONS: { title?: string; items: NavItem[] }[] = [
     title: "Money",
     items: [
       { to: "/studio/invoices", label: "Invoices", icon: "ri-file-list-3-line" },
+      { to: "/studio/agreements", label: "Agreements", icon: "ri-draft-line" },
       // Revenue is the owner's; Costs the owner's and the partners' shared login. Opens whichever they can see.
       { to: "/studio/revenue", label: "Finances", icon: "ri-line-chart-line", also: ["/studio/costs"], show: (a) => a.owner || a.costs },
     ],
