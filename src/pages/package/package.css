@@ -332,3 +332,31 @@ a.pk-sign, a.pk-ghost { text-decoration: none; display: inline-flex; align-items
 .pk-form__add input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .pk-form__after { font-size: 14px; color: var(--slate); font-style: italic; }
 .pk-form__or { font-size: 13px; color: var(--slate); margin-top: 2px; }
+
+/* UI fixes (Dec 21): one column when there's no photo, a plain thank-you line, thin-bezel phones,
+   the gift as its photograph, plain labels instead of uppercase eyebrows. */
+.pk-cover:not(.pk-cover--photo) { grid-template-columns: 1fr !important; }
+.pk-cover__thanks { margin-top: 22px; font-size: 17px; color: #3c3d57; }
+.pk-phone { width: min(100%, 300px); aspect-ratio: 280 / 600; padding: 7px; border-radius: 42px; background: #15161c; box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 30px 50px -24px rgba(0,7,39,.45); position: relative; }
+.pk-phone::before { content: ""; position: absolute; top: 15px; left: 50%; width: 26%; height: 16px; transform: translateX(-50%); border-radius: 999px; background: #15161c; z-index: 1; }
+.pk-phone img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 35px; display: block; }
+.pk-phone--small { width: auto; height: clamp(170px, 26vw, 300px); padding: 4px; border-radius: 24px; }
+.pk-phone--small::before { top: 9px; height: 9px; }
+.pk-phone--small img { border-radius: 20px; }
+.pk-gift__art { padding: 0 !important; background: none !important; overflow: hidden; border-radius: 6px; }
+.pk-gift__art img { width: 100% !important; filter: none !important; }
+.pk-doc__label { font-size: 14px; color: var(--slate); }
+.pk-everywhere { order: 3; }
+.pk-steps__when, .pk-count { text-transform: none !important; letter-spacing: 0 !important; font-size: 13.5px !important; }
+.pk-cover:not(.pk-cover--photo) { text-align: center; justify-items: center; }
+.pk-cover:not(.pk-cover--photo) .pk-count { border-top: 0; padding-top: 0; color: var(--slate); font-weight: 400; }
+.pk-cover:not(.pk-cover--photo) .pk-logo { display: block; margin-left: auto; margin-right: auto; }
+
+/* Even line breaks: headings and leads balanced, paragraphs without a lone last word. */
+.pk-h2, .pk-lead, .pk-names, .pk-note__text, .pk-cover__thanks, .pk-nx__title, .pk-next__title, .pk-overview__name { text-wrap: balance; }
+.pk-body, .pk-note__lead, .pk-overview__sum, .pk-next__body, .pk-nx__body, .pk-small, .pk-includes li, .pk-doc__terms li, .pk-form__hint, .pk-extra__inc { text-wrap: pretty; }
+.pk-piece__text { min-width: 0; max-width: 34rem; }
+.pk-lead { max-width: 26em; }
+/* …and everywhere else on these pages. */
+.pk :is(h1, h2, h3, figcaption, dt, .pk-signstep, .pk-thanks__title) { text-wrap: balance; }
+.pk :is(p, li, dd, td, td span, label span) { text-wrap: pretty; }

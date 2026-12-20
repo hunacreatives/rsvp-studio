@@ -181,23 +181,18 @@ function Steps({ a, token, onChange }: { a: Row; token: string; onChange: (a: Ro
           ) : null}
         </ol>
 
-        {wedding ? (
-          <div className="pk-usual">
-            <p className="pk-usual__title">The usual timings for your wedding</p>
-            <p className="pk-usual__sub">You choose your own dates. These are what most couples go by.</p>
-            <dl>
-              {usualDates(wedding).map((u) => (
-                <div key={u.key}>
-                  <dt>{u.label}</dt>
-                  <dd>
-                    {u.when.getTime() < Date.now() ? "As soon as it’s ready" : fmt(u.when)}
-                    <span>{u.note}</span>
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        ) : null}
+        <div className="pk-usual">
+          <p className="pk-usual__title">The usual timeline for a wedding</p>
+          <p className="pk-usual__sub">You choose your own dates. This is what most couples go by.</p>
+          <dl>
+            {usualDates(new Date()).map((u) => (
+              <div key={u.key}>
+                <dt>{u.label}</dt>
+                <dd>{u.note}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
 
         <p className="pk-small">
           <Link to={`/package/${token}`}>See your package again</Link>
@@ -239,7 +234,7 @@ function StageForm({
   wedding: Date | null;
   onSaved: (a: Row) => void;
 }) {
-  const usual = wedding ? Object.fromEntries(usualDates(wedding).map((u) => [u.key, u.when])) : {};
+  const usualNote: Record<string, string> = Object.fromEntries(usualDates(new Date()).map((u) => [u.key, u.note]));
   const saved = a.details?.[stage.id] ?? {};
   // A few answers we already know.
   const known: Answers = {
@@ -373,15 +368,8 @@ function StageForm({
               onChange={(e) => set(f.key, e.target.value)}
             />
           )}
-          {f.usual && usual[f.usual] ? (
-            <span className="pk-form__hint">
-              Usually around {fmt(usual[f.usual] as Date)}.{" "}
-              {!v[f.key] && (usual[f.usual] as Date).getTime() > Date.now() ? (
-                <button type="button" onClick={() => set(f.key, iso(usual[f.usual!] as Date))}>
-                  Use this date
-                </button>
-              ) : null}
-            </span>
+          {f.usual && usualNote[f.usual] ? (
+            <span className="pk-form__hint">Usually {usualNote[f.usual].toLowerCase()}.</span>
           ) : f.hint && f.type !== "photos" ? (
             <span className="pk-form__hint">{f.hint}</span>
           ) : f.type === "photos" ? (

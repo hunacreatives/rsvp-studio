@@ -67,6 +67,15 @@ const DESIGNS = [
   { slug: "by-the-sea", name: "By the Sea" },
 ];
 
+/** The usual wedding timeline, as time before the day (no calendar dates: Francis, Dec 21). */
+const USUAL = [
+  { label: "Save the date goes out", note: "6 to 8 months before" },
+  { label: "Website goes live", note: "With your save the date, or at least 3 months before" },
+  { label: "Printed invitations go out", note: "6 to 8 weeks before" },
+  { label: "RSVP deadline", note: "3 to 4 weeks before" },
+  { label: "Final headcount to your coordinator", note: "2 to 3 weeks before" },
+];
+
 const dateOf = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`);
 const fmtLong = (d: Date) => d.toLocaleDateString("en-PH", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
 const fmtShort = (d: Date) => d.toLocaleDateString("en-PH", { month: "short", day: "numeric" });
@@ -134,7 +143,6 @@ function Package({ a, token, onSigned }: { a: Agreement; token: string; onSigned
       <section className={`pk-cover ${a.photo_url ? "pk-cover--photo" : ""}`}>
         <div className="pk-cover__text">
           <img className="pk-logo" src="/brand/logotype-dark.webp" alt="The RSVP Studio" width={132} />
-          <p className="pk-eyebrow">Prepared for</p>
           <h1 className="pk-names">
             {a.name_b ? (
               <>
@@ -146,6 +154,7 @@ function Package({ a, token, onSigned }: { a: Agreement; token: string; onSigned
               names
             )}
           </h1>
+          <p className="pk-cover__thanks">Your {a.package_name || "package"}, from The RSVP Studio</p>
           {event ? <p className="pk-when">{fmtLong(event)}</p> : null}
           {place ? <p className="pk-where">{place}</p> : null}
           {daysToGo != null && daysToGo > 0 ? <p className="pk-count">{daysToGo} days to go</p> : null}
@@ -155,11 +164,7 @@ function Package({ a, token, onSigned }: { a: Agreement; token: string; onSigned
           <div className="pk-cover__photo">
             <img src={a.photo_url} alt={names} />
           </div>
-        ) : (
-          <div className="pk-cover__seal" aria-hidden>
-            <Seal a={a.name_a} b={a.name_b} />
-          </div>
-        )}
+        ) : null}
         <p className="pk-scroll" aria-hidden>
           Your package <i className="ri-arrow-down-line" />
         </p>
@@ -179,7 +184,6 @@ function Package({ a, token, onSigned }: { a: Agreement; token: string; onSigned
 
       {/* Everything, at a glance */}
       <section className="pk-section pk-overview">
-        <p className="pk-eyebrow">{a.package_name || "Your package"}</p>
         <Reveal as="h2" className="pk-h2">
           Everything we’re making for you
         </Reveal>
@@ -206,7 +210,7 @@ function Package({ a, token, onSigned }: { a: Agreement; token: string; onSigned
       {std ? (
         <section className="pk-section pk-piece">
           <div className="pk-piece__art pk-std-art">
-            <img src={std.id === "std-animated" ? "/services/monogram/phone-seal.png" : "/services/save-the-date/card-destiny.jpg"} alt="A save the date" />
+            {std.id === "std-animated" ? <Phone /> : <img src="/services/save-the-date/card-destiny.jpg" alt="A save the date" />}
           </div>
           <PieceText item={std} step={items.indexOf(std) + 1} accent={accent}>
             <p className="pk-body">The first thing your guests see, and the first thing we make. It goes out early, so everyone can save the date while we design the rest.</p>
@@ -234,15 +238,6 @@ function Package({ a, token, onSigned }: { a: Agreement; token: string; onSigned
             <p className="pk-body">
               It’s your stamp. It seals your website and its link preview, and it’s ready for everything you print and send after.
             </p>
-            {a.name_b ? (
-              <div className="pk-initials">
-                <Seal a={a.name_a} b={a.name_b} small />
-                <p>
-                  It starts with {initialOf(a.name_a)} and {initialOf(a.name_b)}.{" "}
-                  {mono.id === "monogram-crest" ? "We draw the rest from your story." : "We shape the rest with you."}
-                </p>
-              </div>
-            ) : null}
           </PieceText>
           <div className="pk-everywhere">
             <figure>
@@ -250,7 +245,7 @@ function Package({ a, token, onSigned }: { a: Agreement; token: string; onSigned
               <figcaption>On your invitations</figcaption>
             </figure>
             <figure>
-              <img src="/services/monogram/phone-seal.png" alt="" />
+              <Phone small />
               <figcaption>On your website</figcaption>
             </figure>
             <figure>
@@ -285,10 +280,9 @@ function Package({ a, token, onSigned }: { a: Agreement; token: string; onSigned
       {a.gift?.trim() ? (
         <section className="pk-section pk-gift">
           <div className="pk-gift__art">
-            <img src="/services/monogram/seal-r-pair.png" alt="" />
+            <img src="/package/seal-stamp-box.webp" alt="Our seal stamp, in its box" />
           </div>
           <div>
-            <p className="pk-eyebrow">A gift from us</p>
             <Reveal as="h2" className="pk-h2">
               Something to keep
             </Reveal>
@@ -299,50 +293,38 @@ function Package({ a, token, onSigned }: { a: Agreement; token: string; onSigned
 
       {/* How it unfolds */}
       <section className="pk-section pk-timeline">
-        <p className="pk-eyebrow">How it unfolds</p>
         <Reveal as="h2" className="pk-h2">
           One piece after another
         </Reveal>
         <ol className="pk-steps">
-          {steps.map((s) => (
+          {steps.map((s, k) => (
             <li key={s.item.id}>
               <span className="pk-steps__dot" />
-              <p className="pk-steps__when">Ready around {fmtShort(s.ready)}</p>
+              <p className="pk-steps__when">
+                Step {k + 1} · {s.item.ready}
+              </p>
               <p className="pk-steps__what">{s.item.name}</p>
-              <p className="pk-steps__ready">{s.item.ready}</p>
+              <p className="pk-steps__ready">{k === 0 ? "Starts once we have your details." : `Starts once your ${steps[k - 1].item.name.toLowerCase()} is approved and we have your details.`}</p>
             </li>
           ))}
-          {event ? (
-            <li className="pk-steps__day">
-              <span className="pk-steps__dot" />
-              <p className="pk-steps__when">{fmtLong(event)}</p>
-              <p className="pk-steps__what">Your day</p>
-            </li>
-          ) : null}
         </ol>
-        <p className="pk-small">Dates are estimates. Each one counts from the day we have your details for that piece, and you approve each piece before the next one starts.</p>
-        {event ? (
-          <div className="pk-usual">
-            <p className="pk-usual__title">The usual timings for your wedding</p>
-            <p className="pk-usual__sub">You choose your own dates. These are what most couples go by.</p>
-            <dl>
-              {usualDates(event).map((u) => (
-                <div key={u.key}>
-                  <dt>{u.label}</dt>
-                  <dd>
-                    {u.when.getTime() < Date.now() ? "As soon as it’s ready" : fmtShort(u.when)}
-                    <span>{u.note}</span>
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        ) : null}
+        <p className="pk-small">Turnaround times are business days unless noted, counted from the day we have your details for that piece. You approve each piece before the next one starts.</p>
+        <div className="pk-usual">
+          <p className="pk-usual__title">The usual timeline for a wedding</p>
+          <p className="pk-usual__sub">You choose your own dates. This is what most couples go by.</p>
+          <dl>
+            {USUAL.map((u) => (
+              <div key={u.label}>
+                <dt>{u.label}</dt>
+                <dd>{u.note}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </section>
 
       {/* What we'll ask for, in order */}
       <section className="pk-section pk-needs">
-        <p className="pk-eyebrow">From you</p>
         <Reveal as="h2" className="pk-h2">
           What we’ll ask you for
         </Reveal>
@@ -369,7 +351,6 @@ function Package({ a, token, onSigned }: { a: Agreement; token: string; onSigned
       {/* Printed stationery: optional, quoted separately */}
       {a.extras.length ? (
         <section className="pk-section pk-extras">
-          <p className="pk-eyebrow">Optional</p>
           <Reveal as="h2" className="pk-h2">
             Printed invitations
           </Reveal>
@@ -391,7 +372,6 @@ function Package({ a, token, onSigned }: { a: Agreement; token: string; onSigned
 
       {/* After you sign */}
       <section className="pk-section pk-after">
-        <p className="pk-eyebrow">After you sign</p>
         <Reveal as="h2" className="pk-h2">
           Your next steps
         </Reveal>
@@ -485,12 +465,18 @@ function NextSteps({ a, stages }: { a: Agreement; stages: Stage[] }) {
   );
 }
 
+/** A phone with a thin bezel, showing a site's opening screen. */
+function Phone({ small = false }: { small?: boolean }) {
+  return (
+    <div className={`pk-phone ${small ? "pk-phone--small" : ""}`}>
+      <img src="/package/phone-screen.webp" alt="" />
+    </div>
+  );
+}
+
 function PieceText({ item, step, accent, wide = false, children }: { item: PackageItem; step: number; accent: string; wide?: boolean; children?: React.ReactNode }) {
   return (
     <div className={`pk-piece__text ${wide ? "pk-piece__text--wide" : ""}`}>
-      <p className="pk-eyebrow" style={{ color: accent }}>
-        {String(step).padStart(2, "0")} · {item.name}
-      </p>
       <Reveal as="h2" className="pk-h2">
         {item.title}
       </Reveal>
@@ -511,18 +497,6 @@ function PieceText({ item, step, accent, wide = false, children }: { item: Packa
   );
 }
 
-/** Their initials, pressed into a seal in their colour. Not their monogram: that's drawn for them. */
-function Seal({ a, b, small = false }: { a: string; b?: string | null; small?: boolean }) {
-  return (
-    <div className={`pk-seal ${small ? "pk-seal--small" : ""}`}>
-      <span>
-        {initialOf(a)}
-        {b ? <em>&amp;</em> : null}
-        {b ? initialOf(b) : null}
-      </span>
-    </div>
-  );
-}
 
 function AgreementSection({ a, token, names, items, onSigned }: { a: Agreement; token: string; names: string; items: PackageItem[]; onSigned: (a: Agreement) => void }) {
   const [name, setName] = useState("");
@@ -569,7 +543,6 @@ function AgreementSection({ a, token, names, items, onSigned }: { a: Agreement; 
       <div className="pk-doc invoice-print">
         <div className="pk-doc__head">
           <img src="/brand/logotype-dark.webp" alt="The RSVP Studio" width={120} />
-          <p className="pk-eyebrow">Package agreement</p>
         </div>
         <h2 className="pk-h2 pk-doc__title">{names}</h2>
         <p className="pk-doc__between">
@@ -724,16 +697,14 @@ function AgreementSection({ a, token, names, items, onSigned }: { a: Agreement; 
 
 function sample(): Agreement {
   const items = BEST.map(itemById).filter((i): i is PackageItem => !!i);
-  const inMonths = new Date();
-  inMonths.setMonth(inMonths.getMonth() + 5);
   return {
     status: "draft",
     name_a: "Bianca",
     name_b: "Rafael",
     event_type: "wedding",
-    event_date: inMonths.toLocaleDateString("en-CA"),
-    venue: "The Garden Chapel",
-    city: "Cebu",
+    event_date: null,
+    venue: null,
+    city: null,
     colours: ["#7a8b6f", "#e9dcc9"],
     photo_url: null,
     note: null,
