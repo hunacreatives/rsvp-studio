@@ -71,7 +71,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Bunot wishlists: a photo for a wish (/bunot/…).
   if (req.query.op === "wish-photo-url") return wishPhotoHandler(supabaseAdmin, req, res);
   // A bespoke client's package page and its signing (/package/<token>).
-  if (req.query.op === "agreement" || req.query.op === "agreement-sign") return agreementHandler(supabaseAdmin, req, res);
+  if (typeof req.query.op === "string" && req.query.op.startsWith("agreement")) return agreementHandler(supabaseAdmin, req, res);
   if (req.method !== "POST") {
     res.status(405).json({ error: "Method not allowed" });
     return;

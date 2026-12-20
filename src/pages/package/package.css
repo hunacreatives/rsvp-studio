@@ -251,3 +251,84 @@
 .pk-gift__art img { width: min(100%, 420px); height: auto; filter: drop-shadow(0 18px 24px rgba(0, 7, 39, 0.18)); }
 .pk-doc__gift { margin-top: 22px; padding: 14px 16px; border-radius: 12px; background: var(--paper); font-size: 14.5px; line-height: 1.6; color: #3c3d57; }
 .pk-doc__gift strong { color: var(--ink); }
+
+/* The thank-you opening */
+.pk-note__lead { font-size: clamp(1.05rem, 1.8vw, 1.2rem); line-height: 1.7; color: #3c3d57; margin: 22px auto 0; max-width: 36em; }
+.pk-note__lead strong { color: var(--ink); font-weight: 600; }
+.pk-note__extra { font-size: 16px; line-height: 1.7; color: #3c3d57; margin: 16px auto 0; max-width: 36em; white-space: pre-line; }
+
+/* Price */
+.pk-price { margin: 28px 0 0 64px; padding: 22px 24px; border-radius: 16px; background: #fff; border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) { .pk-price { margin-left: 0; } }
+.pk-price dl { display: grid; gap: 8px; }
+.pk-price dl > div { display: flex; justify-content: space-between; gap: 16px; font-size: 15.5px; }
+.pk-price__off { color: var(--pk-accent); }
+.pk-price__yours { padding-top: 10px; margin-top: 4px; border-top: 1px solid var(--line); font-weight: 600; }
+.pk-price__yours dd { font-family: var(--font-display); font-size: 1.6rem; font-weight: 500; }
+.pk-price__split { margin-top: 14px; display: grid; gap: 4px; font-size: 14.5px; color: #3c3d57; }
+.pk-price__split strong { color: var(--ink); }
+
+/* The usual timings */
+.pk-usual { margin-top: 36px; padding: 24px; border-radius: 16px; background: #fff; border: 1px solid var(--line); }
+.pk-usual__title { font-family: var(--font-display); font-size: 1.25rem; }
+.pk-usual__sub { font-size: 14px; color: var(--slate); margin-top: 4px; }
+.pk-usual dl { margin-top: 16px; display: grid; gap: 10px; }
+.pk-usual dl > div { display: flex; justify-content: space-between; gap: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--line); font-size: 15px; }
+.pk-usual dl > div:last-child { border-bottom: 0; padding-bottom: 0; }
+.pk-usual dd { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pk-usual dd span { display: block; font-weight: 400; font-size: 12.5px; color: var(--slate); }
+.pk-needs__after { margin-top: 10px; font-size: 13.5px; color: var(--slate); font-style: italic; }
+
+/* Next steps */
+.pk-after { max-width: 880px; }
+.pk-next { margin-top: 32px; display: grid; gap: 4px; }
+.pk-next li { display: grid; grid-template-columns: 44px 1fr; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.pk-next__n { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 600; color: #fff; background: var(--pk-accent); }
+.pk-next__title { font-family: var(--font-display); font-size: 1.2rem; }
+.pk-next__body { font-size: 15px; color: #3c3d57; margin-top: 2px; line-height: 1.55; }
+.pk-questions { text-align: center; max-width: 760px; }
+.pk-questions .pk-body { margin-left: auto; margin-right: auto; }
+
+/* Agreement price rows */
+.pk-doc__sub td { border-bottom: 0 !important; padding: 6px 0 0 !important; font-weight: 400 !important; color: #3c3d57; font-size: 14.5px !important; }
+.pk-doc__yours td { padding-top: 10px !important; font-weight: 600 !important; }
+.pk-thanks__actions { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }
+.pk-thanks__actions .pk-ghost { margin-top: 0; }
+a.pk-sign, a.pk-ghost { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+
+/* Next steps page */
+.pk-nx { max-width: 860px; }
+.pk-nx__logo { margin-bottom: 40px; }
+.pk-nx__list { margin-top: 32px; display: grid; gap: 12px; }
+.pk-nx__item { display: grid; grid-template-columns: 40px 1fr; gap: 14px; padding: 18px; border-radius: 16px; background: #fff; border: 1px solid var(--line); }
+.pk-nx__item.is-locked { background: transparent; }
+.pk-nx__item.is-locked .pk-nx__title { color: var(--slate); }
+.pk-nx__mark { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 600; border: 1.5px solid var(--pk-accent); color: var(--pk-accent); }
+.pk-nx__item.is-done .pk-nx__mark { background: var(--pk-accent); color: #fff; }
+.pk-nx__head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.pk-nx__title { font-family: var(--font-display); font-size: 1.2rem; }
+.pk-nx__body { font-size: 14.5px; color: #3c3d57; margin-top: 2px; line-height: 1.5; }
+.pk-nx__main { min-width: 0; }
+.pk-nx .pk-ghost { margin-top: 0; padding: 9px 16px; font-size: 14px; }
+.pk-sign--small { min-width: 0; padding: 10px 20px; font-size: 14px; }
+
+.pk-form { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); display: grid; gap: 18px; }
+.pk-form__blurb { font-size: 15px; color: var(--slate); }
+.pk-form__field { display: grid; gap: 6px; }
+.pk-form__label { font-size: 14.5px; font-weight: 600; color: var(--ink); }
+.pk-form__label em { font-style: normal; font-weight: 400; color: var(--slate); }
+.pk-form__field input, .pk-form__field textarea, .pk-form__field select {
+  font: inherit; font-size: 16px; padding: 11px 13px; border: 1px solid rgba(0, 7, 39, 0.18); border-radius: 12px; background: var(--warm-white); color: var(--ink); outline: none; width: 100%;
+}
+.pk-form__field input:focus, .pk-form__field textarea:focus, .pk-form__field select:focus { border-color: var(--acc-blue); }
+.pk-form__hint { font-size: 13px; color: var(--slate); }
+.pk-form__hint button { color: var(--acc-blue); text-decoration: underline; text-underline-offset: 2px; }
+.pk-form__photos { display: flex; flex-wrap: wrap; gap: 10px; }
+.pk-form__photo { position: relative; width: 84px; height: 84px; }
+.pk-form__photo img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; }
+.pk-form__photo button { position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 1px solid var(--line); display: grid; place-items: center; font-size: 14px; }
+.pk-form__add { position: relative; width: 84px; height: 84px; border-radius: 10px; border: 1.5px dashed rgba(0, 7, 39, 0.25); display: grid; place-items: center; font-size: 13px; color: var(--slate); }
+.pk-form__add i { font-size: 24px; }
+.pk-form__add input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.pk-form__after { font-size: 14px; color: var(--slate); font-style: italic; }
+.pk-form__or { font-size: 13px; color: var(--slate); margin-top: 2px; }

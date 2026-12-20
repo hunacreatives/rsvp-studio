@@ -1,55 +1,87 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { Resend } from "resend";
 import { clean, esc, isEmail, sendChecked } from "./email.js";
 import { FROM, STUDIO_INBOX, layout } from "./support-mail.js";
 import { captureError } from "./sentry.js";
+import { presign, r2PublicUrl, r2Ready } from "./r2.js";
+import { agreementPdf, type PdfAgreement } from "./agreement-pdf.js";
 
-// The client's package page (/package/<token>, supabase/package-agreements.sql).
-//   GET  ?op=agreement&token=…        → what the page shows (never the internal fields)
-//   POST ?op=agreement-sign            { token, name, signature, agree: true }
+// A bespoke client's package (supabase/package-agreements.sql + -v2.sql).
+//   GET  ?op=agreement&token=…      → what their pages show (never the internal fields)
+//   POST ?op=agreement-sign          { token, name, signature, agree: true } → signed once, PDF emailed
+//   GET  ?op=agreement-pdf&token=…   → the signed contract as a PDF
+//   POST ?op=agreement-details       { token, stage, values } → a details form (signed, stage open)
+//   POST ?op=agreement-upload        { token, contentType, size } → a presigned R2 upload for a photo
 // The token in the link is the only key: the table itself is staff-only.
-// Signing happens once (the update only matches a draft), then the signed copy is
-// emailed to the client and to the studio, with the signature as an inline image.
 
 const SITE = "https://thersvpstudio.com";
 const TOKEN = /^[0-9a-f]{32}$/;
 // The signature pad sends one SVG path in a 600×200 box: moves, lines and curves, numbers only.
 const PATH = /^[MLQ0-9 .,-]+$/;
 const MAX_PATH = 120_000;
+const STAGES = ["std", "monogram", "website", "print", "seal"] as const;
+const STAGE_NAME: Record<string, string> = { std: "save the date", monogram: "monogram", website: "website", print: "printed invitations", seal: "seal" };
+const IMAGE_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif" };
+const MAX_UPLOAD = 15 * 1024 * 1024;
+const MAX_UPLOADS = 120; // photos per agreement, across every form
 
 const PUBLIC_FIELDS =
-  "status, name_a, name_b, event_type, event_date, venue, city, colours, photo_url, note, note_from, start_date, items, extras, total_value, paid_in_full, amount_paid, show_amount_paid, terms, terms_version, studio_signer, gift, signer_name, signature, signed_at, created_at";
+  "status, name_a, name_b, event_type, event_date, venue, city, colours, photo_url, note, note_from, start_date, items, extras, total_value, package_name, agreed_price, discount_pct, deposit_pct, progress, details, terms, terms_version, studio_signer, gift, signer_name, signature, signed_at, created_at";
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
+const notFound = (res: VercelResponse) => res.status(404).json({ error: "We couldn’t find this page." });
 
-type Item = { name: string; price: number; ready: string; includes: string[] };
-type Term = { title: string; body: string };
+type Row = PdfAgreement & {
+  id: string;
+  email: string | null;
+  token: string;
+  status: string;
+  signature: string;
+  progress: { stages?: Record<string, { status: string; at?: string }> } & Record<string, unknown>;
+  details: Record<string, unknown>;
+  uploads: number;
+};
+
+const strip = (r: Record<string, unknown>) => {
+  const { id: _id, email: _email, token: _token, uploads: _uploads, ...out } = r;
+  return out;
+};
 
 export async function agreementHandler(db: SupabaseClient, req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Robots-Tag", "noindex, nofollow");
+  const op = String(req.query.op);
 
-  if (req.query.op === "agreement") {
+  if (op === "agreement" || op === "agreement-pdf") {
     const token = String(req.query.token ?? "");
-    if (!TOKEN.test(token)) return res.status(404).json({ error: "We couldn’t find this page." });
-    const { data, error } = await db.from("package_agreements").select(PUBLIC_FIELDS).eq("token", token).neq("status", "void").maybeSingle();
+    if (!TOKEN.test(token)) return notFound(res);
+    const { data, error } = await db.from("package_agreements").select(`id, email, token, uploads, ${PUBLIC_FIELDS}`).eq("token", token).neq("status", "void").maybeSingle();
     if (error) return res.status(500).json({ error: "Couldn’t load this page. Please try again." });
-    if (!data) return res.status(404).json({ error: "We couldn’t find this page." });
-    // amount_paid stays private unless the studio chose to show it.
-    return res.status(200).json({ ...data, amount_paid: data.show_amount_paid ? data.amount_paid : null });
+    if (!data) return notFound(res);
+    if (op === "agreement") return res.status(200).json(strip(data));
+    const row = data as unknown as Row;
+    if (row.status !== "signed") return res.status(409).json({ error: "This agreement hasn’t been signed yet." });
+    const pdf = await agreementPdf(row, await signaturePng(row.signature));
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="${fileName(row)}"`);
+    return res.status(200).send(pdf);
   }
 
-  // op === "agreement-sign"
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
   const body = (req.body && typeof req.body === "object" ? req.body : {}) as Record<string, unknown>;
   const token = clean(body.token, 64);
+  if (!TOKEN.test(token)) return notFound(res);
+
+  if (op === "agreement-details") return details(db, token, body, res);
+  if (op === "agreement-upload") return upload(db, token, body, res);
+
+  // op === "agreement-sign"
   const name = clean(body.name, 160);
   const signature = typeof body.signature === "string" ? body.signature.trim() : "";
-  if (!TOKEN.test(token)) return res.status(404).json({ error: "We couldn’t find this page." });
   if (body.agree !== true) return res.status(400).json({ error: "Please tick the box to agree." });
-  if (name.length < 2) return res.status(400).json({ error: "Please type your full name." });
+  if (name.length < 2) return res.status(400).json({ error: "Please write your full name." });
   if (signature.length < 20 || signature.length > MAX_PATH || !PATH.test(signature)) return res.status(400).json({ error: "Please sign in the box." });
 
   const ip = String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim() || req.socket?.remoteAddress || "";
@@ -68,7 +100,7 @@ export async function agreementHandler(db: SupabaseClient, req: VercelRequest, r
     })
     .eq("token", token)
     .eq("status", "draft")
-    .select(`id, email, token, ${PUBLIC_FIELDS}`)
+    .select(`id, email, token, uploads, ${PUBLIC_FIELDS}`)
     .maybeSingle();
   if (error) {
     captureError(error, "agreement-sign");
@@ -77,46 +109,99 @@ export async function agreementHandler(db: SupabaseClient, req: VercelRequest, r
   if (!signed) {
     const { data: row } = await db.from("package_agreements").select("status").eq("token", token).maybeSingle();
     if (row?.status === "signed") return res.status(409).json({ error: "This agreement has already been signed." });
-    return res.status(404).json({ error: "We couldn’t find this page." });
+    return notFound(res);
   }
 
   // The copies. A failed email never undoes a signature: Studio shows whether they went out.
   try {
-    await emailCopies(signed as unknown as SignedRow);
+    await emailSigned(signed as unknown as Row);
     await db.from("package_agreements").update({ emailed_at: new Date().toISOString() }).eq("id", (signed as { id: string }).id);
   } catch (e) {
     captureError(e, "agreement-sign email");
   }
-
-  const { id: _id, email: _email, token: _token, ...out } = signed as Record<string, unknown>;
-  return res.status(200).json({ ...out, amount_paid: out.show_amount_paid ? out.amount_paid : null });
+  return res.status(200).json(strip(signed));
 }
 
-type SignedRow = {
-  email: string | null;
-  token?: string;
-  name_a: string;
-  name_b: string | null;
-  event_date: string | null;
-  venue: string | null;
-  items: Item[];
-  total_value: number;
-  paid_in_full: boolean;
-  amount_paid: number | null;
-  show_amount_paid: boolean;
-  terms: Term[];
-  studio_signer: string | null;
-  gift: string | null;
-  signer_name: string;
-  signature: string;
-  signed_at: string;
-};
+/** One details form. Only after signing, and only while that stage is open (or sent and not started). */
+async function details(db: SupabaseClient, token: string, body: Record<string, unknown>, res: VercelResponse) {
+  const stage = String(body.stage ?? "");
+  if (!(STAGES as readonly string[]).includes(stage)) return res.status(400).json({ error: "That form doesn’t exist." });
+  const { data, error } = await db.from("package_agreements").select("id, status, progress, details, name_a, name_b").eq("token", token).maybeSingle();
+  if (error) return res.status(500).json({ error: "Couldn’t send your details. Please try again." });
+  if (!data || data.status !== "signed") return notFound(res);
+  const status = (data.progress as Row["progress"])?.stages?.[stage]?.status;
+  if (status !== "open" && status !== "submitted") return res.status(409).json({ error: "This form isn’t open right now. Message us in your Viber group." });
+
+  // Only short text, and photos we stored for this agreement.
+  const raw = body.values && typeof body.values === "object" ? (body.values as Record<string, unknown>) : {};
+  const mine = `${process.env.R2_PUBLIC_BASE_URL?.replace(/\/$/, "") ?? ""}/packages/${data.id}/`;
+  const values: Record<string, string | string[]> = {};
+  for (const [k, v] of Object.entries(raw).slice(0, 40)) {
+    if (!/^[a-z_]{1,32}$/.test(k)) continue;
+    if (typeof v === "string") values[k] = v.trim().slice(0, 8000);
+    else if (Array.isArray(v)) values[k] = v.filter((u): u is string => typeof u === "string" && u.startsWith(mine) && u.length < 400).slice(0, 30);
+  }
+  for (const [k, v] of Object.entries(values))
+    if (k.endsWith("_link") && typeof v === "string" && v && !/^https?:\/\//i.test(v)) return res.status(400).json({ error: "Please paste the full link, starting with https://" });
+  if (JSON.stringify(values).length > 100_000) return res.status(400).json({ error: "That’s a lot of text. Please shorten it a little." });
+
+  const now = new Date().toISOString();
+  const progress = { ...(data.progress as Row["progress"]) };
+  progress.stages = { ...(progress.stages ?? {}), [stage]: { status: "submitted", at: now } };
+  const { data: saved, error: e2 } = await db
+    .from("package_agreements")
+    .update({ details: { ...(data.details as Record<string, unknown>), [stage]: values }, progress })
+    .eq("id", data.id)
+    .eq("status", "signed")
+    .select(`id, email, token, uploads, ${PUBLIC_FIELDS}`)
+    .single();
+  if (e2) {
+    captureError(e2, "agreement-details");
+    return res.status(500).json({ error: "Couldn’t send your details. Please try again." });
+  }
+
+  if (resend) {
+    const names = data.name_b ? `${data.name_a} & ${data.name_b}` : data.name_a;
+    await sendChecked(resend, {
+      from: FROM,
+      to: STUDIO_INBOX,
+      subject: `${names} sent their ${STAGE_NAME[stage]} details`,
+      html: layout(
+        `${esc(names)} sent their ${STAGE_NAME[stage]} details.`,
+        `<p style="margin:0;">${status === "submitted" ? "They updated what they sent before." : "Their form is in."} Open Agreements → Next steps to see it and move the stage along.</p>`,
+        { label: "Open Agreements", url: `${SITE}/studio/agreements` },
+        undefined,
+        { ad: false, letter: true },
+      ),
+    }).catch((e) => captureError(e, "agreement-details email"));
+  }
+  return res.status(200).json(strip(saved));
+}
+
+/** A presigned upload for one photo in a details form. */
+async function upload(db: SupabaseClient, token: string, body: Record<string, unknown>, res: VercelResponse) {
+  if (!r2Ready()) return res.status(503).json({ error: "Uploads aren’t available right now. Please paste a Google Drive link instead." });
+  const contentType = String(body.contentType ?? "");
+  const size = Number(body.size);
+  if (!IMAGE_TYPES[contentType]) return res.status(400).json({ error: "Please choose a photo (JPEG, PNG, WebP or HEIC)." });
+  if (!Number.isInteger(size) || size <= 0) return res.status(400).json({ error: "That file looks empty." });
+  if (size > MAX_UPLOAD) return res.status(400).json({ error: "That photo is over 15 MB. Please choose a smaller one, or share a Google Drive link." });
+  const { data } = await db.from("package_agreements").select("id, status, uploads").eq("token", token).maybeSingle();
+  if (!data || data.status !== "signed") return notFound(res);
+  if ((data.uploads ?? 0) >= MAX_UPLOADS) return res.status(429).json({ error: "You’ve uploaded a lot of photos. Please share the rest as a Google Drive link." });
+  await db.from("package_agreements").update({ uploads: (data.uploads ?? 0) + 1 }).eq("id", data.id);
+
+  const key = `packages/${data.id}/${randomUUID()}.${IMAGE_TYPES[contentType]}`;
+  const headers = { "Content-Type": contentType, "Cache-Control": "public, max-age=31536000, immutable" };
+  return res.status(200).json({
+    uploadUrl: presign("PUT", key, { ...headers, "Content-Length": String(size) }, 300),
+    headers,
+    publicUrl: r2PublicUrl(key),
+  });
+}
 
 const peso = (n: number) => `₱${Math.round(n).toLocaleString("en-PH")}`;
-const longDate = (iso: string) =>
-  new Date(`${iso.slice(0, 10)}T12:00:00+08:00`).toLocaleDateString("en-PH", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "Asia/Manila" });
-const signedWhen = (iso: string) =>
-  new Date(iso).toLocaleString("en-PH", { month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" });
+const fileName = (a: Row) => `RSVP-Studio-Agreement-${(a.name_b ? `${a.name_a}-${a.name_b}` : a.name_a).replace(/[^A-Za-z0-9]+/g, "-")}.pdf`;
 
 async function signaturePng(path: string) {
   const sharp = (await import("sharp")).default;
@@ -124,33 +209,22 @@ async function signaturePng(path: string) {
   return sharp(Buffer.from(svg)).png().toBuffer();
 }
 
-async function emailCopies(a: SignedRow) {
+/** The signed contract (PDF) to the client and to us, with what happens next. */
+async function emailSigned(a: Row) {
   if (!resend) return console.warn("RESEND_API_KEY not set — skipped agreement emails");
-  const names = esc(a.name_b ? `${a.name_a} & ${a.name_b}` : a.name_a);
-  const png = await signaturePng(a.signature);
-  const attachments = [{ filename: "signature.png", content: png, contentId: "signature" }];
+  const names = a.name_b ? `${a.name_a} & ${a.name_b}` : a.name_a;
+  const pdf = await agreementPdf(a, await signaturePng(a.signature));
+  const attachments = [{ filename: fileName(a), content: pdf }];
+  const agreed = a.agreed_price ?? a.total_value;
+  const price = Math.round((agreed * (100 - (a.discount_pct ?? 0))) / 100);
+  const deposit = Math.round((price * (a.deposit_pct ?? 0)) / 100);
 
-  const items = a.items
-    .map(
-      (i) =>
-        `<tr><td style="padding:10px 0;border-bottom:1px solid #e7e7e0;font-size:15px;color:#000727;"><strong>${esc(i.name)}</strong><br><span style="font-size:13px;color:#6b6b7c;">${esc(i.ready)} · ${i.includes.map(esc).join(" · ")}</span></td><td align="right" style="padding:10px 0 10px 12px;border-bottom:1px solid #e7e7e0;font-size:15px;color:#000727;white-space:nowrap;vertical-align:top;">${peso(i.price)}</td></tr>`,
-    )
-    .join("");
-  const paidLine = a.paid_in_full
-    ? `<tr><td style="padding:12px 0 0;font-size:15px;color:#000727;">${a.show_amount_paid && a.amount_paid != null ? `Paid in full: ${peso(a.amount_paid)}` : "Paid in full"}</td><td></td></tr>`
-    : "";
-  const terms = a.terms.map((t) => `<p style="margin:0 0 12px;"><strong>${esc(t.title)}.</strong> ${esc(t.body)}</p>`).join("");
-  const sig = `<p style="margin:22px 0 0;font-size:13px;color:#6b6b7c;">Signed by</p>
-<img src="cid:signature" width="240" alt="Signature of ${esc(a.signer_name)}" style="display:block;width:240px;height:auto;border:0;margin:4px 0;" />
-<p style="margin:0;font-size:15px;color:#000727;"><strong>${esc(a.signer_name)}</strong>, ${esc(signedWhen(a.signed_at))}</p>
-${a.studio_signer ? `<p style="margin:14px 0 0;font-size:15px;color:#000727;">For The RSVP Studio (Huna Creatives): <strong>${esc(a.studio_signer)}</strong></p>` : ""}`;
-
-  const when = [a.event_date ? longDate(a.event_date) : "", a.venue ?? ""].filter(Boolean).map(esc).join(" · ");
-  const document = `${when ? `<p style="margin:0 0 14px;color:#6b6b7c;">${when}</p>` : ""}
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${items}
-<tr><td style="padding:12px 0 0;font-size:15px;color:#000727;">Total value</td><td align="right" style="padding:12px 0 0 12px;font-size:15px;color:#000727;"><strong>${peso(a.total_value)}</strong></td></tr>${paidLine}</table>
-${a.gift?.trim() ? `<p style="margin:20px 0 0;padding:12px 14px;background:#f5f5f2;border-radius:10px;font-size:14px;line-height:1.6;color:#3c3d57;"><strong style="color:#000727;">A gift from us.</strong> ${esc(a.gift.trim())} No charge.</p>` : ""}
-<div style="margin-top:22px;font-size:14px;line-height:1.6;color:#3c3d57;">${terms}</div>${sig}`;
+  const next = [
+    "We’ll make your Viber group chat.",
+    a.deposit_pct ? `We’ll send your downpayment link (${peso(deposit)}): GCash, Maya, card or QR Ph.` : "",
+    "Once it’s in, your first form opens on your page: your save the date. Then your monogram, then your website, each after the one before is approved.",
+  ].filter(Boolean);
+  const list = `<ol style="margin:14px 0 0;padding-left:20px;">${next.map((s) => `<li style="margin:0 0 8px;">${esc(s)}</li>`).join("")}</ol>`;
 
   const sends: Promise<unknown>[] = [];
   if (a.email && isEmail(a.email))
@@ -159,11 +233,11 @@ ${a.gift?.trim() ? `<p style="margin:20px 0 0;padding:12px 14px;background:#f5f5
         from: FROM,
         to: a.email,
         replyTo: STUDIO_INBOX,
-        subject: `Your package with The RSVP Studio, signed`,
+        subject: "Your signed contract with The RSVP Studio",
         html: layout(
           `Thank you, ${esc(a.signer_name.split(" ")[0])}.`,
-          `<p style="margin:0 0 18px;">Here’s a copy of your package and the agreement you signed. Keep it for your records. We’ll start with your monogram.</p>${document}`,
-          a.token ? { label: "View your package", url: `${SITE}/package/${a.token}` } : null,
+          `<p style="margin:0;">Your signed contract is attached as a PDF: everything you agreed to, with your signature. Keep it for your records.</p><p style="margin:18px 0 0;"><strong>What happens next</strong></p>${list}`,
+          { label: "Your next steps", url: `${SITE}/package/${a.token}/next` },
           "You’re receiving this because you signed your package with The RSVP Studio. Questions? Just reply to this email.",
           { ad: false, letter: true, promo: false },
         ),
@@ -174,8 +248,14 @@ ${a.gift?.trim() ? `<p style="margin:20px 0 0;padding:12px 14px;background:#f5f5
     sendChecked(resend, {
       from: FROM,
       to: STUDIO_INBOX,
-      subject: `Signed: ${a.name_b ? `${a.name_a} & ${a.name_b}` : a.name_a}’s package`,
-      html: layout(`${names} signed their package.`, document, { label: "Open Agreements", url: `${SITE}/studio/agreements` }, undefined, { ad: false, letter: true }),
+      subject: `Signed: ${names}’s package`,
+      html: layout(
+        `${esc(names)} signed their package.`,
+        `<p style="margin:0;">Their signed contract is attached. Next: make their Viber group and send the downpayment link (${peso(deposit)}). Mark both in Agreements → Next steps; the downpayment opens their first form.</p>`,
+        { label: "Open Agreements", url: `${SITE}/studio/agreements` },
+        undefined,
+        { ad: false, letter: true },
+      ),
       attachments,
     }),
   );

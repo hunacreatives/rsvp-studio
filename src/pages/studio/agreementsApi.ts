@@ -1,6 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { compressImage } from "@/lib/compressImage";
-import { BEST, DEFAULT_GIFT, EXTRAS, buildTerms, itemById, sortItems, type ExtraItem, type PackageItem, type Term } from "@/pages/package/catalog";
+import { BEST, DEFAULT_GIFT, EXTRAS, buildTerms, itemById, sortItems, type Progress, type StageId, type StageStatus, type ExtraItem, type PackageItem, type Term } from "@/pages/package/catalog";
 
 // Studio → Agreements (supabase/package-agreements.sql). A draft is edited here;
 // the client signs it on their page (/package/<token>), after which it's final.
@@ -25,9 +25,12 @@ export type AgreementRow = {
   items: PackageItem[];
   extras: ExtraItem[];
   total_value: number;
-  paid_in_full: boolean;
-  amount_paid: number | null;
-  show_amount_paid: boolean;
+  package_name: string | null;
+  agreed_price: number | null;
+  discount_pct: number;
+  deposit_pct: number;
+  progress: Progress;
+  details: Record<string, Record<string, string | string[]>>;
   terms: Term[];
   studio_signer: string | null;
   gift: string | null;
@@ -57,9 +60,10 @@ export type AgreementInput = {
   showExtras: boolean;
   /** A gift from us, outside the package: empty for none. */
   gift: string;
-  paid_in_full: boolean;
-  amount_paid: string;
-  show_amount_paid: boolean;
+  package_name: string;
+  agreed_price: string;
+  discount_pct: string;
+  deposit_pct: string;
   studio_signer: string;
   event_id: string;
 };
@@ -83,9 +87,10 @@ export const blankInput = (me: string): AgreementInput => ({
   itemIds: [...BEST],
   showExtras: true,
   gift: DEFAULT_GIFT,
-  paid_in_full: true,
-  amount_paid: "",
-  show_amount_paid: false,
+  package_name: "Bespoke Wedding Package",
+  agreed_price: "",
+  discount_pct: "0",
+  deposit_pct: "50",
   studio_signer: me,
   event_id: "",
 });
@@ -107,9 +112,10 @@ export const inputFrom = (r: AgreementRow): AgreementInput => ({
   itemIds: r.items.map((i) => i.id),
   showExtras: r.extras.length > 0,
   gift: r.gift ?? "",
-  paid_in_full: r.paid_in_full,
-  amount_paid: r.amount_paid != null ? String(r.amount_paid) : "",
-  show_amount_paid: r.show_amount_paid,
+  package_name: r.package_name ?? "",
+  agreed_price: r.agreed_price != null ? String(r.agreed_price) : "",
+  discount_pct: String(r.discount_pct ?? 0),
+  deposit_pct: String(r.deposit_pct ?? 50),
   studio_signer: r.studio_signer ?? "",
   event_id: r.event_id ?? "",
 });
@@ -124,8 +130,13 @@ export async function saveAgreement(id: string | null, p: AgreementInput): Promi
   const items = sortItems(p.itemIds.map(itemById).filter((i): i is PackageItem => !!i));
   if (!p.name_a.trim()) throw new Error("Add their name.");
   if (!items.length) throw new Error("Pick at least one piece for their package.");
-  const paid = p.amount_paid.trim() ? Math.round(Number(p.amount_paid.replace(/[^\d.]/g, ""))) : null;
-  if (paid != null && !(paid >= 0)) throw new Error("Enter the amount they paid as a number.");
+  const num = (v: string) => Math.round(Number(v.replace(/[^\d.]/g, "")));
+  const total = items.reduce((t, i) => t + i.price, 0);
+  const agreed = p.agreed_price.trim() ? num(p.agreed_price) : total;
+  const discountPct = p.discount_pct.trim() ? num(p.discount_pct) : 0;
+  const depositPct = p.deposit_pct.trim() ? num(p.deposit_pct) : 50;
+  if (!(agreed >= 0)) throw new Error("Enter the agreed price as a number.");
+  if (!(discountPct >= 0 && discountPct <= 100) || !(depositPct >= 0 && depositPct <= 100)) throw new Error("Percentages go from 0 to 100.");
   const row = {
     name_a: p.name_a.trim(),
     name_b: p.name_b.trim() || null,
@@ -142,11 +153,15 @@ export async function saveAgreement(id: string | null, p: AgreementInput): Promi
     start_date: p.start_date || null,
     items,
     extras: p.showExtras ? EXTRAS : [],
-    total_value: items.reduce((t, i) => t + i.price, 0),
-    paid_in_full: p.paid_in_full,
-    amount_paid: paid,
-    show_amount_paid: paid != null && p.show_amount_paid,
-    terms: buildTerms({ items, paidInFull: p.paid_in_full, showExtras: p.showExtras }),
+    total_value: total,
+    paid_in_full: false,
+    amount_paid: null,
+    show_amount_paid: false,
+    package_name: p.package_name.trim() || null,
+    agreed_price: agreed,
+    discount_pct: discountPct,
+    deposit_pct: depositPct,
+    terms: buildTerms({ items, packageName: p.package_name.trim(), pricing: { agreed, discountPct, depositPct }, showExtras: p.showExtras }),
     terms_version: "v1",
     studio_signer: p.studio_signer.trim() || null,
     gift: p.gift.trim() || null,
@@ -158,6 +173,33 @@ export async function saveAgreement(id: string | null, p: AgreementInput): Promi
   const { data, error } = await q;
   if (error) throw new Error(/row-level|0 rows|no rows/i.test(error.message) ? "This agreement has been signed, so it can’t be changed." : error.message);
   return data as AgreementRow;
+}
+
+/** After signing: the group chat, payments and each stage's status (the rest is locked). */
+export async function saveProgress(id: string, progress: Progress) {
+  const { error } = await supabase.from("package_agreements").update({ progress }).eq("id", id).eq("status", "signed");
+  if (error) throw new Error(error.message);
+}
+
+/** Setting a stage. Approving one opens the next that hasn't started. */
+export function withStage(progress: Progress, order: StageId[], id: StageId, status: StageStatus): Progress {
+  const now = new Date().toISOString();
+  const stages = { ...(progress.stages ?? {}) };
+  stages[id] = { status, at: now };
+  if (status === "approved") {
+    const next = order[order.indexOf(id) + 1];
+    if (next && (!stages[next] || stages[next]!.status === "locked")) stages[next] = { status: "open", at: now };
+  }
+  return { ...progress, stages };
+}
+
+/** The downpayment opens the first form. */
+export function withDeposit(progress: Progress, order: StageId[], paid: boolean): Progress {
+  const now = new Date().toISOString();
+  const stages = { ...(progress.stages ?? {}) };
+  const first = order[0];
+  if (paid && first && (!stages[first] || stages[first]!.status === "locked")) stages[first] = { status: "open", at: now };
+  return { ...progress, deposit_at: paid ? now : null, stages };
 }
 
 export async function deleteAgreement(id: string) {

@@ -2,7 +2,27 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Reveal } from "@/lib/Reveal";
 import SignaturePad from "./SignaturePad";
-import { BEST, DEFAULT_GIFT, EXTRAS, buildTerms, couple, initialOf, itemById, peso, schedule, sortItems, type ExtraItem, type PackageItem, type Term } from "./catalog";
+import {
+  BEST,
+  DEFAULT_GIFT,
+  EXTRAS,
+  buildTerms,
+  couple,
+  fieldsFor,
+  initialOf,
+  itemById,
+  peso,
+  priceOf,
+  schedule,
+  sortItems,
+  stagesFor,
+  usualDates,
+  type ExtraItem,
+  type PackageItem,
+  type Progress,
+  type Stage,
+  type Term,
+} from "./catalog";
 import "./package.css";
 
 // A bespoke client's package (/package/<token>): what they're getting, shown on the
@@ -26,8 +46,12 @@ type Agreement = {
   items: PackageItem[];
   extras: ExtraItem[];
   total_value: number;
-  paid_in_full: boolean;
-  amount_paid: number | null;
+  package_name: string | null;
+  agreed_price: number | null;
+  discount_pct: number;
+  deposit_pct: number;
+  progress: Progress;
+  details: Record<string, Record<string, string | string[]>>;
   terms: Term[];
   studio_signer: string | null;
   gift: string | null;
@@ -42,23 +66,6 @@ const DESIGNS = [
   { slug: "special-delivery", name: "Special Delivery" },
   { slug: "by-the-sea", name: "By the Sea" },
 ];
-
-// What we'll ask them for, piece by piece.
-const NEEDS: Record<string, string[]> = {
-  "monogram-crest": ["Your favourite flowers", "The places that matter to you", "Your date, and the initials you’d like"],
-  "monogram-duo": ["Your initials, in the order you’d like them", "Any styles you love"],
-  "monogram-signature": ["The initial you’d like", "Any styles you love"],
-  "std-animated": ["Your date and city", "A photo or two, if you’d like them in it"],
-  "std-still": ["Your date and city", "A photo or two, if you’d like them in it"],
-  "website-custom": [
-    "Your schedule, venue and dress code",
-    "Your entourage, sponsors and motif",
-    "Your guest list: names, with an email or mobile number",
-    "Your RSVP questions: meals, dietary needs, song requests",
-    "The photos you’d like on your site",
-  ],
-  "website-semi": ["Your schedule, venue and dress code", "Your guest list", "The photos you’d like on your site"],
-};
 
 const dateOf = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`);
 const fmtLong = (d: Date) => d.toLocaleDateString("en-PH", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
@@ -118,6 +125,7 @@ function Package({ a, token, onSigned }: { a: Agreement; token: string; onSigned
   const daysToGo = event ? Math.ceil((event.getTime() - Date.now()) / 86_400_000) : null;
   const start = a.signed_at ? new Date(a.signed_at) : a.start_date ? dateOf(a.start_date) : new Date();
   const steps = schedule(items, start);
+  const stages = stagesFor(items, { print: a.extras.length > 0, gift: !!a.gift?.trim() });
   const place = [a.venue, a.city].filter(Boolean).join(", ");
 
   return (
@@ -157,19 +165,21 @@ function Package({ a, token, onSigned }: { a: Agreement; token: string; onSigned
         </p>
       </section>
 
-      {/* A note from us */}
-      {a.note?.trim() ? (
-        <section className="pk-section pk-note">
-          <Reveal as="p" className="pk-note__text">
-            {a.note.trim()}
-          </Reveal>
-          {a.note_from?.trim() ? <p className="pk-note__from">{a.note_from.trim()}</p> : null}
-        </section>
-      ) : null}
+      {/* Thank you, and what this is */}
+      <section className="pk-section pk-note">
+        <Reveal as="p" className="pk-note__text">
+          Hi {a.name_b ? `${a.name_a.trim()} and ${a.name_b.trim()}` : a.name_a.trim()}, thank you for partnering with The RSVP Studio for your {a.event_type === "wedding" ? "wedding" : "celebration"}.
+        </Reveal>
+        <p className="pk-note__lead">
+          The package we’re giving you is our <strong>{a.package_name || "Bespoke Package"}</strong>. We’ll walk you through everything it includes, so you know exactly what to expect. Stop us anytime with questions.
+        </p>
+        {a.note?.trim() ? <p className="pk-note__extra">{a.note.trim()}</p> : null}
+        {a.note_from?.trim() ? <p className="pk-note__from">{a.note_from.trim()}</p> : null}
+      </section>
 
       {/* Everything, at a glance */}
       <section className="pk-section pk-overview">
-        <p className="pk-eyebrow">Your package</p>
+        <p className="pk-eyebrow">{a.package_name || "Your package"}</p>
         <Reveal as="h2" className="pk-h2">
           Everything we’re making for you
         </Reveal>
@@ -189,16 +199,24 @@ function Package({ a, token, onSigned }: { a: Agreement; token: string; onSigned
           <span>Total value</span>
           <strong>{peso(a.total_value)}</strong>
         </div>
-        {a.paid_in_full ? (
-          <p className="pk-paid">
-            <i className="ri-check-line" aria-hidden /> {a.amount_paid != null ? `Paid in full: ${peso(a.amount_paid)}` : "Paid in full"}
-          </p>
-        ) : null}
+        <PriceBox a={a} />
       </section>
+
+      {/* Save the date */}
+      {std ? (
+        <section className="pk-section pk-piece">
+          <div className="pk-piece__art pk-std-art">
+            <img src={std.id === "std-animated" ? "/services/monogram/phone-seal.png" : "/services/save-the-date/card-destiny.jpg"} alt="A save the date" />
+          </div>
+          <PieceText item={std} step={items.indexOf(std) + 1} accent={accent}>
+            <p className="pk-body">The first thing your guests see, and the first thing we make. It goes out early, so everyone can save the date while we design the rest.</p>
+          </PieceText>
+        </section>
+      ) : null}
 
       {/* Monogram */}
       {mono ? (
-        <section className="pk-section pk-piece">
+        <section className="pk-section pk-piece pk-piece--flip">
           <div className="pk-piece__art pk-mono-art">
             {mono.id === "monogram-crest" ? (
               <>
@@ -212,9 +230,9 @@ function Package({ a, token, onSigned }: { a: Agreement; token: string; onSigned
               </>
             )}
           </div>
-          <PieceText item={mono} step={1} accent={accent}>
+          <PieceText item={mono} step={items.indexOf(mono) + 1} accent={accent}>
             <p className="pk-body">
-              It’s your stamp. The same mark goes on your save the date, seals your website and its link preview, and is ready for anything you print.
+              It’s your stamp. It seals your website and its link preview, and it’s ready for everything you print and send after.
             </p>
             {a.name_b ? (
               <div className="pk-initials">
@@ -240,18 +258,6 @@ function Package({ a, token, onSigned }: { a: Agreement; token: string; onSigned
               <figcaption>{a.gift && /stamp|seal/i.test(a.gift) ? "On your seal stamp, our gift to you" : "As a wax seal or stamp"}</figcaption>
             </figure>
           </div>
-        </section>
-      ) : null}
-
-      {/* Save the date */}
-      {std ? (
-        <section className="pk-section pk-piece pk-piece--flip">
-          <div className="pk-piece__art pk-std-art">
-            <img src={std.id === "std-animated" ? "/services/monogram/phone-seal.png" : "/services/save-the-date/card-destiny.jpg"} alt="A save the date" />
-          </div>
-          <PieceText item={std} step={items.indexOf(std) + 1} accent={accent}>
-            <p className="pk-body">The first thing your guests see. It goes out with your monogram on it, so the whole celebration feels like one story from the start.</p>
-          </PieceText>
         </section>
       ) : null}
 
@@ -314,49 +320,91 @@ function Package({ a, token, onSigned }: { a: Agreement; token: string; onSigned
             </li>
           ) : null}
         </ol>
-        <p className="pk-small">Dates are estimates. Each one counts from the day we have your details and photos for that piece.</p>
+        <p className="pk-small">Dates are estimates. Each one counts from the day we have your details for that piece, and you approve each piece before the next one starts.</p>
+        {event ? (
+          <div className="pk-usual">
+            <p className="pk-usual__title">The usual timings for your wedding</p>
+            <p className="pk-usual__sub">You choose your own dates. These are what most couples go by.</p>
+            <dl>
+              {usualDates(event).map((u) => (
+                <div key={u.key}>
+                  <dt>{u.label}</dt>
+                  <dd>
+                    {u.when.getTime() < Date.now() ? "As soon as it’s ready" : fmtShort(u.when)}
+                    <span>{u.note}</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ) : null}
       </section>
 
-      {/* What we need */}
+      {/* What we'll ask for, in order */}
       <section className="pk-section pk-needs">
         <p className="pk-eyebrow">From you</p>
         <Reveal as="h2" className="pk-h2">
           What we’ll ask you for
         </Reveal>
+        <p className="pk-body">One short form at a time, on your own page. Each one opens once the piece before it is approved.</p>
         <div className="pk-needs__grid">
-          {items.map((i) => (
-            <div key={i.id}>
-              <p className="pk-needs__title">{i.name}</p>
+          {stages.map((st, n) => (
+            <div key={st.id}>
+              <p className="pk-needs__title">
+                {n + 1}. {st.title}
+              </p>
               <ul>
-                {(NEEDS[i.id] ?? []).map((n) => (
-                  <li key={n}>{n}</li>
-                ))}
+                {fieldsFor(st, items)
+                  .filter((f) => !f.optional && f.type !== "date")
+                  .map((f) => (
+                    <li key={f.key}>{f.label}</li>
+                  ))}
               </ul>
+              {st.after ? <p className="pk-needs__after">{st.after}</p> : null}
             </div>
           ))}
         </div>
       </section>
 
-      {/* Printed stationery: optional, not included */}
+      {/* Printed stationery: optional, quoted separately */}
       {a.extras.length ? (
         <section className="pk-section pk-extras">
           <p className="pk-eyebrow">Optional</p>
           <Reveal as="h2" className="pk-h2">
-            Printed stationery
+            Printed invitations
           </Reveal>
-          <p className="pk-body pk-extras__lead">Not part of your package. If you’d like paper to hold, we’ll design it with your monogram. Printing is billed on top of the design.</p>
+          <p className="pk-body pk-extras__lead">
+            Not part of your package. If you’d like paper to hold, we’ll take care of it: we design it to match, print it, and send it to everyone in your entourage. We’ll give you a separate quotation.
+          </p>
           <div className="pk-extras__grid">
             {a.extras.map((x) => (
               <div key={x.id} className="pk-extra">
                 <img src={x.img} alt={x.name} />
                 <p className="pk-extra__name">{x.name}</p>
-                <p className="pk-extra__meta">
-                  {x.pieces} · {peso(x.price)}
-                </p>
+                <p className="pk-extra__meta">{x.pieces}</p>
                 <p className="pk-extra__inc">{x.includes.join(" · ")}</p>
               </div>
             ))}
           </div>
+        </section>
+      ) : null}
+
+      {/* After you sign */}
+      <section className="pk-section pk-after">
+        <p className="pk-eyebrow">After you sign</p>
+        <Reveal as="h2" className="pk-h2">
+          Your next steps
+        </Reveal>
+        <NextSteps a={a} stages={stages} />
+      </section>
+
+      {/* Questions */}
+      {a.status !== "signed" ? (
+        <section className="pk-section pk-questions">
+          <Reveal as="h2" className="pk-h2">
+            Any questions?
+          </Reveal>
+          <p className="pk-body">Ask us anything before you sign. When you’re ready, your agreement is just below.</p>
         </section>
       ) : null}
 
@@ -367,6 +415,73 @@ function Package({ a, token, onSigned }: { a: Agreement; token: string; onSigned
         <p>The RSVP Studio · Huna Creatives · Philippines</p>
       </footer>
     </div>
+  );
+}
+
+/** Their price, from the agreed price, discount and downpayment. */
+const pricing = (a: Pick<Agreement, "agreed_price" | "total_value" | "discount_pct" | "deposit_pct">) =>
+  priceOf({ agreed: a.agreed_price ?? a.total_value, discountPct: a.discount_pct ?? 0, depositPct: a.deposit_pct ?? 50 });
+
+/** The agreed price, the discount, and how it's paid. */
+function PriceBox({ a }: { a: Agreement }) {
+  const p = pricing(a);
+  return (
+    <div className="pk-price">
+      <dl>
+        <div>
+          <dt>{a.package_name || "Package"} price</dt>
+          <dd>{peso(p.agreed)}</dd>
+        </div>
+        {p.discountPct ? (
+          <div className="pk-price__off">
+            <dt>Your discount, {p.discountPct}% off</dt>
+            <dd>−{peso(p.discount)}</dd>
+          </div>
+        ) : null}
+        <div className="pk-price__yours">
+          <dt>Your price</dt>
+          <dd>{peso(p.price)}</dd>
+        </div>
+      </dl>
+      {p.depositPct ? (
+        <div className="pk-price__split">
+          <p>
+            <strong>{peso(p.deposit)}</strong> downpayment ({p.depositPct}%) to start, non-refundable
+          </p>
+          {p.balance > 0 ? (
+            <p>
+              <strong>{peso(p.balance)}</strong> balance, settled before your website goes live
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** What happens after signing, in order. */
+function NextSteps({ a, stages }: { a: Agreement; stages: Stage[] }) {
+  const p = pricing(a);
+  const order = stages.map((s) => s.title.replace(/^Your /, "").toLowerCase()).join(", then ");
+  const steps: { title: string; body: string }[] = [
+    { title: "Your signed contract", body: "A PDF of everything you agreed to, with your signature, sent to your email." },
+    { title: "Your Viber group chat", body: "We’ll make a group with you, so you can reach us anytime and approve each piece there." },
+    { title: `Your downpayment, ${peso(p.deposit)}`, body: "We’ll send your payment link: GCash, Maya, card or QR Ph. It starts the work." },
+    { title: "Your details, one form at a time", body: `${order.charAt(0).toUpperCase()}${order.slice(1)}. Each one opens once the piece before it is approved.` },
+  ];
+  if (p.balance > 0) steps.push({ title: `Your balance, ${peso(p.balance)}`, body: "Settled before your website goes live." });
+  return (
+    <ol className="pk-next">
+      {steps.map((s, n) => (
+        <li key={s.title}>
+          <span className="pk-next__n">{n + 1}</span>
+          <div>
+            <p className="pk-next__title">{s.title}</p>
+            <p className="pk-next__body">{s.body}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -481,14 +596,39 @@ function AgreementSection({ a, token, names, items, onSigned }: { a: Agreement; 
               <td>Total value</td>
               <td>{peso(a.total_value)}</td>
             </tr>
-            {a.paid_in_full ? (
-              <tr className="pk-doc__paid">
-                <td colSpan={a.amount_paid != null ? 1 : 2}>
-                  <i className="ri-check-line" aria-hidden /> Paid in full
-                </td>
-                {a.amount_paid != null ? <td>{peso(a.amount_paid)}</td> : null}
-              </tr>
-            ) : null}
+            {(() => {
+              const p = pricing(a);
+              return (
+                <>
+                  <tr className="pk-doc__sub">
+                    <td>{a.package_name || "Package"} price</td>
+                    <td>{peso(p.agreed)}</td>
+                  </tr>
+                  {p.discountPct ? (
+                    <tr className="pk-doc__sub">
+                      <td>Discount, {p.discountPct}% off</td>
+                      <td>−{peso(p.discount)}</td>
+                    </tr>
+                  ) : null}
+                  <tr className="pk-doc__yours">
+                    <td>Your price</td>
+                    <td>{peso(p.price)}</td>
+                  </tr>
+                  {p.depositPct ? (
+                    <tr className="pk-doc__sub">
+                      <td>Downpayment ({p.depositPct}%), to start, non-refundable</td>
+                      <td>{peso(p.deposit)}</td>
+                    </tr>
+                  ) : null}
+                  {p.depositPct && p.balance > 0 ? (
+                    <tr className="pk-doc__sub">
+                      <td>Balance, before your website goes live</td>
+                      <td>{peso(p.balance)}</td>
+                    </tr>
+                  ) : null}
+                </>
+              );
+            })()}
           </tfoot>
         </table>
 
@@ -561,10 +701,21 @@ function AgreementSection({ a, token, names, items, onSigned }: { a: Agreement; 
           <Reveal as="h2" className="pk-h2">
             Thank you. Let’s begin.
           </Reveal>
-          <p className="pk-body">A copy is on its way to your email. We start with your monogram, and we’ll be in touch for your details.</p>
-          <button type="button" className="pk-ghost" onClick={() => window.print()}>
-            <i className="ri-download-line" aria-hidden /> Save as PDF
-          </button>
+          <p className="pk-body">Your signed contract is on its way to your email as a PDF. Next, we’ll make your Viber group and send your downpayment link.</p>
+          <div className="pk-thanks__actions">
+            <a className="pk-sign" href={`/package/${token}/next`}>
+              Your next steps
+            </a>
+            {token === "preview" ? (
+              <button type="button" className="pk-ghost" onClick={() => window.print()}>
+                <i className="ri-download-line" aria-hidden /> Save as PDF
+              </button>
+            ) : (
+              <a className="pk-ghost" href={`/api/wedding-rsvp?op=agreement-pdf&token=${encodeURIComponent(token)}`}>
+                <i className="ri-download-line" aria-hidden /> Your contract (PDF)
+              </a>
+            )}
+          </div>
         </div>
       ) : null}
     </section>
@@ -585,15 +736,19 @@ function sample(): Agreement {
     city: "Cebu",
     colours: ["#7a8b6f", "#e9dcc9"],
     photo_url: null,
-    note: "We’ve loved hearing your story. Here’s everything we’ll make for your wedding, from the first save the date to the day itself.",
-    note_from: "The RSVP Studio",
+    note: null,
+    note_from: null,
     start_date: null,
     items,
     extras: EXTRAS,
     total_value: items.reduce((t, i) => t + i.price, 0),
-    paid_in_full: true,
-    amount_paid: null,
-    terms: buildTerms({ items, paidInFull: true, showExtras: true }),
+    package_name: "Bespoke Wedding Package",
+    agreed_price: 10000,
+    discount_pct: 50,
+    deposit_pct: 50,
+    progress: {},
+    details: {},
+    terms: buildTerms({ items, packageName: "Bespoke Wedding Package", pricing: { agreed: 10000, discountPct: 50, depositPct: 50 }, showExtras: true }),
     studio_signer: null,
     gift: DEFAULT_GIFT,
     signer_name: null,

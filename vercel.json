@@ -238,6 +238,9 @@
     },
     "api/support-cron.ts": {
       "maxDuration": 60
+    },
+    "api/wedding-rsvp.ts": {
+      "includeFiles": "api/_lib/fonts/**"
     }
   },
   "headers": [

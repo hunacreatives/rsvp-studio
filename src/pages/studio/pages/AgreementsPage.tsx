@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { usePortal } from "@/pages/account/portal/PortalContext";
 import { formatDate } from "@/pages/account/portal/format";
 import { ErrorText, Field, Input, PillButton, Select, StatusPill, Textarea, Toggle } from "@/pages/account/portal/ui";
-import { BEST, CATALOG, couple, itemById, peso, type ItemGroup } from "@/pages/package/catalog";
+import { BEST, CATALOG, STATUS_LABEL, couple, itemById, peso, priceOf, stagesFor, type ItemGroup, type Progress, type StageStatus } from "@/pages/package/catalog";
 import { StudioHeader } from "../StudioLayout";
 import * as api from "../agreementsApi";
 
@@ -80,6 +80,7 @@ export default function AgreementsPage() {
 
 function Row({ r, onEdit, onChanged }: { r: api.AgreementRow; onEdit: () => void; onChanged: () => void }) {
   const [copied, setCopied] = useState(false);
+  const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const link = api.packageLink(r.token);
   return (
@@ -114,6 +115,7 @@ function Row({ r, onEdit, onChanged }: { r: api.AgreementRow; onEdit: () => void
           >
             {copied ? "Copied" : "Copy link"}
           </PillButton>
+          {r.status === "signed" ? <PillButton onClick={() => setOpen(!open)}>{open ? "Close" : "Next steps"}</PillButton> : null}
           {r.status === "draft" ? (
             <>
               <PillButton onClick={onEdit}>Edit</PillButton>
@@ -136,7 +138,124 @@ function Row({ r, onEdit, onChanged }: { r: api.AgreementRow; onEdit: () => void
         </div>
       </div>
       {error ? <ErrorText>{error}</ErrorText> : null}
+      {open && r.status === "signed" ? <ProgressPanel r={r} onChanged={onChanged} /> : null}
     </li>
+  );
+}
+
+const STATUSES: StageStatus[] = ["locked", "open", "submitted", "designing", "review", "approved"];
+const STUDIO_STATUS: Record<StageStatus, string> = {
+  locked: "Not open yet",
+  open: "Form open",
+  submitted: "Details in",
+  designing: "Designing",
+  review: "Sent for approval",
+  approved: "Approved",
+};
+
+/** After signing: the group chat, payments, and each stage (what they sent, and where it's at). */
+function ProgressPanel({ r, onChanged }: { r: api.AgreementRow; onChanged: () => void }) {
+  const [progress, setProgress] = useState<Progress>(r.progress ?? {});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const stages = stagesFor(r.items, { print: r.extras.length > 0, gift: !!r.gift?.trim() });
+  const order = stages.map((x) => x.id);
+  const price = priceOf({ agreed: r.agreed_price ?? r.total_value, discountPct: r.discount_pct ?? 0, depositPct: r.deposit_pct ?? 50 });
+
+  const save = async (next: Progress) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.saveProgress(r.id, next);
+      setProgress(next);
+      onChanged();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn’t save.");
+    }
+    setBusy(false);
+  };
+  const now = () => new Date().toISOString();
+
+  return (
+    <div className="mt-4 border-t border-[var(--line)] pt-4">
+      <div className="grid gap-3 md:grid-cols-3">
+        {[
+          { label: "Viber group created", on: !!progress.gc_at, set: (v: boolean) => save({ ...progress, gc_at: v ? now() : null }) },
+          { label: `Downpayment received · ${peso(price.deposit)}`, hint: "Opens their first form.", on: !!progress.deposit_at, set: (v: boolean) => save(api.withDeposit(progress, order, v)) },
+          { label: `Balance received · ${peso(price.balance)}`, hint: "Before the website goes live.", on: !!progress.balance_at, set: (v: boolean) => save({ ...progress, balance_at: v ? now() : null }) },
+        ].map((t) => (
+          <div key={t.label} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] px-4 py-3 text-[14px]">
+            <span>
+              {t.label}
+              {t.hint ? <span className="block text-[12px] text-[var(--slate)]">{t.hint}</span> : null}
+            </span>
+            <Toggle checked={t.on} onChange={(v) => !busy && t.set(v)} label={t.label} />
+          </div>
+        ))}
+      </div>
+
+      <ol className="mt-4 space-y-3">
+        {stages.map((st, n) => {
+          const status = progress.stages?.[st.id]?.status ?? "locked";
+          const answers = r.details?.[st.id] ?? {};
+          const filled = st.fields.filter((f) => {
+            const v = answers[f.key];
+            const link = String(answers[`${f.key}_link`] ?? "").trim();
+            return (Array.isArray(v) ? v.length > 0 : !!v?.toString().trim()) || !!link;
+          });
+          return (
+            <li key={st.id} className="rounded-xl border border-[var(--line)] px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-[14px] font-semibold text-[var(--ink)]">
+                  {n + 1}. {st.title}
+                  <span className="ml-2 font-normal text-[var(--slate)]">They see: {STATUS_LABEL[status]}</span>
+                </p>
+                <div className="w-[200px]">
+                  <Select value={status} disabled={busy} onChange={(e) => save(api.withStage(progress, order, st.id, e.target.value as StageStatus))}>
+                    {STATUSES.map((x) => (
+                      <option key={x} value={x}>
+                        {STUDIO_STATUS[x]}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              </div>
+              {filled.length ? (
+                <dl className="mt-3 grid gap-2 text-[13px] md:grid-cols-2">
+                  {filled.map((f) => {
+                    const v = answers[f.key];
+                    return (
+                      <div key={f.key} className={f.type === "textarea" || f.type === "photos" ? "md:col-span-2" : ""}>
+                        <dt className="text-[var(--slate)]">{f.label}</dt>
+                        {f.type === "photos" && String(answers[`${f.key}_link`] ?? "").trim() ? (
+                          <dd>
+                            <a href={String(answers[`${f.key}_link`])} target="_blank" rel="noopener" className="break-all text-[var(--acc-blue)] underline">
+                              {String(answers[`${f.key}_link`])}
+                            </a>
+                          </dd>
+                        ) : null}
+                        {Array.isArray(v) ? (
+                          <dd className="mt-1 flex flex-wrap gap-2">
+                            {v.map((url) => (
+                              <a key={url} href={url} target="_blank" rel="noopener">
+                                <img src={url} alt="" className="h-16 w-16 rounded-md object-cover" />
+                              </a>
+                            ))}
+                          </dd>
+                        ) : (
+                          <dd className="whitespace-pre-line text-[var(--ink)]">{v}</dd>
+                        )}
+                      </div>
+                    );
+                  })}
+                </dl>
+              ) : null}
+            </li>
+          );
+        })}
+      </ol>
+      {error ? <ErrorText>{error}</ErrorText> : null}
+    </div>
   );
 }
 
@@ -324,24 +443,29 @@ function Editor({
           </span>
           <Toggle checked={p.showExtras} onChange={(v) => set("showExtras", v)} label="Show printed stationery as optional" />
         </div>
-        <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--line)] px-4 py-3 text-[14px]">
-          <span>
-            Paid in full
-            <span className="block text-[12px] text-[var(--slate)]">Shown on their page and agreement.</span>
-          </span>
-          <Toggle checked={p.paid_in_full} onChange={(v) => set("paid_in_full", v)} label="Paid in full" />
-        </div>
-        {p.paid_in_full ? (
-          <>
-            <Field label="Amount they paid" hint="For our records. Hidden from them unless you switch it on.">
-              <Input inputMode="numeric" value={p.amount_paid} onChange={(e) => set("amount_paid", e.target.value)} placeholder="₱" />
-            </Field>
-            <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--line)] px-4 py-3 text-[14px]">
-              <span>Show the amount on their page</span>
-              <Toggle checked={p.show_amount_paid} onChange={(v) => set("show_amount_paid", v)} label="Show the amount on their page" />
-            </div>
-          </>
-        ) : null}
+        <Field label="Package name" hint="How we name it to them: “The package we’re giving you is our …”">
+          <Input value={p.package_name} onChange={(e) => set("package_name", e.target.value)} />
+        </Field>
+        <Field label="Agreed price" hint={`Empty = the total value, ${peso(total)}.`}>
+          <Input inputMode="numeric" value={p.agreed_price} onChange={(e) => set("agreed_price", e.target.value)} placeholder="₱10,000" />
+        </Field>
+        <Field label="Discount, %">
+          <Input inputMode="numeric" value={p.discount_pct} onChange={(e) => set("discount_pct", e.target.value)} />
+        </Field>
+        <Field label="Downpayment, %" hint="Non-refundable. The balance is due before the website goes live.">
+          <Input inputMode="numeric" value={p.deposit_pct} onChange={(e) => set("deposit_pct", e.target.value)} />
+        </Field>
+        <p className="text-[14px] text-[var(--ink)] md:col-span-2">
+          {(() => {
+            const n = (v: string) => Math.round(Number(v.replace(/[^\d.]/g, "")) || 0);
+            const x = priceOf({ agreed: p.agreed_price.trim() ? n(p.agreed_price) : total, discountPct: n(p.discount_pct), depositPct: n(p.deposit_pct) });
+            return (
+              <>
+                Their price <strong>{peso(x.price)}</strong> · downpayment {peso(x.deposit)} · balance {peso(x.balance)}
+              </>
+            );
+          })()}
+        </p>
         <Field label="Work starts" hint="Their timeline counts from here until they sign.">
           <Input type="date" value={p.start_date} onChange={(e) => set("start_date", e.target.value)} />
         </Field>
