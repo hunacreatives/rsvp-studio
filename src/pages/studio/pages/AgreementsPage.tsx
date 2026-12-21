@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { usePortal } from "@/pages/account/portal/PortalContext";
 import { formatDate } from "@/pages/account/portal/format";
 import { ErrorText, Field, Input, PillButton, Select, StatusPill, Textarea, Toggle } from "@/pages/account/portal/ui";
@@ -26,6 +27,7 @@ export default function AgreementsPage() {
   const [rows, setRows] = useState<api.AgreementRow[] | null | undefined>(undefined);
   const [editing, setEditing] = useState<{ id: string | null; p: api.AgreementInput } | null>(null);
   const reload = () => api.loadAgreements().then(setRows);
+  const studioProjects = projects.filter((p) => p.managed_by_studio !== false);
   useEffect(() => {
     if (demo) return setRows([]);
     reload();
@@ -57,7 +59,7 @@ export default function AgreementsPage() {
       {editing ? (
         <Editor
           initial={editing}
-          projects={projects.filter((p) => p.managed_by_studio !== false)}
+          projects={studioProjects}
           onCancel={() => setEditing(null)}
           onSaved={async () => {
             setEditing(null);
@@ -73,7 +75,7 @@ export default function AgreementsPage() {
       ) : (
         <ul className="space-y-3">
           {rows.map((r) => (
-            <Row key={r.id} r={r} onEdit={() => setEditing({ id: r.id, p: api.inputFrom(r) })} onChanged={reload} />
+            <Row key={r.id} r={r} projects={studioProjects} onEdit={() => setEditing({ id: r.id, p: api.inputFrom(r) })} onChanged={reload} />
           ))}
         </ul>
       )}
@@ -81,7 +83,9 @@ export default function AgreementsPage() {
   );
 }
 
-function Row({ r, onEdit, onChanged }: { r: api.AgreementRow; onEdit: () => void; onChanged: () => void }) {
+type ProjectOption = { id: string; name: string };
+
+function Row({ r, projects, onEdit, onChanged }: { r: api.AgreementRow; projects: ProjectOption[]; onEdit: () => void; onChanged: () => void }) {
   const [copied, setCopied] = useState(false);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -97,6 +101,14 @@ function Row({ r, onEdit, onChanged }: { r: api.AgreementRow; onEdit: () => void
           <p className="text-[13px] text-[var(--slate)]">
             {r.items.map((i) => i.name).join(" · ")} · {peso(r.total_value)}
           </p>
+          {r.event_id ? (
+            <p className="text-[13px] text-[var(--slate)]">
+              Project:{" "}
+              <Link to={`/studio/projects?project=${r.event_id}`} className="text-[var(--acc-blue)] hover:underline">
+                {projects.find((x) => x.id === r.event_id)?.name ?? "Open project"}
+              </Link>
+            </p>
+          ) : null}
           {r.status === "signed" && r.signed_at ? (
             <p className="mt-1 text-[13px] text-[var(--slate)]">
               Signed by {r.signer2_name ? `${r.signer_name} and ${r.signer2_name}` : r.signer_name} on {formatDate(r.signed_at)}
@@ -141,7 +153,7 @@ function Row({ r, onEdit, onChanged }: { r: api.AgreementRow; onEdit: () => void
         </div>
       </div>
       {error ? <ErrorText>{error}</ErrorText> : null}
-      {open && r.status === "signed" ? <ProgressPanel r={r} onChanged={onChanged} /> : null}
+      {open && r.status === "signed" ? <ProgressPanel r={r} projects={projects} onChanged={onChanged} /> : null}
     </li>
   );
 }
@@ -157,9 +169,10 @@ const STUDIO_STATUS: Record<StageStatus, string> = {
 };
 
 /** After signing: the group chat, payments, and each stage (what they sent, and where it's at). */
-function ProgressPanel({ r, onChanged }: { r: api.AgreementRow; onChanged: () => void }) {
+function ProgressPanel({ r, projects, onChanged }: { r: api.AgreementRow; projects: ProjectOption[]; onChanged: () => void }) {
   const [progress, setProgress] = useState<Progress>(r.progress ?? {});
   const [details, setDetails] = useState<api.AgreementRow["details"]>(r.details ?? {});
+  const [eventId, setEventId] = useState(r.event_id ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const stages = stagesFor(r.items, { print: r.extras.length > 0, gift: !!r.gift?.trim() });
@@ -182,6 +195,39 @@ function ProgressPanel({ r, onChanged }: { r: api.AgreementRow; onChanged: () =>
 
   return (
     <div className="mt-4 border-t border-[var(--line)] pt-4">
+      <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-[var(--line)] px-4 py-3 text-[14px]">
+        <span className="flex-1 basis-[160px]">
+          Their project
+          <span className="block text-[12px] text-[var(--slate)]">The Studio project we build their pieces in.</span>
+        </span>
+        <div className="w-[260px]">
+          <Select
+            value={eventId}
+            disabled={busy}
+            onChange={async (e) => {
+              const next = e.target.value;
+              setBusy(true);
+              setError(null);
+              try {
+                await api.linkProject(r.id, next || null);
+                setEventId(next);
+                onChanged();
+              } catch (err) {
+                setError(err instanceof Error ? err.message : "Couldn’t link the project.");
+              }
+              setBusy(false);
+            }}
+          >
+            <option value="">None yet</option>
+            {projects.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name}
+              </option>
+            ))}
+            {eventId && !projects.some((x) => x.id === eventId) ? <option value={eventId}>A project not in your list</option> : null}
+          </Select>
+        </div>
+      </div>
       <div className="grid gap-3 md:grid-cols-3">
         {[
           { label: "Viber group created", on: !!progress.gc_at, set: (v: boolean) => save({ ...progress, gc_at: v ? now() : null }) },

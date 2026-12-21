@@ -245,4 +245,10 @@ export async function setDetailPhotos(id: string, stage: StageId, key: string, u
   return next;
 }
 
+/** Links an agreement to its Studio project, or unlinks it. Works signed or not. */
+export async function linkProject(id: string, eventId: string | null) {
+  const { error } = await supabase.from("package_agreements").update({ event_id: eventId }).eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
 export const packageLink = (token: string) => `${window.location.origin}/package/${token}`;
