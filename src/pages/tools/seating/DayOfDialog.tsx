@@ -4,6 +4,7 @@ import type { Chart } from "./model";
 import { saveCloud } from "./cloud";
 import { checkinLink, dayUrl, emailCoordinator, linkState, type LinkState } from "./checkin";
 import { downloadTeamCard } from "./exporting";
+import EmailHint from "@/components/EmailHint";
 
 // The host's side of day-of check-in (Premium): make the link for the welcome team, an
 // optional PIN, the printable team card, a new link (locks out old phones), or turn it off.
@@ -152,6 +153,7 @@ export default function DayOfDialog({ chart, premium, onClose, onLink }: { chart
                   <b>Email it to your coordinator.</b> {sent || state.contact ? `Sent to ${sent ?? state.contact}; they also get a reminder the day before.` : "They also get a reminder the day before."}
                 </span>
                 <input type="email" inputMode="email" value={coord} onChange={(e) => setCoord(e.target.value)} placeholder="coordinator@email.com" aria-label="Coordinator’s email" style={{ width: "100%", letterSpacing: "normal" }} />
+                <EmailHint value={coord} onFix={(v) => setCoord(v)} />
               </label>
               <button className="sp-btn soft" disabled={busy || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(coord.trim())}>
                 Send

@@ -5,6 +5,7 @@ import { Resend } from "resend";
 import { clean, esc, isEmail, sendChecked } from "./email.js";
 import { FROM, STUDIO_INBOX, ctaBox, layout } from "./support-mail.js";
 import { captureError } from "./sentry.js";
+import { emailProblem } from "./email-check.js";
 import { presign, r2PublicUrl, r2Ready } from "./r2.js";
 import { agreementPdf, type PdfAgreement } from "./agreement-pdf.js";
 
@@ -116,7 +117,12 @@ export async function agreementHandler(db: SupabaseClient, req: VercelRequest, r
   const [first, second] = signers;
   // Where their signed copy and details form go: asked for on the page when we don't have it.
   const newEmail = clean(body.email, 254).toLowerCase();
-  if (!who.email && !isEmail(newEmail)) return res.status(400).json({ error: "Please add your email, for your copy and your details form." });
+  if (!who.email) {
+    if (!isEmail(newEmail)) return res.status(400).json({ error: "Please add your email, for your copy and your details form." });
+    // A typo here means their signed copy and details form never arrive (and a bounce counts against us).
+    const problem = await emailProblem(newEmail);
+    if (problem) return res.status(400).json({ error: problem });
+  }
 
   const ip = String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim() || req.socket?.remoteAddress || "";
   const ipHash = ip ? createHash("sha256").update(`agreement:${ip}:${process.env.SUPABASE_SERVICE_ROLE_KEY ?? ""}`).digest("hex").slice(0, 32) : null;

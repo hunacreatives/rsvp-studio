@@ -345,6 +345,8 @@ export type FormField = {
   usual?: string;
   /** Half width on wide screens, so short fields sit side by side. */
   half?: boolean;
+  /** Hidden while another answer has this value (e.g. no registry box after "No gifts"). */
+  hideWhen?: { key: string; value: string };
   /** textarea: how many rows to start with. options: how many inputs. */
   rows?: number;
   count?: number;
@@ -406,8 +408,8 @@ export const STAGES: Stage[] = [
       { key: "rsvp_by", label: "Your RSVP deadline", type: "date", usual: "rsvp", half: true },
       { key: "live_by", label: "When you’d like it live", type: "date", usual: "site", half: true },
       { key: "gifts", label: "Gifts", type: "choice", options: ["Cash gift (GCash or bank QR)", "A registry link", "No gifts, please"] },
-      { key: "gift_link", label: "Registry link or note", type: "text" },
-      { key: "gift_qr", label: "Your GCash or bank QR", type: "photos", max: 2 },
+      { key: "gift_link", label: "Registry link or note", type: "text", hideWhen: { key: "gifts", value: "No gifts, please" } },
+      { key: "gift_qr", label: "Your GCash or bank QR", type: "photos", max: 2, hideWhen: { key: "gifts", value: "No gifts, please" } },
       { key: "guests", label: "Your guest list", type: "textarea", rows: 4, hint: "Names, with an email or mobile number. You can also send a spreadsheet in Viber, or add it later." },
     ],
   },

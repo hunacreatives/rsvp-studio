@@ -4,6 +4,7 @@ import { usePortal } from "../PortalContext";
 import * as api from "../api";
 import { canBill, isUnclaimed, type EventAccess, type Project } from "../types";
 import { PillButton, Select } from "../ui";
+import EmailHint from "@/components/EmailHint";
 
 // Overview → People: who can open this event, and inviting more (supabase/coordinator-mode.sql).
 // The couple and cohosts invite anyone and remove anyone but the couple; a coordinator invites
@@ -155,6 +156,7 @@ export default function EventPeople({ project }: { project: Project }) {
               {busy ? "Sending…" : "Send invite"}
             </PillButton>
           </div>
+          <EmailHint value={email} onFix={(v) => setEmail(v)} />
           <p className="mt-2 text-[13px] text-[var(--slate)]">{ROLE[role].what}</p>
           {note ? <p className={`mt-2 text-[13px] ${note.ok ? "text-[#2f6b2f]" : "text-[#c2412d]"}`}>{note.text}</p> : null}
         </form>
@@ -202,6 +204,7 @@ function HandOver({ project, pending, onSent }: { project: Project; /** One is o
           {busy ? "Sending…" : "Send hand-over"}
         </PillButton>
       </div>
+      <EmailHint value={email} onFix={(v) => setEmail(v)} />
       {note ? <p className={`mt-2 text-[13px] ${note.ok ? "text-[#2f6b2f]" : "text-[#c2412d]"}`}>{note.text}</p> : null}
     </form>
   );

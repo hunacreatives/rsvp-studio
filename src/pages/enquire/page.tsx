@@ -28,6 +28,7 @@ import {
 import { trackEvent } from "@/lib/analytics";
 import { supabase } from "@/lib/supabase";
 import DateInput from "@/components/fields/DateInput";
+import EmailHint from "@/components/EmailHint";
 
 const processSteps = [
   { num: "01", title: "Inquiry", desc: "Once we receive your form, we'll reply within 1 business day to talk through your ideas, plans, and creative direction." },
@@ -407,6 +408,7 @@ export default function ProjectInquiry() {
                       </Field>
                       <Field label="Email address" name="email" required error={err("email")}>
                         <input type="email" value={getStr("email")} onChange={(e) => set("email", e.target.value)} placeholder="your@email.com" autoComplete="email" autoCapitalize="none" spellCheck={false} className={INPUT} />
+                        <EmailHint value={getStr("email")} onFix={(v) => set("email", v)} />
                       </Field>
                     </div>
                     {/* Filipino clients answer Messenger/Viber/SMS faster than email. */}

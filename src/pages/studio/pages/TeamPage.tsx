@@ -4,6 +4,7 @@ import { formatDate, timeAgo } from "@/pages/account/portal/format";
 import { Avatar, ErrorText, Field, Input, Modal, PillButton, PrimaryButton } from "@/pages/account/portal/ui";
 import { StudioHeader } from "../StudioLayout";
 import * as studio from "../studioApi";
+import EmailHint from "@/components/EmailHint";
 
 type Loaded = Awaited<ReturnType<typeof studio.loadTeam>>;
 type Ready = Extract<Loaded, { ready: true }>;
@@ -300,6 +301,7 @@ function AddAdminModal({ open, onClose, onDone, demo }: { open: boolean; onClose
       <div className="mt-5">
         <Field label="Email" hint="If they already have an account they become an admin right away; otherwise they get an invite.">
           <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" autoFocus onKeyDown={(e) => e.key === "Enter" && email && add()} />
+          <EmailHint value={email} onFix={(v) => setEmail(v)} />
         </Field>
       </div>
       <ErrorText>{error}</ErrorText>

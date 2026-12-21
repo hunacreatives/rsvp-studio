@@ -31,10 +31,10 @@ export function makeSendMail(resend: Resend | null) {
   return (payload: Parameters<typeof sendChecked>[1], idempotencyKey?: string) => {
     if (!resend) return Promise.resolve(console.warn(`RESEND_API_KEY not set — skipped email "${payload.subject}" to ${payload.to}`));
     if (!idempotencyKey) return sendChecked(resend, payload);
-    const real = realRecipients(payload);
-    if (!real) return Promise.resolve(null);
     // Resend drops a repeat send with the same key for 24h — a double cron run can't double-email.
-    return withRateRetry(() => resend.emails.send(real, { idempotencyKey }) as Promise<{ data: unknown; error: { name?: string; message?: string; statusCode?: number | null } | null }>);
+    return realRecipients(payload).then((real) =>
+      real ? withRateRetry(() => resend.emails.send(real, { idempotencyKey }) as Promise<{ data: unknown; error: { name?: string; message?: string; statusCode?: number | null } | null }>) : null,
+    );
   };
 }
 

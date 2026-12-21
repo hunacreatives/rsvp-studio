@@ -34,18 +34,34 @@ export async function withRateRetry<T>(send: () => Promise<{ data: T; error: { n
 const UNDELIVERABLE = /@(?:[^@]+\.)?(?:example\.(?:com|net|org)|[^@]+\.(?:test|example|invalid|localhost))$/i;
 export const deliverable = (addr: string) => !UNDELIVERABLE.test(addr.trim());
 type Payload = Parameters<Resend["emails"]["send"]>[0];
-/** The payload with test addresses removed, or null when nobody real is left. */
-export function realRecipients<P extends Payload>(payload: P): P | null {
-  const to = (Array.isArray(payload.to) ? payload.to : [payload.to]).filter(deliverable);
+/**
+ * The payload with every address we can't deliver to removed, or null when nobody is left.
+ * Every send goes through here (sendChecked, makeSendMail), so whatever form or list an address
+ * came from, a test address, a typo ("gmial.com"), a placeholder ("juandelacruz@gmail.com"), a name
+ * too short to exist at Gmail/Yahoo, or a domain that can't receive mail is never sent to: bounces
+ * count against our Resend account (api/_lib/email-check.ts). Skipped addresses are logged.
+ */
+export async function realRecipients<P extends Payload>(payload: P): Promise<P | null> {
+  const { emailProblem } = await import("./email-check.js");
+  const all = (Array.isArray(payload.to) ? payload.to : [payload.to]).filter(deliverable);
+  const checked = await Promise.all(
+    all.map(async (raw) => {
+      const addr = (raw.match(/<([^>]+)>/)?.[1] ?? raw).trim();
+      const problem = await emailProblem(addr).catch(() => null);
+      if (problem) console.warn(`skipped ${addr} for "${payload.subject}": ${problem}`);
+      return problem ? null : raw;
+    }),
+  );
+  const to = checked.filter((x): x is string => !!x);
   if (!to.length) {
-    console.warn(`skipped email "${payload.subject}": only test addresses`);
+    console.warn(`skipped email "${payload.subject}": no deliverable address`);
     return null;
   }
   return { ...payload, to: Array.isArray(payload.to) ? to : to[0] };
 }
 
 export async function sendChecked(resend: Resend, payload: Payload) {
-  const real = realRecipients(payload);
+  const real = await realRecipients(payload);
   if (!real) return null;
   return withRateRetry(() => resend.emails.send(real) as Promise<{ data: unknown; error: { name?: string; message?: string; statusCode?: number | null } | null }>);
 }

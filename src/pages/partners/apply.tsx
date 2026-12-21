@@ -3,6 +3,7 @@ import { submitInquiry } from "@/pages/enquire/submit";
 import { trackEvent } from "@/lib/analytics";
 import { ErrorText, Field, Input, PrimaryButton, Select, Textarea } from "@/pages/account/portal/ui";
 import { PARTNER_TIERS } from "./tiers";
+import EmailHint from "@/components/EmailHint";
 
 // The short partner application: on /partners?type=creator (the link we advertise) and on the
 // Partner page in the dashboard. No account needed: signed out, it asks for their name and email;
@@ -107,6 +108,7 @@ export function ApplyForm({
           </Field>
           <Field label="Email">
             <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" autoComplete="email" autoCapitalize="none" spellCheck={false} required />
+            <EmailHint value={email} onFix={(v) => setEmail(v)} />
           </Field>
         </div>
       )}

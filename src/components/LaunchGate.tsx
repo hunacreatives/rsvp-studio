@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { CharacterTrio } from "@/components/CharacterLoader";
+import EmailHint from "@/components/EmailHint";
 
 /**
  * Before launch: the studio's own pages ask for a password, with a countdown to the launch.
@@ -135,6 +136,7 @@ export default function LaunchGate({ pathname, children }: { pathname: string; c
               Notify me
             </button>
           </div>
+          <EmailHint value={email} onFix={(v) => setEmail(v)} />
           <p className="min-h-[1.4em] text-[14px] text-[#c2412d]" role="status">
             {joined === "error" ? "That didn’t go through. Try again." : ""}
           </p>

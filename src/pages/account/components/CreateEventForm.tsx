@@ -2,6 +2,7 @@ import { useState, type CSSProperties, type FormEvent } from "react";
 import type { CreateEventInput, EventType } from "../useCreateEvent";
 import { manilaToday } from "@/pages/wedding-sites/content/rsvpDeadline";
 import DateInput from "@/components/fields/DateInput";
+import EmailHint from "@/components/EmailHint";
 
 interface CreateEventFormProps {
   eventType: EventType;
@@ -201,6 +202,7 @@ export default function CreateEventForm({ eventType, onSubmit, onBack, submittin
               onChange={(e) => setClientEmail(e.target.value)}
               style={inputStyle}
             />
+            <EmailHint value={clientEmail} onFix={(v) => setClientEmail(v)} />
             <p className="mt-1.5 text-[13px]" style={{ color: emailOk ? "var(--slate)" : "var(--acc-coral)" }}>
               {emailOk ? "We’ll invite them to take the event over. Or do it later, from People." : "That email doesn’t look right."}
             </p>

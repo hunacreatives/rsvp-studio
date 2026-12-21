@@ -402,6 +402,7 @@ function StageForm({
   return (
     <div className="pk-form">
       {fields.map((f) => {
+        if (f.hideWhen && String(v[f.hideWhen.key] ?? "") === f.hideWhen.value) return null;
         const val = String(v[f.key] ?? "");
         const many = f.type === "choice" || f.type === "checks" || f.type === "options" || f.type === "photos";
         const Wrap = many ? "div" : "label";

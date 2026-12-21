@@ -6,6 +6,7 @@ import { ErrorText, Field, FilterTabs, Input, Modal, PillButton, Select, Textare
 import { StudioHeader } from "../StudioLayout";
 import * as o from "../outreach";
 import { copyEmail, followupEmail, gmailCompose, openerEmail } from "../outreachEmail";
+import EmailHint from "@/components/EmailHint";
 
 // Studio → Outreach: event businesses we invite to the partner program, by hand, 20 a day, like Leads
 // (supabase/outreach.sql, outreach-email.sql, outreach-daily.sql). Each morning the next 20 land on
@@ -553,6 +554,7 @@ function ContactDialog({ initial, onClose, onSaved, onAdded }: {
         </Field>
         <Field label="Email">
           <Input type="email" value={c.email ?? ""} onChange={set("email")} />
+          <EmailHint value={c.email} onFix={(v) => setC((x) => ({ ...x, email: v }))} />
         </Field>
         <Field label="Mobile / Viber">
           <Input type="tel" value={c.phone ?? ""} onChange={set("phone")} />

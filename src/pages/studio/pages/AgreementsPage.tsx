@@ -5,6 +5,7 @@ import { ErrorText, Field, Input, PillButton, Select, StatusPill, Textarea, Togg
 import { BEST, CATALOG, STATUS_LABEL, couple, itemById, peso, priceOf, stagesFor, type ItemGroup, type Progress, type StageStatus } from "@/pages/package/catalog";
 import { StudioHeader } from "../StudioLayout";
 import * as api from "../agreementsApi";
+import EmailHint from "@/components/EmailHint";
 
 // Studio → Agreements: a bespoke client's package, made into their own page
 // (/package/<token>) to show on the iPad and sign on screen. Same structure and
@@ -309,6 +310,7 @@ function Editor({
         </Field>
         <Field label="Email" hint="Their signed copy goes here.">
           <Input type="email" value={p.email} onChange={(e) => set("email", e.target.value)} />
+          <EmailHint value={p.email} onFix={(v) => set("email", v)} />
         </Field>
         <Field label="Mobile">
           <Input value={p.phone} onChange={(e) => set("phone", e.target.value)} />

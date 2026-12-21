@@ -5,6 +5,7 @@ import { SiteCreditProvider, CreditLine } from "../engine/siteCredit";
 import { stdDaysLeft, stdGoogleCalendar, stdIcs, stdNames, stdOccasion, stdWhen, type SaveTheDate } from "../content/saveTheDate";
 import { getSitePassword } from "./sitePassword";
 import "./save-the-date.css";
+import EmailHint from "@/components/EmailHint";
 
 // /invite/<slug> while it's a Save the Date (supabase/save-the-date.sql): the studio's card
 // (or its video), the names and date, a countdown, Add to calendar, and, when the studio
@@ -154,6 +155,7 @@ function Signup({ slug, names, preview }: { slug: string; names: string; preview
       <label>
         <span>Email</span>
         <input type="email" value={contact} onChange={(e) => setContact(e.target.value)} autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck={false} maxLength={254} required />
+        <EmailHint value={contact} onFix={(v) => setContact(v)} />
       </label>
       {error ? <p className="stdp-error">{error}</p> : null}
       <button type="submit" className="stdp-btn" disabled={state === "sending"}>

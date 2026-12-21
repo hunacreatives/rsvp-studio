@@ -4,6 +4,7 @@ import { PageHeader } from "../PortalLayout";
 import { InvoiceTable, isOverdue } from "../components/blocks";
 import { formatMoney } from "../format";
 import { ErrorText, Field, Input, Modal, PillButton, PrimaryButton, Textarea } from "../ui";
+import EmailHint from "@/components/EmailHint";
 
 /**
  * Billing: what's left to pay (each with its own Pay button), then what's been
@@ -88,6 +89,7 @@ function BillingDetailsModal({ open, onClose }: { open: boolean; onClose: () => 
         </Field>
         <Field label="Billing email" hint="Invoices and payment reminders go here.">
           <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <EmailHint value={email} onFix={(v) => setEmail(v)} />
         </Field>
         <Field label="Billing address (optional)">
           <Textarea value={address} onChange={(e) => setAddress(e.target.value)} className="!min-h-[90px]" />

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Reveal } from "@/lib/Reveal";
 import SignaturePad from "./SignaturePad";
+import { emailProblemOffline } from "@/lib/emailCheck";
 import {
   BEST,
   DEFAULT_GIFT,
@@ -24,6 +25,7 @@ import {
   type Term,
 } from "./catalog";
 import "./package.css";
+import EmailHint from "@/components/EmailHint";
 
 // A bespoke client's package (/package/<token>): what they're getting, shown on the
 // iPad at our meeting, then signed on screen. Made from Studio → Agreements; the
@@ -586,7 +588,12 @@ function AgreementSection({ a, token, names, items, onSigned }: { a: Agreement; 
       if (names2[k].trim().length < 2) return setError(`${label} write your full name.`);
       if (!paths[k]) return setError(steps[k] === "name" ? `${label} tap Next, then sign above your name.` : `${label} sign above your name.`);
     }
-    if (needEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) return setError("Please add your email, for your copy and your details form.");
+    if (needEmail) {
+      if (!email.trim()) return setError("Please add your email, for your copy and your details form.");
+      // The same checks as our RSVP form: "Did you mean ana@gmail.com?", placeholders, too-short names.
+      const problem = emailProblemOffline(email);
+      if (problem) return setError(problem);
+    }
     if (!agree) return setError("Please tick the box to agree.");
     setBusy(true);
     if (token === "preview") {
@@ -769,6 +776,7 @@ function AgreementSection({ a, token, names, items, onSigned }: { a: Agreement; 
               <label className="pk-field pk-email">
                 <span>{who.length > 1 ? "Your email, for your copy and your details form" : "Your email, for your copy and your details form"}</span>
                 <input type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" />
+                <EmailHint value={email} onFix={(v) => setEmail(v)} />
               </label>
             ) : null}
             <label className="pk-check">

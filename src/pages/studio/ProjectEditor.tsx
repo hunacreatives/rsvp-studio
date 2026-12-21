@@ -15,6 +15,7 @@ import SaveTheDateEditor from "./SaveTheDateEditor";
 import { supabase } from "@/lib/supabase";
 import { getTemplateDefinition, listAllDesigns } from "@/pages/wedding-sites/engine/registry";
 import { useTemplateCatalog } from "@/pages/wedding-sites/engine/catalog";
+import EmailHint from "@/components/EmailHint";
 
 const SERVICE_PRESETS = ["Wedding Website", "Event Website", "Digital Invitations", "Digital Save the Date", "Monogram Design", "Stationery Design", "RSVP Management"];
 const EVENT_TYPES = [
@@ -122,6 +123,7 @@ export function NewProjectForm({
         </Field>
         <Field label="Client’s email" hint={emailOk ? "Nothing is sent yet" : "That email doesn’t look right"}>
           <Input type="email" value={clientEmail} onChange={(e) => setClientEmail(e.target.value)} placeholder="client@email.com" />
+          <EmailHint value={clientEmail} onFix={(v) => setClientEmail(v)} />
         </Field>
       </div>
       <div className="mt-4">
@@ -554,6 +556,7 @@ function ClientCard({ project, owner, members, onOpenInbox }: { project: Project
           >
             Email code to client
           </PillButton>
+          <EmailHint value={sendTo} onFix={(v) => setSendTo(v)} className="sm:basis-full" />
         </div>
       ) : null}
       {toast ? <p className="mt-2 text-[13px] font-medium text-[#2f6b2f]">{toast}</p> : null}
@@ -666,6 +669,7 @@ function ClientInvite({ project }: { project: Project }) {
         <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Client’s name" aria-label="Client’s name" />
         <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="client@email.com" aria-label="Client’s email" />
       </div>
+      <EmailHint value={email} onFix={(v) => setEmail(v)} />
       <ErrorText>{error}</ErrorText>
       {confirming ? (
         <div className="flex flex-wrap items-center gap-2">
