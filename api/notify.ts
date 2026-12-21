@@ -583,7 +583,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const { data: member } = ev ? await supabaseAdmin.from("event_members").select("profile_id").eq("event_id", ev.id).eq("profile_id", caller.id).neq("role", "viewer").maybeSingle() : { data: null };
       if (!ev || (ev.owner_id !== caller.id && !member && !caller.is_staff)) return res.status(403).json({ error: "Not your event" });
       const { data: site } = await supabaseAdmin.from("wedding_sites").select("*").eq("event_id", ev.id).maybeSingle();
-      if (!site?.published_at) return res.status(409).json({ error: "The website isn’t live yet" });
+      // A live Save the Date is on the link before the website is published: its preview refreshes too.
+      if (!site?.published_at && !(body.kind === "preview_refresh" && site?.std_live)) return res.status(409).json({ error: "The website isn’t live yet" });
       const link = `${origin}/invite/${site.slug}`;
 
       if (body.kind === "preview_refresh") {

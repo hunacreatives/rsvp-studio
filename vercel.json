@@ -45,6 +45,11 @@
   ],
   "rewrites": [
     {
+      "source": "/invite/:slug",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot).*" }],
+      "destination": "/api/invite-page?slug=:slug&bot=1"
+    },
+    {
       "source": "/std-test/e",
       "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|meta-externalagent|Twitterbot|WhatsApp|TelegramBot|Slackbot|Discordbot|LinkedInBot).*" }],
       "destination": "/std-test/std.gif"
@@ -73,6 +78,10 @@
     {
       "source": "/og/:slug.jpg",
       "destination": "/api/invite-page?op=og&slug=:slug"
+    },
+    {
+      "source": "/og/:slug.gif",
+      "destination": "/api/invite-page?op=og&slug=:slug&gif=1"
     },
     {
       "source": "/qr/:slug.png",

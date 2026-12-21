@@ -14,6 +14,9 @@ export type SaveTheDate = {
   image: { url: string; width: number; height: number };
   /** The animated version, when there is one. */
   video?: { url: string } | null;
+  /** The link preview: a 1200×630 GIF that plays in the chat (iMessage, Viber) when the link
+   *  is sent. Its own design, not the card: chat previews are landscape. */
+  gif?: { url: string; width: number; height: number } | null;
   /** Show "Get the invitation when it's ready". */
   signup: boolean;
 };

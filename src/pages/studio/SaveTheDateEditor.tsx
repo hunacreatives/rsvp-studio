@@ -40,8 +40,9 @@ export default function SaveTheDateEditor({ project }: { project: Project }) {
   const [venue, setVenue] = useState(saved?.venue ?? "");
   const [image, setImage] = useState<SaveTheDate["image"] | null>(saved?.image ?? null);
   const [video, setVideo] = useState<string | null>(saved?.video?.url ?? null);
+  const [gif, setGif] = useState<SaveTheDate["gif"]>(saved?.gif ?? null);
   const [signup, setSignup] = useState(saved?.signup ?? true);
-  const [busy, setBusy] = useState<null | "image" | "video" | "save">(null);
+  const [busy, setBusy] = useState<null | "image" | "video" | "gif" | "save">(null);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
   const [stats, setStats] = useState<{ opens: number; signups: number } | null>(null);
@@ -52,7 +53,7 @@ export default function SaveTheDateEditor({ project }: { project: Project }) {
   }, [project.id, saved, demo]);
 
   const std: SaveTheDate | null = image && date
-    ? { names: splitNames(names), occasion, eventDate: time ? `${date}T${time}` : date, venue: venue.trim() || undefined, image, video: video ? { url: video } : null, signup }
+    ? { names: splitNames(names), occasion, eventDate: time ? `${date}T${time}` : date, venue: venue.trim() || undefined, image, video: video ? { url: video } : null, gif, signup }
     : null;
   const live = site?.stdLive === true;
   const url = site ? `${window.location.origin}/invite/${site.slug}` : null;
@@ -83,6 +84,24 @@ export default function SaveTheDateEditor({ project }: { project: Project }) {
     }
   };
 
+  const pickGif = async (file: File | undefined) => {
+    if (!file) return;
+    if (file.type !== "image/gif") return setError("Please choose a GIF for the link preview.");
+    // Served through our function (/og/<slug>.gif), which can send up to about 4.5 MB.
+    if (file.size > 4 * 1024 * 1024) return setError("That GIF is over 4 MB. Export it shorter, with fewer colours, or at 12–15 frames a second.");
+    setBusy("gif");
+    setError(null);
+    try {
+      const a = await uploadEventImage(file, project.id);
+      setGif({ url: a.masterUrl, width: a.width, height: a.height });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn’t upload that GIF.");
+    } finally {
+      setBusy(null);
+    }
+  };
+  const gifShape = gif ? gif.width / gif.height : 0;
+
   const save = async (nextLive: boolean) => {
     if (demo) return setError("Read-only in demo mode.");
     if (!std) return setError("Add the card image and the date first.");
@@ -99,6 +118,8 @@ export default function SaveTheDateEditor({ project }: { project: Project }) {
         primaryLocation: { id: "location-main", name: venue.trim(), addressLine: "" },
       };
       await studio.saveSaveTheDate(project.id, std, nextLive, slugify(std.names.join(" and ") || project.name), draft);
+      // Facebook (and Messenger) read the link again, so a link shared before now shows this one.
+      if (nextLive) void api.notify({ kind: "preview_refresh", eventId: project.id });
       await refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn’t save the Save the Date.");
@@ -171,7 +192,29 @@ export default function SaveTheDateEditor({ project }: { project: Project }) {
                 </PillButton>
               ) : null}
             </div>
-            <p className="mt-1 text-[13px] text-[var(--slate)]">{video ? "It plays in place of the image." : "Optional. MP4, up to 50 MB."}</p>
+            <p className="mt-1 text-[13px] text-[var(--slate)]">{video ? "It plays in place of the image." : "Optional. MP4, same shape as the card, up to 50 MB."}</p>
+          </div>
+          <div>
+            <p className="mb-1.5 text-[14px] font-medium text-[var(--ink)]">Link preview GIF</p>
+            {gif ? <img src={gif.url} alt="The link preview" className="mb-2 h-20 w-auto rounded-md shadow-[0_10px_24px_-14px_rgba(0,7,39,0.45)]" /> : null}
+            <div className="flex flex-wrap items-center gap-2">
+              <label className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[var(--ink)] bg-white px-4 py-2 text-[14px] font-medium text-[var(--ink)] hover:bg-[var(--ink)] hover:text-white md:min-h-0 md:py-1.5 md:text-[13px] ${busy ? "pointer-events-none opacity-50" : ""}`}>
+                <i className="ri-file-gif-line" /> {busy === "gif" ? "Uploading…" : gif ? "Replace GIF" : "Upload GIF"}
+                <input type="file" accept="image/gif" className="sr-only" disabled={busy !== null} onChange={(e) => pickGif(e.target.files?.[0])} />
+              </label>
+              {gif && busy !== "gif" ? (
+                <PillButton tone="danger" onClick={() => setGif(null)}>
+                  Remove
+                </PillButton>
+              ) : null}
+            </div>
+            <p className="mt-1 text-[13px] text-[var(--slate)]">
+              {gif && Math.abs(gifShape - 1200 / 630) > 0.05
+                ? `This one is ${gif.width} × ${gif.height}. Chat previews are 1200 × 630, so the sides or top will be cut off.`
+                : gif
+                  ? "Plays in the chat when the link is sent on iMessage and Viber; Instagram shows its first frame."
+                  : "Optional. 1200 × 630, a 3–6 second loop, under 4 MB. Plays in the chat when the link is sent."}
+            </p>
           </div>
         </div>
       </div>

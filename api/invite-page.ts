@@ -98,7 +98,19 @@ function shortHash(s: string) {
  * fetched from wherever it's stored and passed on with headers link previews accept.
  */
 async function ogImage(req: VercelRequest, res: VercelResponse) {
-  const slug = String(req.query.slug ?? "").toLowerCase().replace(/\.jpg$/, "");
+  const slug = String(req.query.slug ?? "").toLowerCase().replace(/\.(jpg|gif)$/, "");
+  // /og/<slug>.gif: a Save the Date's preview GIF (Viber plays it in the chat).
+  if (req.query.gif === "1") {
+    const gif = await stdGif(slug).catch(() => null);
+    if (!gif) {
+      res.setHeader("Cache-Control", "public, max-age=300");
+      return res.status(302).setHeader("Location", `https://thersvpstudio.com/og/${slug}.jpg`).end();
+    }
+    res.setHeader("Content-Type", "image/gif");
+    res.setHeader("Content-Length", String(gif.length));
+    res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800");
+    return res.status(200).send(gif);
+  }
   const fail = () => {
     res.setHeader("Cache-Control", "public, max-age=300");
     res.status(302).setHeader("Location", "https://thersvpstudio.com/og-default.jpg?v=2").end();
@@ -146,6 +158,11 @@ async function previewImage(img: Buffer, fit: "whole" | { x: number; y: number }
   const sharp = (await import("sharp")).default;
   const jpeg = { quality: 80, mozjpeg: true };
   if (fit === "whole") {
+    // A card made in the preview's own shape (1200×630) fills it, with no blurred border.
+    const meta = await sharp(img).rotate().metadata();
+    const w = meta.autoOrient?.width ?? meta.width ?? 0;
+    const h = meta.autoOrient?.height ?? meta.height ?? 1;
+    if (Math.abs(w / h - OG_W / OG_H) < 0.04) return sharp(img).rotate().resize(OG_W, OG_H, { fit: "cover" }).jpeg(jpeg).toBuffer();
     const back = await sharp(img).rotate().resize(OG_W, OG_H, { fit: "cover" }).blur(40).modulate({ brightness: 0.85 }).toBuffer();
     const front = await sharp(img).rotate().resize(OG_W - 80, OG_H - 60, { fit: "inside" }).toBuffer();
     return sharp(back).composite([{ input: front, gravity: "center" }]).jpeg(jpeg).toBuffer();
@@ -168,7 +185,41 @@ function coverOf(c: Content, pres: Presentation | undefined): Img | undefined {
 }
 type Presentation = { activeTemplateId?: string; byTemplate?: Record<string, { heroImage?: Img }> };
 
-type Std = { names?: string[]; occasion?: string; eventDate?: string; venue?: string; image?: { url?: string; width?: number; height?: number } };
+type Std = {
+  names?: string[];
+  occasion?: string;
+  eventDate?: string;
+  venue?: string;
+  image?: { url?: string; width?: number; height?: number };
+  video?: { url?: string } | null;
+  gif?: { url?: string; width?: number; height?: number } | null;
+};
+
+/** A live Save the Date's link-preview GIF, if it has one. */
+async function stdGif(slug: string) {
+  if (!/^[a-z0-9-]{1,80}$/.test(slug)) return null;
+  const { data } = await db.rpc("get_public_site", { p_slug: slug });
+  const row = (Array.isArray(data) ? data[0] : data) as { state?: string; std?: Std | null; std_live?: boolean } | null;
+  const url = row && row.state !== "ended" && row.std_live && row.std?.image?.url ? row.std.gif?.url : undefined;
+  if (!url || !/^https:\/\//.test(url)) return null;
+  const r = await fetch(url).catch(() => null);
+  if (!r?.ok || !(r.headers.get("content-type") ?? "").startsWith("image/gif")) return null;
+  const body = Buffer.from(await r.arrayBuffer());
+  return body.length <= 4_400_000 ? body : null; // what a function can send
+}
+
+/** Link-preview readers get the GIF itself (vercel.json sends Facebook's, Messenger's, Instagram's
+ *  and iMessage's here with bot=1): iMessage plays it full width. A person tapping the link never
+ *  comes here, and this answer is never cached, so nobody gets a bare GIF instead of the page. */
+async function botGif(slug: string, res: VercelResponse) {
+  const gif = await stdGif(slug).catch(() => null);
+  if (!gif) return false;
+  res.setHeader("Content-Type", "image/gif");
+  res.setHeader("Content-Length", String(gif.length));
+  res.setHeader("Cache-Control", "private, no-store");
+  res.status(200).send(gif);
+  return true;
+}
 
 function describeStd(s: Std) {
   const names = joinNames((s.names ?? []).map((x) => x?.trim()).filter(Boolean) as string[]);
@@ -204,6 +255,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const host = String(req.headers["x-forwarded-host"] ?? req.headers.host ?? "");
   const origin = `https://${host}`;
   let slug = String(req.query.slug ?? "").toLowerCase();
+  if (req.query.bot === "1" && (await botGif(slug, res))) return;
   if (req.query.domain === "1") {
     const { data } = await db.rpc("get_site_by_domain", { p_host: host });
     slug = typeof data === "string" ? data : "";
@@ -255,30 +307,50 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       // no photo: the design's art with the party's name (/og/<slug>.jpg makes it); ?v= follows the words
       const art = !photo && !ended && !std ? artCardOf(c, row?.published_presentation) : null;
       const image: Img | null = photo ?? (art ? { masterUrl: `art:${JSON.stringify(art)}|art1`, alt: art.title } : null);
+      // A Save the Date with a preview GIF: the GIF is the preview image (Viber plays it), and no
+      // video (Viber shows a play button for a video instead of playing the GIF). Without a GIF,
+      // its video (if any) plays in iMessage.
+      const gif = std?.gif?.url && /^https:\/\//.test(std.gif.url) ? std.gif : null;
+      const video = !gif && std?.video?.url && /^https:\/\//.test(std.video.url) ? std.video.url : null;
       const tags = [
         `<title>${esc(title)}</title>`,
         `<meta name="description" content="${esc(description)}" />`,
         `<meta property="og:title" content="${esc(title)}" />`,
         `<meta property="og:description" content="${esc(description)}" />`,
-        `<meta property="og:type" content="website" />`,
+        `<meta property="og:type" content="${video ? "video.other" : "website"}" />`,
         `<meta property="og:site_name" content="The RSVP Studio" />`,
         `<meta property="og:url" content="${esc(req.query.domain === "1" ? origin : `${origin}/invite/${slug}`)}" />`,
         // Served from thersvpstudio.com (/og/<slug>.jpg), not the storage host: Supabase storage
         // answers "x-robots-tag: none, private" and Messenger skips images like that. ?v= changes
         // with the photo, so a new cover gets a new preview instead of Facebook's cached one.
-        image ? `<meta property="og:image" content="${esc(`https://thersvpstudio.com/og/${slug}.jpg?v=${shortHash(`${image.masterUrl}|${OG_W}x${OG_H}`)}`)}" />` : "",
-        image ? `<meta property="og:image:type" content="image/jpeg" />` : "",
+        gif
+          ? [
+              `<meta property="og:image" content="${esc(`https://thersvpstudio.com/og/${slug}.gif?v=${shortHash(gif.url!)}`)}" />`,
+              `<meta property="og:image:type" content="image/gif" />`,
+              `<meta property="og:image:width" content="${gif.width ?? OG_W}" />`,
+              `<meta property="og:image:height" content="${gif.height ?? OG_H}" />`,
+            ].join("\n    ")
+          : "",
+        !gif && image ? `<meta property="og:image" content="${esc(`https://thersvpstudio.com/og/${slug}.jpg?v=${shortHash(`${image.masterUrl}|${OG_W}x${OG_H}`)}`)}" />` : "",
+        !gif && image ? `<meta property="og:image:type" content="image/jpeg" />` : "",
         // Its size, so Messenger and Facebook show the photo the first time a link is shared.
-        image ? `<meta property="og:image:width" content="${OG_W}" />` : "",
-        image ? `<meta property="og:image:height" content="${OG_H}" />` : "",
+        !gif && image ? `<meta property="og:image:width" content="${OG_W}" />` : "",
+        !gif && image ? `<meta property="og:image:height" content="${OG_H}" />` : "",
+        video
+          ? [
+              `<meta property="og:video" content="${esc(video)}" />`,
+              `<meta property="og:video:secure_url" content="${esc(video)}" />`,
+              `<meta property="og:video:type" content="video/mp4" />`,
+            ].join("\n    ")
+          : "",
         image?.alt ? `<meta property="og:image:alt" content="${esc(image.alt)}" />` : "",
-        image ? `<meta name="twitter:card" content="summary_large_image" />` : "",
+        image || gif ? `<meta name="twitter:card" content="summary_large_image" />` : "",
       ].join("\n    ");
       html = html
         .replace(/<title>[\s\S]*?<\/title>/, "")
         .replace(/<meta\s+name="description"[\s\S]*?\/>/, "")
         .replace(/<meta\s+property="og:(title|description|type|url|site_name)"[\s\S]*?\/>/g, "")
-        .replace(image ? /<meta\s+(property="og:image(:\w+)?"|name="twitter:card")[\s\S]*?\/>/g : /$^/, "")
+        .replace(image || gif ? /<meta\s+(property="og:image(:\w+)?"|name="twitter:card")[\s\S]*?\/>/g : /$^/, "")
         .replace("</head>", `    ${tags}\n  </head>`);
     }
   }
