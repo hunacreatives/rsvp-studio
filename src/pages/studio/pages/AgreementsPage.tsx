@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { usePortal } from "@/pages/account/portal/PortalContext";
 import { formatDate } from "@/pages/account/portal/format";
 import { ErrorText, Field, Input, PillButton, Select, StatusPill, Textarea, Toggle } from "@/pages/account/portal/ui";
-import { BEST, CATALOG, STATUS_LABEL, couple, itemById, peso, priceOf, stagesFor, type ItemGroup, type Progress, type StageStatus } from "@/pages/package/catalog";
+import { BEST, CATALOG, STATUS_LABEL, couple, itemById, peso, priceOf, stagesFor, type FormField, type ItemGroup, type Progress, type StageId, type StageStatus } from "@/pages/package/catalog";
 import { StudioHeader } from "../StudioLayout";
 import * as api from "../agreementsApi";
 import EmailHint from "@/components/EmailHint";
@@ -159,6 +159,7 @@ const STUDIO_STATUS: Record<StageStatus, string> = {
 /** After signing: the group chat, payments, and each stage (what they sent, and where it's at). */
 function ProgressPanel({ r, onChanged }: { r: api.AgreementRow; onChanged: () => void }) {
   const [progress, setProgress] = useState<Progress>(r.progress ?? {});
+  const [details, setDetails] = useState<api.AgreementRow["details"]>(r.details ?? {});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const stages = stagesFor(r.items, { print: r.extras.length > 0, gift: !!r.gift?.trim() });
@@ -200,8 +201,11 @@ function ProgressPanel({ r, onChanged }: { r: api.AgreementRow; onChanged: () =>
       <ol className="mt-4 space-y-3">
         {stages.map((st, n) => {
           const status = progress.stages?.[st.id]?.status ?? "locked";
-          const answers = r.details?.[st.id] ?? {};
+          const answers = details[st.id] ?? {};
+          // Photo fields always show, so we can add photos they sent us in Viber.
+          const photoFields = st.fields.filter((f) => f.type === "photos" && !(f.hideWhen && answers[f.hideWhen.key] === f.hideWhen.value));
           const filled = st.fields.filter((f) => {
+            if (f.type === "photos") return false;
             const v = answers[f.key];
             const link = String(answers[`${f.key}_link`] ?? "").trim();
             return (Array.isArray(v) ? v.length > 0 : !!v?.toString().trim()) || !!link;
@@ -223,40 +227,137 @@ function ProgressPanel({ r, onChanged }: { r: api.AgreementRow; onChanged: () =>
                   </Select>
                 </div>
               </div>
-              {filled.length ? (
+              {filled.length || photoFields.length ? (
                 <dl className="mt-3 grid gap-2 text-[13px] md:grid-cols-2">
-                  {filled.map((f) => {
-                    const v = answers[f.key];
-                    return (
-                      <div key={f.key} className={f.type === "textarea" || f.type === "photos" ? "md:col-span-2" : ""}>
-                        <dt className="text-[var(--slate)]">{f.label}</dt>
-                        {f.type === "photos" && String(answers[`${f.key}_link`] ?? "").trim() ? (
-                          <dd>
-                            <a href={String(answers[`${f.key}_link`])} target="_blank" rel="noopener" className="break-all text-[var(--acc-blue)] underline">
-                              {String(answers[`${f.key}_link`])}
-                            </a>
-                          </dd>
-                        ) : null}
-                        {Array.isArray(v) ? (
-                          <dd className="mt-1 flex flex-wrap gap-2">
-                            {v.map((url) => (
-                              <a key={url} href={url} target="_blank" rel="noopener">
-                                <img src={url} alt="" className="h-16 w-16 rounded-md object-cover" />
-                              </a>
-                            ))}
-                          </dd>
-                        ) : (
-                          <dd className="whitespace-pre-line text-[var(--ink)]">{v}</dd>
-                        )}
-                      </div>
-                    );
-                  })}
+                  {filled.map((f) => (
+                    <div key={f.key} className={f.type === "textarea" ? "md:col-span-2" : ""}>
+                      <dt className="text-[var(--slate)]">{f.label}</dt>
+                      <dd className="whitespace-pre-line text-[var(--ink)]">{answers[f.key]}</dd>
+                    </div>
+                  ))}
+                  {photoFields.map((f) => (
+                    <PhotoField
+                      key={f.key}
+                      r={r}
+                      stage={st.id}
+                      field={f}
+                      urls={Array.isArray(answers[f.key]) ? (answers[f.key] as string[]) : []}
+                      link={String(answers[`${f.key}_link`] ?? "").trim()}
+                      onSaved={(next) => {
+                        setDetails(next);
+                        onChanged();
+                      }}
+                    />
+                  ))}
                 </dl>
               ) : null}
             </li>
           );
         })}
       </ol>
+      {error ? <ErrorText>{error}</ErrorText> : null}
+    </div>
+  );
+}
+
+/** One photo field after signing: what they uploaded or linked, and photos we add for them. */
+function PhotoField({
+  r,
+  stage,
+  field,
+  urls,
+  link,
+  onSaved,
+}: {
+  r: api.AgreementRow;
+  stage: StageId;
+  field: FormField;
+  urls: string[];
+  link: string;
+  onSaved: (details: api.AgreementRow["details"]) => void;
+}) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const max = field.max ?? 5;
+
+  const save = async (next: string[], label: string) => {
+    setBusy(label);
+    setError(null);
+    try {
+      onSaved(await api.setDetailPhotos(r.id, stage, field.key, next));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn’t save.");
+    }
+    setBusy(null);
+  };
+  const add = async (files: FileList) => {
+    const list = Array.from(files).slice(0, Math.max(0, max - urls.length));
+    if (!list.length) return setError(`Up to ${max} photos here.`);
+    setBusy("Uploading…");
+    setError(null);
+    try {
+      const added: string[] = [];
+      for (const f of list) added.push(await api.uploadDetailPhoto(r.token, f));
+      await save([...urls, ...added], "Saving…");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn’t upload that photo.");
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div className="md:col-span-2">
+      <dt className="text-[var(--slate)]">
+        {field.label}
+        <span className="ml-1.5">
+          · {urls.length ? `${urls.length} of ${max}` : `none yet, up to ${max}`}
+        </span>
+      </dt>
+      {link ? (
+        <dd>
+          <a href={link} target="_blank" rel="noopener" className="break-all text-[var(--acc-blue)] underline">
+            {link}
+          </a>
+        </dd>
+      ) : null}
+      <dd className="mt-1 flex flex-wrap items-center gap-2">
+        {urls.map((url) => (
+          <span key={url} className="group relative">
+            <a href={url} target="_blank" rel="noopener">
+              <img src={url} alt="" className="h-16 w-16 rounded-md object-cover" />
+            </a>
+            <button
+              type="button"
+              aria-label="Remove photo"
+              disabled={!!busy}
+              onClick={() => window.confirm("Remove this photo? They won’t see it on their form either.") && save(urls.filter((x) => x !== url), "Saving…")}
+              className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-[var(--ink)] text-[12px] leading-none text-white opacity-0 transition group-hover:opacity-100 focus:opacity-100"
+            >
+              <i className="ri-close-line" />
+            </button>
+          </span>
+        ))}
+        {urls.length < max ? (
+          <label className={`grid h-16 w-16 cursor-pointer place-items-center rounded-md border border-dashed border-[var(--line)] text-center text-[11px] text-[var(--slate)] ${busy ? "pointer-events-none opacity-60" : ""}`}>
+            {busy ?? (
+              <span>
+                <i className="ri-add-line block text-[18px]" />
+                Add
+              </span>
+            )}
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              className="sr-only"
+              onChange={(e) => {
+                if (e.target.files?.length) add(e.target.files);
+                e.target.value = "";
+              }}
+            />
+          </label>
+        ) : null}
+      </dd>
       {error ? <ErrorText>{error}</ErrorText> : null}
     </div>
   );

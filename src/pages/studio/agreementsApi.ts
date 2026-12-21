@@ -217,4 +217,32 @@ export async function uploadAgreementPhoto(file: File): Promise<string> {
   return supabase.storage.from("project-covers").getPublicUrl(path).data.publicUrl;
 }
 
+/** A photo added from Studio (say, one they sent in Viber). It goes where their own uploads go,
+ *  in their agreement's folder, so their form keeps it when they next save. */
+export async function uploadDetailPhoto(token: string, file: File): Promise<string> {
+  const small = await compressImage(file, { maxEdge: 2400, quality: 0.88, stripLocation: true });
+  const r = await fetch("/api/wedding-rsvp?op=agreement-upload", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token, contentType: small.type, size: small.size }),
+  });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.error ?? "Couldn’t upload that photo.");
+  const put = await fetch(body.uploadUrl, { method: "PUT", headers: body.headers, body: small });
+  if (!put.ok) throw new Error("Couldn’t upload that photo. Please try again.");
+  return body.publicUrl as string;
+}
+
+/** Sets one photo field on a signed agreement. Reads their latest details first, so anything
+ *  they've saved since this page loaded is kept. */
+export async function setDetailPhotos(id: string, stage: StageId, key: string, urls: string[]) {
+  const { data, error } = await supabase.from("package_agreements").select("details").eq("id", id).single();
+  if (error) throw new Error(error.message);
+  const details = (data?.details ?? {}) as AgreementRow["details"];
+  const next = { ...details, [stage]: { ...(details[stage] ?? {}), [key]: urls } };
+  const { error: e2 } = await supabase.from("package_agreements").update({ details: next }).eq("id", id).eq("status", "signed");
+  if (e2) throw new Error(e2.message);
+  return next;
+}
+
 export const packageLink = (token: string) => `${window.location.origin}/package/${token}`;

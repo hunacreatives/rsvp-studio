@@ -220,7 +220,7 @@ async function details(db: SupabaseClient, token: string, body: Record<string, u
       .map(
         ([k, v]) =>
           `<tr><td style="padding:8px 12px 8px 0;border-top:1px solid #e7e7e0;font-size:13px;color:#6b6b7c;vertical-align:top;white-space:nowrap;">${esc(nice(k))}</td><td style="padding:8px 0;border-top:1px solid #e7e7e0;font-size:14px;color:#000727;white-space:pre-line;">${
-            Array.isArray(v) ? `${v.length} photo${v.length === 1 ? "" : "s"}` : esc(String(v).slice(0, 600))
+            Array.isArray(v) ? photoStrip(v) : esc(String(v).slice(0, 600))
           }</td></tr>`,
       )
       .join("");
@@ -238,6 +238,18 @@ async function details(db: SupabaseClient, token: string, body: Record<string, u
     }).catch((e) => captureError(e, "agreement-details email"));
   }
   return res.status(200).json(strip(saved));
+}
+
+/** Their photos in the studio email: small thumbnails, each linking to the full photo. Most email
+ *  apps can't show HEIC, so those are plain links. The rest past 12 are in Studio. */
+function photoStrip(urls: string[]) {
+  const shown = urls.slice(0, 12).map((u, n) =>
+    /\.hei[cf]$/i.test(u)
+      ? `<a href="${esc(u)}" style="display:inline-block;margin:0 10px 6px 0;font-size:13px;line-height:20px;color:#000727;">Photo ${n + 1} (HEIC)</a>`
+      : `<a href="${esc(u)}" style="display:inline-block;margin:0 6px 6px 0;"><img src="${esc(u)}" width="72" alt="Photo ${n + 1}" style="display:block;width:72px;height:auto;border:0;border-radius:6px;" /></a>`,
+  );
+  const more = urls.length > 12 ? `<div style="font-size:13px;color:#6b6b7c;">and ${urls.length - 12} more in Studio</div>` : "";
+  return `<div style="white-space:normal;line-height:0;">${shown.join("")}</div>${more}`;
 }
 
 /** A presigned upload for one photo in a details form. */
