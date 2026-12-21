@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   BEST,
@@ -107,7 +107,8 @@ function Steps({ a, token, onChange }: { a: Row; token: string; onChange: (a: Ro
   const p = priceOf({ agreed: a.agreed_price ?? a.total_value, discountPct: a.discount_pct ?? 0, depositPct: a.deposit_pct ?? 50 });
   const prog = a.progress ?? {};
   const statusOf = (id: StageId): StageStatus => prog.stages?.[id]?.status ?? "locked";
-  const [openForm, setOpenForm] = useState<StageId | null>(() => stages.find((s) => statusOf(s.id) === "open")?.id ?? null);
+  const filled = (id: StageId) => Object.values(a.details?.[id] ?? {}).some((v) => (Array.isArray(v) ? v.length > 0 : !!String(v).trim()));
+  const [openForm, setOpenForm] = useState<StageId | null>(() => stages.find((s) => !filled(s.id))?.id ?? null);
   const accent = a.colours?.[0] || "#25265e";
   const wedding = a.event_date ? dateOf(a.event_date) : null;
 
@@ -115,14 +116,17 @@ function Steps({ a, token, onChange }: { a: Row; token: string; onChange: (a: Ro
     <div className="pk" style={{ "--pk-accent": accent } as React.CSSProperties}>
       <section className="pk-section pk-nx">
         <img className="pk-logo pk-nx__logo" src="/brand/logotype-dark.webp" alt="The RSVP Studio" width={120} />
-        <p className="pk-eyebrow">{couple(a.name_a, a.name_b)}</p>
         <h1 className="pk-h2">Your next steps</h1>
-        <p className="pk-body">Here’s where everything is. We’ll message you in your Viber group whenever something needs you.</p>
+        <p className="pk-body pk-nx__intro">
+          <span>{a.name_b ? `${a.name_a.trim()} and ${a.name_b.trim()}` : a.name_a.trim()}, here’s where everything is.</span>
+          <span>Fill in your details below, whatever you have so far.</span>
+        </p>
+        <p className="pk-small pk-nx__keep">Everything saves as you type. Bookmark this page, or use the button in your email, to come back anytime.</p>
 
         <ol className="pk-nx__list">
           <Check
             done
-            title="Your signed contract"
+            title="Your signed agreement"
             body={a.signed_at ? `Signed ${fmt(new Date(a.signed_at))}. A copy is in your email.` : ""}
             action={
               token !== "preview" ? (
@@ -132,30 +136,46 @@ function Steps({ a, token, onChange }: { a: Row; token: string; onChange: (a: Ro
               ) : null
             }
           />
-          <Check done={!!prog.gc_at} title="Your Viber group chat" body={prog.gc_at ? "You’re in. Message us there anytime." : "We’re setting it up."} />
-          <Check
-            done={!!prog.deposit_at}
-            title={`Your downpayment, ${peso(p.deposit)}`}
-            body={prog.deposit_at ? "Received. Thank you!" : "We’ll send your payment link in Viber: GCash, Maya, card or QR Ph. Your first form opens once it’s in."}
-          />
-          {stages.map((st, n) => {
+          <li className="pk-nx__group">
+            <p className="pk-nx__title">Your details</p>
+            <p className="pk-nx__body">One section for each piece we’re making. Save what you have, and come back anytime to add more.</p>
+          </li>
+          {stages.map((st) => {
+            // Printing isn't part of the package: no step number, a lighter card, its own wording.
+            const optional = st.id === "print";
+            const n = stages.filter((x) => x.id !== "print").indexOf(st);
             const status = statusOf(st.id);
-            const canEdit = status === "open" || status === "submitted";
+            const canEdit = status !== "approved";
+            const saved = filled(st.id);
+            const note =
+              status === "approved"
+                ? "Approved"
+                : status === "review"
+                  ? "Ready for your approval. Check your Viber group."
+                  : status === "designing"
+                    ? "We’re designing it. You can still add details."
+                    : saved
+                      ? "Saved. Add more anytime."
+                      : st.blurb;
             return (
-              <li key={st.id} className={`pk-nx__item ${status === "approved" ? "is-done" : ""} ${status === "locked" ? "is-locked" : ""}`}>
-                <span className="pk-nx__mark">{status === "approved" ? <i className="ri-check-line" /> : n + 1}</span>
+              <li key={st.id} className={`pk-nx__item ${status === "approved" || saved ? "is-done" : ""} ${optional ? "is-optional" : ""}`}>
+                <span className="pk-nx__mark">{status === "approved" || saved ? <i className="ri-check-line" /> : optional ? <i className="ri-add-line" /> : n + 1}</span>
                 <div className="pk-nx__main">
                   <div className="pk-nx__head">
                     <div>
-                      <p className="pk-nx__title">{st.title}</p>
-                      <p className="pk-nx__body">
-                        {status === "locked" ? (n === 0 ? "Opens once your downpayment is in." : "Opens once the step before is approved.") : STATUS_LABEL[status]}
-                        {status === "review" ? ". Check your Viber group." : ""}
+                      <p className="pk-nx__title">
+                        {st.title}
+                        {optional ? <span className="pk-tag">Optional</span> : null}
                       </p>
+                      <p className="pk-nx__body">{note}</p>
                     </div>
                     {canEdit ? (
-                      <button type="button" className={openForm === st.id ? "pk-ghost" : "pk-sign pk-sign--small"} onClick={() => setOpenForm(openForm === st.id ? null : st.id)}>
-                        {openForm === st.id ? "Close" : status === "submitted" ? "Edit your details" : "Fill in"}
+                      <button
+                        type="button"
+                        className={openForm === st.id || optional ? "pk-ghost" : "pk-sign pk-sign--small"}
+                        onClick={() => setOpenForm(openForm === st.id ? null : st.id)}
+                      >
+                        {openForm === st.id ? "Close" : saved ? "Edit" : optional ? "Add if you’d like" : "Fill in"}
                       </button>
                     ) : null}
                   </div>
@@ -166,9 +186,9 @@ function Steps({ a, token, onChange }: { a: Row; token: string; onChange: (a: Ro
                       stage={st}
                       fields={fieldsFor(st, items)}
                       wedding={wedding}
-                      onSaved={(next) => {
+                      onSaved={(next, close) => {
                         onChange(next);
-                        setOpenForm(null);
+                        if (close) setOpenForm(null);
                       }}
                     />
                   ) : null}
@@ -176,9 +196,6 @@ function Steps({ a, token, onChange }: { a: Row; token: string; onChange: (a: Ro
               </li>
             );
           })}
-          {p.balance > 0 ? (
-            <Check done={!!prog.balance_at} title={`Your balance, ${peso(p.balance)}`} body={prog.balance_at ? "Received. Thank you!" : "Settled before your website goes live."} />
-          ) : null}
         </ol>
 
         <div className="pk-usual">
@@ -232,7 +249,8 @@ function StageForm({
   stage: Stage;
   fields: FormField[];
   wedding: Date | null;
-  onSaved: (a: Row) => void;
+  /** After each save; `close` when they tapped Done. */
+  onSaved: (a: Row, close: boolean) => void;
 }) {
   const usualNote: Record<string, string> = Object.fromEntries(usualDates(new Date()).map((u) => [u.key, u.note]));
   const saved = a.details?.[stage.id] ?? {};
@@ -240,13 +258,29 @@ function StageForm({
   const known: Answers = {
     ...(stage.id === "std" ? { names: couple(a.name_a, a.name_b), date: a.event_date ?? "", place: [a.venue, a.city].filter(Boolean).join(", ") } : {}),
     ...(stage.id === "monogram" && a.name_b ? { initials: `${a.name_a.trim()[0]} & ${a.name_b.trim()[0]}`.toUpperCase() } : {}),
-    ...(stage.id === "monogram" && wedding ? { ribbon: fmt(wedding) } : {}),
+    ...(stage.id === "monogram" && a.event_date ? { ribbon: a.event_date.slice(0, 10) } : {}),
+    ...(stage.id === "website" && a.event_date ? { ceremony_date: a.event_date.slice(0, 10), reception_date: a.event_date.slice(0, 10) } : {}),
   };
-  const [v, setV] = useState<Answers>({ ...known, ...saved });
+  // A copy on their device too: if a save can't reach us, nothing they typed is lost, and it
+  // goes up the next time they open the page.
+  const draftKey = `pk-draft:${token}:${stage.id}`;
+  const local = (() => {
+    try {
+      return JSON.parse(localStorage.getItem(draftKey) ?? "null") as Answers | null;
+    } catch {
+      return null;
+    }
+  })();
+  const [v, setV] = useState<Answers>({ ...known, ...saved, ...(local ?? {}) });
+  const dirty = useRef(!!local);
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const set = (k: string, val: string | string[]) => setV((x) => ({ ...x, [k]: val }));
+  const set = (k: string, val: string | string[]) => {
+    dirty.current = true;
+    setV((x) => ({ ...x, [k]: val }));
+  };
 
   const upload = async (f: FormField, files: FileList) => {
     const have = (Array.isArray(v[f.key]) ? (v[f.key] as string[]) : []).slice();
@@ -279,112 +313,228 @@ function StageForm({
     setUploading(null);
   };
 
-  const send = async () => {
-    const missing = fields.find((f) => {
-      if (f.optional) return false;
-      if (f.type === "photos") return !(Array.isArray(v[f.key]) && (v[f.key] as string[]).length) && !String(v[`${f.key}_link`] ?? "").trim();
-      return !String(v[f.key] ?? "").trim();
-    });
-    const badLink = fields.find((f) => f.type === "photos" && String(v[`${f.key}_link`] ?? "").trim() && !/^https?:\/\//i.test(String(v[`${f.key}_link`]).trim()));
-    if (badLink) return setError(`Please paste the full link for “${badLink.label}”, starting with https://`);
-    if (missing) return setError(`Please fill in “${missing.label}”.`);
-    setBusy(true);
-    setError(null);
-    try {
+  // Saves itself: a moment after they stop typing, when they leave the page, and on Done.
+  const latest = useRef(v);
+  latest.current = v;
+  const persist = useCallback(
+    async (opts: { close?: boolean; leaving?: boolean } = {}) => {
+      const cur = latest.current;
       const values: Answers = {};
+      let bad = "";
       for (const f of fields) {
-        values[f.key] = v[f.key] ?? (f.type === "photos" ? [] : "");
-        if (f.type === "photos") values[`${f.key}_link`] = String(v[`${f.key}_link`] ?? "").trim();
+        values[f.key] = cur[f.key] ?? (f.type === "photos" ? [] : "");
+        if (f.type === "photos") {
+          const link = String(cur[`${f.key}_link`] ?? "").trim();
+          if (link && !/^https?:\/\//i.test(link)) bad = f.label;
+          values[`${f.key}_link`] = bad === f.label ? "" : link;
+        }
       }
-      if (token === "preview") {
-        const progress = { ...a.progress, stages: { ...(a.progress.stages ?? {}), [stage.id]: { status: "submitted" as StageStatus } } };
-        onSaved({ ...a, details: { ...a.details, [stage.id]: values }, progress });
-      } else {
-        const r = await fetch("/api/wedding-rsvp?op=agreement-details", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token, stage: stage.id, values }),
-        });
-        const body = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(body.error ?? "Couldn’t send your details. Please try again.");
-        onSaved(body as Row);
+      dirty.current = false;
+      if (!opts.leaving) setState("saving");
+      setError(bad ? `Please paste the full link for “${bad}”, starting with https://` : null);
+      try {
+        if (token === "preview") {
+          const progress = { ...a.progress, stages: { ...(a.progress.stages ?? {}), [stage.id]: { status: "submitted" as StageStatus } } };
+          onSaved({ ...a, details: { ...a.details, [stage.id]: values }, progress }, !!opts.close);
+        } else {
+          const r = await fetch("/api/wedding-rsvp?op=agreement-details", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token, stage: stage.id, values }),
+            keepalive: !!opts.leaving,
+          });
+          const body = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(body.error ?? "Couldn’t save just now.");
+          if (!opts.leaving) onSaved(body as Row, !!opts.close);
+        }
+        localStorage.removeItem(draftKey);
+        if (!opts.leaving) setState("saved");
+      } catch (e) {
+        dirty.current = true;
+        if (!opts.leaving) {
+          setState("error");
+          setError(e instanceof Error && !/fetch/i.test(e.message) ? e.message : null);
+        }
       }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn’t send your details. Please try again.");
+    },
+    [a, draftKey, fields, onSaved, stage.id, token],
+  );
+
+  // a moment after the last change (and a backup on the device straight away)
+  useEffect(() => {
+    if (!dirty.current) return;
+    try {
+      localStorage.setItem(draftKey, JSON.stringify(v));
+    } catch {
+      /* private mode: the server copy still saves */
     }
+    const t = window.setTimeout(() => persist(), 1200);
+    return () => window.clearTimeout(t);
+  }, [v, draftKey, persist]);
+
+  // if a save failed, try again shortly
+  useEffect(() => {
+    if (state !== "error") return;
+    const t = window.setTimeout(() => dirty.current && persist(), 6000);
+    return () => window.clearTimeout(t);
+  }, [state, persist]);
+
+  // leaving the page or putting the iPad away: save what's there
+  useEffect(() => {
+    const away = () => {
+      if (dirty.current) persist({ leaving: true });
+    };
+    const hide = () => document.visibilityState === "hidden" && away();
+    document.addEventListener("visibilitychange", hide);
+    window.addEventListener("pagehide", away);
+    return () => {
+      document.removeEventListener("visibilitychange", hide);
+      window.removeEventListener("pagehide", away);
+    };
+  }, [persist]);
+
+  const done = async () => {
+    setBusy(true);
+    await persist({ close: true });
     setBusy(false);
   };
 
   return (
     <div className="pk-form">
-      <p className="pk-form__blurb">{stage.blurb}</p>
-      {fields.map((f) => (
-        <label key={f.key} className="pk-form__field">
-          <span className="pk-form__label">
-            {f.label}
-            {f.optional ? <em> · optional</em> : null}
-          </span>
-          {f.type === "textarea" ? (
-            <textarea value={String(v[f.key] ?? "")} placeholder={f.placeholder} onChange={(e) => set(f.key, e.target.value)} rows={4} />
-          ) : f.type === "select" ? (
-            <select value={String(v[f.key] ?? "")} onChange={(e) => set(f.key, e.target.value)}>
-              <option value="">Choose one</option>
-              {f.options?.map((o) => (
-                <option key={o}>{o}</option>
-              ))}
-            </select>
-          ) : f.type === "photos" ? (
-            <>
-            <input
-              type="url"
-              inputMode="url"
-              value={String(v[`${f.key}_link`] ?? "")}
-              placeholder="Paste a Google Drive link, if you have one"
-              onChange={(e) => set(`${f.key}_link`, e.target.value)}
-            />
-            <span className="pk-form__or">or upload them here</span>
-            <div className="pk-form__photos">
-              {(Array.isArray(v[f.key]) ? (v[f.key] as string[]) : []).map((url) => (
-                <span key={url} className="pk-form__photo">
-                  <img src={url} alt="" />
-                  <button type="button" aria-label="Remove photo" onClick={() => set(f.key, (v[f.key] as string[]).filter((x) => x !== url))}>
-                    <i className="ri-close-line" />
+      {fields.map((f) => {
+        const val = String(v[f.key] ?? "");
+        const many = f.type === "choice" || f.type === "checks" || f.type === "options" || f.type === "photos";
+        const Wrap = many ? "div" : "label";
+        const picked = val ? val.split(", ").filter(Boolean) : [];
+        return (
+          <Wrap key={f.key} className={`pk-form__field ${f.half ? "is-half" : ""}`}>
+            <span className="pk-form__label">{f.label}</span>
+            {f.type === "textarea" ? (
+              <textarea value={val} placeholder={f.placeholder} onChange={(e) => set(f.key, e.target.value)} rows={f.rows ?? 3} />
+            ) : f.type === "select" ? (
+              <select value={val} onChange={(e) => set(f.key, e.target.value)}>
+                <option value="">Choose one</option>
+                {f.options?.map((o) => (
+                  <option key={o}>{o}</option>
+                ))}
+              </select>
+            ) : f.type === "choice" ? (
+              <div className="pk-pills" role="radiogroup" aria-label={f.label}>
+                {f.options?.map((o) => (
+                  <button key={o} type="button" role="radio" aria-checked={val === o} className={`pk-pill ${val === o ? "is-on" : ""}`} onClick={() => set(f.key, val === o ? "" : o)}>
+                    {o}
                   </button>
-                </span>
-              ))}
-              {(Array.isArray(v[f.key]) ? (v[f.key] as string[]).length : 0) < (f.max ?? 5) ? (
-                <span className="pk-form__add">
-                  {uploading === f.key ? "Uploading…" : <i className="ri-add-line" />}
-                  <input type="file" accept="image/*" multiple onChange={(e) => e.target.files && upload(f, e.target.files)} />
-                </span>
-              ) : null}
-            </div>
-            </>
-          ) : (
-            <input
-              type={f.type === "date" ? "date" : "text"}
-              value={String(v[f.key] ?? "")}
-              placeholder={f.placeholder}
-              onChange={(e) => set(f.key, e.target.value)}
-            />
-          )}
-          {f.usual && usualNote[f.usual] ? (
-            <span className="pk-form__hint">Usually {usualNote[f.usual].toLowerCase()}.</span>
-          ) : f.hint && f.type !== "photos" ? (
-            <span className="pk-form__hint">{f.hint}</span>
-          ) : f.type === "photos" ? (
-            <span className="pk-form__hint">
-              A Drive link, uploads, or both. Up to {f.max} photos here
-              {Array.isArray(v[f.key]) && (v[f.key] as string[]).length ? ` (${(v[f.key] as string[]).length} added)` : ""}.
-            </span>
-          ) : null}
-        </label>
-      ))}
+                ))}
+              </div>
+            ) : f.type === "checks" ? (
+              <div className="pk-pills" role="group" aria-label={f.label}>
+                {f.options?.map((o) => {
+                  const on = picked.includes(o);
+                  return (
+                    <button
+                      key={o}
+                      type="button"
+                      aria-pressed={on}
+                      className={`pk-pill ${on ? "is-on" : ""}`}
+                      onClick={() => set(f.key, (on ? picked.filter((x) => x !== o) : [...picked, o]).join(", "))}
+                    >
+                      {on ? <i className="ri-check-line" aria-hidden /> : null}
+                      {o}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : f.type === "options" ? (
+              <div className="pk-options">
+                {Array.from({ length: f.count ?? 3 }, (_, k) => {
+                  const list = val.split("\n");
+                  return (
+                    <input
+                      key={k}
+                      type="text"
+                      inputMode="url"
+                      autoCapitalize="off"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      aria-label={`${f.label}, choice ${k + 1}`}
+                      value={list[k] ?? ""}
+                      placeholder={k === 0 ? f.placeholder : k === 1 ? "Second choice" : "Third choice"}
+                      onChange={(e) => {
+                        const next = Array.from({ length: f.count ?? 3 }, (_, j) => (j === k ? e.target.value : (list[j] ?? "")));
+                        set(f.key, next.join("\n").replace(/\n+$/, ""));
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            ) : f.type === "photos" ? (
+              <>
+                <input
+                  type="url"
+                  inputMode="url"
+                  value={String(v[`${f.key}_link`] ?? "")}
+                  placeholder="Paste a Google Drive link, if you have one"
+                  onChange={(e) => set(`${f.key}_link`, e.target.value)}
+                />
+                <span className="pk-form__or">or upload them here</span>
+                <div className="pk-form__photos">
+                  {(Array.isArray(v[f.key]) ? (v[f.key] as string[]) : []).map((url) => (
+                    <span key={url} className="pk-form__photo">
+                      <img src={url} alt="" />
+                      <button type="button" aria-label="Remove photo" onClick={() => set(f.key, (v[f.key] as string[]).filter((x) => x !== url))}>
+                        <i className="ri-close-line" />
+                      </button>
+                    </span>
+                  ))}
+                  {(Array.isArray(v[f.key]) ? (v[f.key] as string[]).length : 0) < (f.max ?? 5) ? (
+                    <label className="pk-form__add">
+                      {uploading === f.key ? "Uploading…" : <i className="ri-add-line" />}
+                      <input type="file" accept="image/*" multiple onChange={(e) => e.target.files && upload(f, e.target.files)} />
+                    </label>
+                  ) : null}
+                </div>
+              </>
+            ) : (
+              <input
+                type={f.type === "date" || f.type === "time" || f.type === "number" || f.type === "tel" ? f.type : "text"}
+                inputMode={f.type === "number" ? "numeric" : f.type === "tel" ? "tel" : undefined}
+                min={f.type === "number" ? 0 : undefined}
+                value={val}
+                placeholder={f.placeholder}
+                onChange={(e) => set(f.key, e.target.value)}
+              />
+            )}
+            {f.usual && usualNote[f.usual] ? (
+              <span className="pk-form__hint">Usually {usualNote[f.usual].toLowerCase()}.</span>
+            ) : f.hint && f.type !== "photos" ? (
+              <span className="pk-form__hint">{f.hint}</span>
+            ) : f.type === "photos" ? (
+              <span className="pk-form__hint">
+                A Drive link, uploads, or both. Up to {f.max} photos here
+                {Array.isArray(v[f.key]) && (v[f.key] as string[]).length ? ` (${(v[f.key] as string[]).length} added)` : ""}.
+              </span>
+            ) : null}
+          </Wrap>
+        );
+      })}
       {stage.after ? <p className="pk-form__after">{stage.after}</p> : null}
       {error ? <p className="pk-error">{error}</p> : null}
-      <button type="button" className="pk-sign" onClick={send} disabled={busy || !!uploading}>
-        {busy ? "Sending…" : "Send"}
-      </button>
+      <div className="pk-form__foot">
+        <button type="button" className="pk-sign" onClick={done} disabled={busy || !!uploading}>
+          Done
+        </button>
+        <span className="pk-form__state" aria-live="polite">
+          {uploading
+            ? "Uploading…"
+            : state === "saving"
+              ? "Saving…"
+              : state === "saved"
+                ? "Saved"
+                : state === "error"
+                  ? "Couldn’t save just now. We’ll keep trying, and it’s kept on this device."
+                  : "Saves as you type"}
+        </span>
+      </div>
     </div>
   );
 }
@@ -398,9 +548,9 @@ function sample(): Row {
     status: "signed",
     name_a: "Bianca",
     name_b: "Rafael",
-    event_date: iso(d),
-    venue: "The Garden Chapel",
-    city: "Cebu",
+    event_date: null,
+    venue: null,
+    city: null,
     colours: ["#7a8b6f"],
     items,
     extras: EXTRAS,

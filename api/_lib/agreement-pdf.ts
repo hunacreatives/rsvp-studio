@@ -181,7 +181,7 @@ export async function agreementPdf(a: PdfAgreement, signaturePng: Buffer, signat
   const steps = [
     "We create your Viber group chat.",
     `You pay the ${a.deposit_pct || 0}% downpayment${a.deposit_pct ? ` of ${peso(deposit)}` : ""}. It starts the work.`,
-    "You send your details through the forms on your page, one at a time: your save the date first, then your monogram, then your website. Each piece is approved before the next one starts.",
+    "You fill in your details form (sent to your email), section by section, with whatever you have so far. We make your save the date first, then your monogram, then your website, each approved before the next.",
     "If you’d like printed invitations, we send you a separate quotation.",
   ];
   if (balance > 0) steps.push(`You settle the balance of ${peso(balance)} before your website goes live.`);

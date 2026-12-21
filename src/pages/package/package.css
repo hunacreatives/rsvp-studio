@@ -410,3 +410,29 @@ a.pk-sign, a.pk-ghost { text-decoration: none; display: inline-flex; align-items
 .pk-printed { margin: 0; min-height: 60px; display: flex; align-items: center; font-family: var(--font-display); font-size: clamp(1.5rem, 3vw, 1.9rem); color: var(--ink); }
 .pk-linkbtn { color: var(--acc-blue); text-decoration: underline; text-underline-offset: 2px; font-size: inherit; }
 .pk-namefield--solo { border-top: 0 !important; padding-top: 0 !important; } .pk-namefield--solo input { border-bottom: 1.5px solid rgba(0,7,39,.45) !important; }
+.pk-email { margin-top: 4px; }
+
+/* Printing: optional, and it looks it */
+.pk-nx__item.is-optional { background: transparent; border-style: dashed; border-color: rgba(0,7,39,.22); }
+.pk-nx__item.is-optional .pk-nx__mark { border-style: dashed; color: var(--slate); border-color: var(--slate); }
+.pk-tag { display: inline-block; margin-left: 10px; padding: 2px 10px; border-radius: 999px; font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--slate); background: rgba(0,7,39,.06); vertical-align: middle; }
+.pk-nx__intro { max-width: none; }
+.pk-nx__intro span { display: block; }
+@media (min-width: 560px) { .pk-nx__intro span { white-space: nowrap; } }
+
+/* The details form: short fields side by side, choices as tap buttons */
+.pk-form { grid-template-columns: 1fr; column-gap: 18px; }
+@media (min-width: 640px) { .pk-form { grid-template-columns: 1fr 1fr; } }
+.pk-form > * { grid-column: 1 / -1; }
+.pk-form > .pk-form__field.is-half { grid-column: auto; }
+.pk-form > .pk-sign { justify-self: start; }
+.pk-form textarea { resize: vertical; min-height: 0; }
+.pk-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pk-pill { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 999px; border: 1px solid rgba(0,7,39,.18); background: var(--warm-white); font-size: 15px; color: var(--ink); transition: background .15s, border-color .15s; }
+.pk-pill.is-on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.pk-options { display: grid; gap: 8px; }
+@media (min-width: 640px) { .pk-options { grid-template-columns: repeat(3, 1fr); } }
+.pk-form__field { align-content: start; }
+.pk-form__foot { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.pk-form__state { font-size: 13.5px; color: var(--slate); }
+.pk-nx__keep { margin-top: 10px; }

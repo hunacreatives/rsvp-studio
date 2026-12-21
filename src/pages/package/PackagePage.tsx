@@ -60,6 +60,8 @@ type Agreement = {
   signer2_name?: string | null;
   signature2?: string | null;
   signed_at: string | null;
+  /** Whether we have their email (never the address itself). */
+  has_email?: boolean;
   created_at: string;
 };
 
@@ -328,7 +330,7 @@ function Package({ a, token, onSigned }: { a: Agreement; token: string; onSigned
         <Reveal as="h2" className="pk-h2">
           What we’ll ask you for
         </Reveal>
-        <p className="pk-body">One short form at a time, opening as each piece is approved.</p>
+        <p className="pk-body">One form in sections, sent to your email. Fill in what you have so far.</p>
         <ol className="pk-asks">
           {stages.map((st, n) => (
             <li key={st.id}>
@@ -496,12 +498,12 @@ function PriceBox({ a }: { a: Agreement }) {
 /** What happens after signing, in order. */
 function NextSteps({ a, stages }: { a: Agreement; stages: Stage[] }) {
   const p = pricing(a);
-  const order = stages.map((s) => s.title.replace(/^Your /, "").toLowerCase()).join(", then ");
+  const order = stages.map((s) => s.title.replace(/^Your /, "").toLowerCase()).join(", ");
   const steps: { title: string; body: string }[] = [
-    { title: "Your signed contract", body: "A PDF of everything you agreed to, with your signature, sent to your email." },
+    { title: "Your signed agreement", body: "A PDF of everything you agreed to, with your signature, sent to your email." },
     { title: "Your Viber group chat", body: "We’ll make a group with you, so you can reach us anytime and approve each piece there." },
     { title: `Your downpayment, ${peso(p.deposit)}`, body: "We’ll send your payment link: GCash, Maya, card or QR Ph. It starts the work." },
-    { title: "Your details, one form at a time", body: `${order.charAt(0).toUpperCase()}${order.slice(1)}. Each one opens once the piece before it is approved.` },
+    { title: "Your details form, sent to your email", body: `One form in sections: ${order}. Fill in whatever you have so far.` },
   ];
   if (p.balance > 0) steps.push({ title: `Your balance, ${peso(p.balance)}`, body: "Settled before your website goes live." });
   return (
@@ -560,6 +562,8 @@ function AgreementSection({ a, token, names, items, onSigned }: { a: Agreement; 
   // Name first, then sign. While anyone signs there's no text box on screen: iPad Scribble
   // otherwise writes the signature strokes into a name box that's still active.
   const [steps, setSteps] = useState<("name" | "sign")[]>(who.map(() => "name"));
+  const [email, setEmail] = useState("");
+  const needEmail = !a.has_email;
   const toStep = (k: number, step: "name" | "sign") => {
     (document.activeElement as HTMLElement | null)?.blur?.();
     if (step === "name") setPaths((xs) => xs.map((x, j) => (j === k ? "" : x)));
@@ -582,6 +586,7 @@ function AgreementSection({ a, token, names, items, onSigned }: { a: Agreement; 
       if (names2[k].trim().length < 2) return setError(`${label} write your full name.`);
       if (!paths[k]) return setError(steps[k] === "name" ? `${label} tap Next, then sign above your name.` : `${label} sign above your name.`);
     }
+    if (needEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) return setError("Please add your email, for your copy and your details form.");
     if (!agree) return setError("Please tick the box to agree.");
     setBusy(true);
     if (token === "preview") {
@@ -601,7 +606,7 @@ function AgreementSection({ a, token, names, items, onSigned }: { a: Agreement; 
       const r = await fetch("/api/wedding-rsvp?op=agreement-sign", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, signers: who.map((_, k) => ({ name: names2[k].trim(), signature: paths[k] })), agree: true }),
+        body: JSON.stringify({ token, signers: who.map((_, k) => ({ name: names2[k].trim(), signature: paths[k] })), email: needEmail ? email.trim() : undefined, agree: true }),
       });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(body.error ?? "Couldn’t save your signature. Please try again.");
@@ -760,6 +765,12 @@ function AgreementSection({ a, token, names, items, onSigned }: { a: Agreement; 
                 </div>
               ))}
             </div>
+            {needEmail ? (
+              <label className="pk-field pk-email">
+                <span>{who.length > 1 ? "Your email, for your copy and your details form" : "Your email, for your copy and your details form"}</span>
+                <input type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" />
+              </label>
+            ) : null}
             <label className="pk-check">
               <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
               <span>{who.length > 1 ? "We both agree to this package and these terms." : "I agree to this package and these terms."}</span>
@@ -778,10 +789,10 @@ function AgreementSection({ a, token, names, items, onSigned }: { a: Agreement; 
           <Reveal as="h2" className="pk-h2">
             Thank you. Let’s begin.
           </Reveal>
-          <p className="pk-body">Your signed contract is on its way to your email as a PDF. Next, we’ll make your Viber group and send your downpayment link.</p>
+          <p className="pk-body">Your signed agreement and your details form are on their way to your email.</p>
           <div className="pk-thanks__actions">
             <a className="pk-sign" href={`/package/${token}/next`}>
-              Your next steps
+              Fill in your details
             </a>
             {token === "preview" ? (
               <button type="button" className="pk-ghost" onClick={() => window.print()}>

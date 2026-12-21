@@ -324,7 +324,10 @@ export function usualDates(wedding: Date) {
   ];
 }
 
-export type FieldType = "text" | "textarea" | "date" | "select" | "photos";
+/** text/textarea/date/time/number/tel: plain inputs · choice: pick one (tap buttons) ·
+ *  checks: tick any (saved as "a, b") · options: a few short inputs (saved one per line) ·
+ *  select: a dropdown · photos: uploads and/or a Google Drive link. */
+export type FieldType = "text" | "textarea" | "date" | "time" | "number" | "tel" | "choice" | "checks" | "options" | "select" | "photos";
 export type FormField = {
   key: string;
   label: string;
@@ -340,6 +343,11 @@ export type FormField = {
   only?: string[];
   /** A suggested date, from usualDates(). */
   usual?: string;
+  /** Half width on wide screens, so short fields sit side by side. */
+  half?: boolean;
+  /** textarea: how many rows to start with. options: how many inputs. */
+  rows?: number;
+  count?: number;
 };
 
 export type StageId = "std" | "monogram" | "website" | "print" | "seal";
@@ -350,72 +358,81 @@ export const STAGES: Stage[] = [
   {
     id: "std",
     title: "Your save the date",
-    blurb: "The first thing your guests see.",
+    blurb: "Used for your save the date: how your names read, your city or venue, and a photo if you’d like one in it.",
     fields: [
       { key: "names", label: "Your names, as they should appear", type: "text", placeholder: "Bianca & Rafael" },
-      { key: "date", label: "Your wedding date", type: "date" },
-      { key: "place", label: "City or venue", type: "text", hint: "Or “Venue to follow”." },
-      { key: "send_by", label: "When you’d like to send it", type: "date", usual: "std" },
-      { key: "wording", label: "A line you’d like on it", type: "textarea", optional: true },
-      { key: "photos", label: "A photo or two, if you’d like them in it", type: "photos", max: 3, optional: true },
-      { key: "notes", label: "Colours, style, anything you love", type: "textarea", optional: true },
+      { key: "date", label: "Your wedding date", type: "date", half: true },
+      { key: "place", label: "City or venue", type: "text", half: true, placeholder: "Cebu, or “Venue to follow”" },
+      { key: "send_by", label: "When you’d like to send it", type: "date", usual: "std", half: true },
+      { key: "wording", label: "A line you’d like on it", type: "text", placeholder: "Save the date for our wedding" },
+      { key: "photos", label: "A photo or two, if you’d like them in it", type: "photos", max: 3 },
+      { key: "notes", label: "Colours, style, anything you love", type: "textarea", rows: 3 },
     ],
   },
   {
     id: "monogram",
     title: "Your monogram",
-    blurb: "What you have in mind for your initials.",
+    blurb: "Used for your monogram: your initials and what you have in mind. For a Crest, also your flowers, your places and your date.",
     fields: [
-      { key: "initials", label: "Your initials, in the order you’d like them", type: "text", placeholder: "B & R" },
-      { key: "in_mind", label: "What you have in mind", type: "textarea", hint: "A feeling, a style, letters you love." },
-      { key: "flowers", label: "Your favourite flowers", type: "text", only: ["monogram-crest"] },
-      { key: "places", label: "Places that matter to you", type: "textarea", only: ["monogram-crest"], hint: "Where you met, your hometowns, your venue." },
-      { key: "ribbon", label: "The date for the ribbon", type: "text", only: ["monogram-crest"], placeholder: "May 21, 2027" },
-      { key: "refs", label: "Pictures of styles you love", type: "photos", max: 5, optional: true },
+      { key: "initials", label: "Your initials, in the order you’d like them", type: "text", placeholder: "B & R", half: true },
+      { key: "ribbon", label: "The date for the ribbon", type: "date", only: ["monogram-crest"], half: true },
+      { key: "in_mind", label: "What you have in mind", type: "textarea", rows: 3, hint: "A feeling, a style, letters you love." },
+      { key: "flowers", label: "Your favourite flowers", type: "text", only: ["monogram-crest"], half: true },
+      { key: "places", label: "Places that matter to you", type: "text", only: ["monogram-crest"], half: true, placeholder: "Where you met, your hometowns" },
+      { key: "refs", label: "Pictures of styles you love", type: "photos", max: 5 },
     ],
   },
   {
     id: "website",
     title: "Your website",
-    blurb: "Everything your guests need, and your RSVPs.",
+    blurb: "Used for your custom RSVP website: your web address (included), the day’s details, your entourage, your photos and your RSVP questions.",
     fields: [
-      { key: "domain", label: "Your web address", type: "textarea", hint: "Included in your package. Give us two or three options, one per line, in case one is taken.", placeholder: "biancaandrafael.com" },
-      { key: "ceremony", label: "Ceremony: venue, address and time", type: "textarea" },
-      { key: "reception", label: "Reception: venue, address and time", type: "textarea" },
-      { key: "dress", label: "Dress code and motif", type: "textarea" },
-      { key: "entourage", label: "Your entourage and principal sponsors", type: "textarea", hint: "One per line, with their role." },
+      { key: "domain", label: "Your web address", type: "options", count: 3, placeholder: "biancaandrafael.com", hint: "Included in your package. Your first, second and third choice, in case one is taken." },
+      { key: "ceremony_venue", label: "Ceremony venue", type: "text", half: true },
+      { key: "ceremony_address", label: "Ceremony address", type: "text", half: true },
+      { key: "ceremony_date", label: "Ceremony date", type: "date", half: true },
+      { key: "ceremony_time", label: "Ceremony time", type: "time", half: true },
+      { key: "reception_venue", label: "Reception venue", type: "text", half: true },
+      { key: "reception_address", label: "Reception address", type: "text", half: true },
+      { key: "reception_date", label: "Reception date", type: "date", half: true },
+      { key: "reception_time", label: "Reception time", type: "time", half: true },
+      { key: "dress", label: "Dress code", type: "text", half: true, placeholder: "Formal, Filipiniana…" },
+      { key: "motif", label: "Motif colours", type: "text", half: true, placeholder: "Sage, ivory, gold" },
+      { key: "entourage", label: "Your entourage and principal sponsors", type: "textarea", rows: 4, placeholder: "Maid of honour: Ana Cruz\nBest man: Paolo Reyes", hint: "One per line, with their role." },
       { key: "photos", label: "Your engagement photos", type: "photos", max: 30 },
-      { key: "story", label: "Your story", type: "textarea", optional: true },
-      { key: "rsvp_questions", label: "What to ask guests when they RSVP", type: "textarea", optional: true, hint: "Meals, dietary needs, song requests, plus-ones." },
-      { key: "rsvp_by", label: "Your RSVP deadline", type: "date", usual: "rsvp" },
-      { key: "live_by", label: "When you’d like it live", type: "date", usual: "site" },
-      { key: "gifts", label: "Gifts", type: "textarea", optional: true, hint: "A registry link, or a note for your GCash or bank QR." },
-      { key: "gift_qr", label: "Your GCash or bank QR", type: "photos", max: 2, optional: true },
-      { key: "guests", label: "Your guest list", type: "textarea", optional: true, hint: "You can send this later. Names, with an email or mobile number." },
+      { key: "story", label: "Your story", type: "textarea", rows: 3, hint: "How you met, the proposal, anything you’d like guests to read." },
+      { key: "rsvp_ask", label: "What to ask guests when they RSVP", type: "checks", options: ["Meal choice", "Dietary needs", "Song requests", "Plus-ones"] },
+      { key: "rsvp_more", label: "Anything else to ask", type: "text" },
+      { key: "rsvp_by", label: "Your RSVP deadline", type: "date", usual: "rsvp", half: true },
+      { key: "live_by", label: "When you’d like it live", type: "date", usual: "site", half: true },
+      { key: "gifts", label: "Gifts", type: "choice", options: ["Cash gift (GCash or bank QR)", "A registry link", "No gifts, please"] },
+      { key: "gift_link", label: "Registry link or note", type: "text" },
+      { key: "gift_qr", label: "Your GCash or bank QR", type: "photos", max: 2 },
+      { key: "guests", label: "Your guest list", type: "textarea", rows: 4, hint: "Names, with an email or mobile number. You can also send a spreadsheet in Viber, or add it later." },
     ],
   },
   {
     id: "print",
     title: "Printed invitations",
-    blurb: "Optional. We can print them and send them to your entourage for you.",
+    blurb: "Not part of your package. If you’d like printed invitations, tell us roughly how many and where to send them, and we’ll send a separate quotation.",
     after: "We’ll send you a separate quotation for printing.",
     fields: [
-      { key: "want", label: "Would you like printed invitations?", type: "select", options: ["Yes, please", "Not sure yet", "No, digital only"] },
-      { key: "pieces", label: "What you’d like printed", type: "textarea", optional: true, hint: "Invitations, entourage cards, menus, place cards." },
-      { key: "quantity", label: "About how many", type: "text", optional: true },
-      { key: "send_to", label: "Send them to your entourage", type: "textarea", optional: true, hint: "One per line: name, mobile and delivery address. We’ll send them for you." },
-      { key: "out_by", label: "When they should arrive", type: "date", optional: true, usual: "print" },
+      { key: "want", label: "Would you like printed invitations?", type: "choice", options: ["Yes, please", "Not sure yet", "No, digital only"] },
+      { key: "pieces", label: "What you’d like printed", type: "checks", options: ["Invitations", "Entourage cards", "Menus", "Place cards", "Thank-you cards"] },
+      { key: "quantity", label: "About how many", type: "number", half: true },
+      { key: "out_by", label: "When they should arrive", type: "date", usual: "print", half: true },
+      { key: "send_to", label: "Send them to your entourage", type: "textarea", rows: 4, hint: "One per line: name, mobile and delivery address. We’ll send them for you." },
     ],
   },
   {
     id: "seal",
     title: "Your seal",
-    blurb: "Our gift: a seal stamp of your monogram.",
+    blurb: "Our gift: a seal stamp of your monogram. Tell us who should receive it and where to send it.",
     fields: [
-      { key: "colour", label: "Colours you’d love to seal with", type: "text", optional: true, placeholder: "Sage green, ivory, burgundy" },
-      { key: "recipient", label: "Who receives it", type: "text" },
-      { key: "mobile", label: "Their mobile number", type: "text" },
-      { key: "address", label: "Delivery address", type: "textarea" },
+      { key: "recipient", label: "Who receives it", type: "text", half: true },
+      { key: "mobile", label: "Their mobile number", type: "tel", half: true, placeholder: "09XX XXX XXXX" },
+      { key: "address", label: "Delivery address", type: "textarea", rows: 3 },
+      { key: "colour", label: "Colours you’d love to seal with", type: "text", placeholder: "Sage green, ivory, burgundy" },
     ],
   },
 ];
