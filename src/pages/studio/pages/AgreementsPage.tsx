@@ -19,7 +19,9 @@ const GROUPS: { group: ItemGroup; label: string }[] = [
 
 export default function AgreementsPage() {
   const { profile, projects, demo } = usePortal();
-  const me = profile.full_name?.split(" ")[0] ?? "";
+  // The studio's own login is named "RSVP Studio": that isn't a person to sign as.
+  const first = profile.full_name?.split(" ")[0] ?? "";
+  const me = /^rsvp$/i.test(first) ? "" : first;
   const [rows, setRows] = useState<api.AgreementRow[] | null | undefined>(undefined);
   const [editing, setEditing] = useState<{ id: string | null; p: api.AgreementInput } | null>(null);
   const reload = () => api.loadAgreements().then(setRows);
@@ -96,7 +98,7 @@ function Row({ r, onEdit, onChanged }: { r: api.AgreementRow; onEdit: () => void
           </p>
           {r.status === "signed" && r.signed_at ? (
             <p className="mt-1 text-[13px] text-[var(--slate)]">
-              Signed by {r.signer_name} on {formatDate(r.signed_at)}
+              Signed by {r.signer2_name ? `${r.signer_name} and ${r.signer2_name}` : r.signer_name} on {formatDate(r.signed_at)}
               {r.emailed_at ? " · copies emailed" : " · copies not emailed yet"}
             </p>
           ) : null}

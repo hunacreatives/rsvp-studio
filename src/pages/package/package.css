@@ -337,7 +337,7 @@ a.pk-sign, a.pk-ghost { text-decoration: none; display: inline-flex; align-items
    the gift as its photograph, plain labels instead of uppercase eyebrows. */
 .pk-cover:not(.pk-cover--photo) { grid-template-columns: 1fr !important; }
 .pk-cover__thanks { margin-top: 22px; font-size: 17px; color: #3c3d57; }
-.pk-phone { width: min(100%, 300px); aspect-ratio: 280 / 600; padding: 7px; border-radius: 42px; background: #15161c; box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 30px 50px -24px rgba(0,7,39,.45); position: relative; }
+.pk-phone { width: min(100%, 300px); aspect-ratio: 780 / 1688; padding: 7px; border-radius: 42px; background: #15161c; box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 30px 50px -24px rgba(0,7,39,.45); position: relative; }
 .pk-phone::before { content: ""; position: absolute; top: 15px; left: 50%; width: 26%; height: 16px; transform: translateX(-50%); border-radius: 999px; background: #15161c; z-index: 1; }
 .pk-phone img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 35px; display: block; }
 .pk-phone--small { width: auto; height: clamp(170px, 26vw, 300px); padding: 4px; border-radius: 24px; }
@@ -396,3 +396,9 @@ a.pk-sign, a.pk-ghost { text-decoration: none; display: inline-flex; align-items
   .pk-asks__chev { grid-column: 3; grid-row: 1; }
   .pk-asks__more { padding: 0 0 20px 48px; }
 }
+
+/* Both partners sign: two cards side by side on a wide screen, stacked on a narrow one. */
+.pk-signpair { display: grid; grid-template-columns: 1fr; gap: 22px; }
+@media (min-width: 900px) { .pk-signpair { grid-template-columns: 1fr 1fr; } .pk-signpair .pk-namefield input { font-size: 1.5rem; min-height: 60px; } }
+.pk-signwho { font-family: var(--font-display); font-size: 1.15rem; color: var(--ink); margin-bottom: 8px; }
+.pk-doc__signed { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) !important; }

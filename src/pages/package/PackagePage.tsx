@@ -57,6 +57,8 @@ type Agreement = {
   gift: string | null;
   signer_name: string | null;
   signature: string | null;
+  signer2_name?: string | null;
+  signature2?: string | null;
   signed_at: string | null;
   created_at: string;
 };
@@ -404,6 +406,12 @@ function Package({ a, token, onSigned }: { a: Agreement; token: string; onSigned
   );
 }
 
+/** Every word starts with a capital, as it's written: "cliff dela cruz" → "Cliff Dela Cruz". */
+const capitalWords = (v: string) => v.replace(/(^|[\s-])(\p{L})/gu, (_, pre: string, c: string) => pre + c.toUpperCase());
+
+/** "Prepared by Francis, The RSVP Studio." — or just the studio when the name is the account's own. */
+const preparedBy = (who: string) => (/^(the\s+)?rsvp(\s+studio)?$/i.test(who.trim()) ? "Prepared by The RSVP Studio." : `Prepared by ${who.trim()}, The RSVP Studio.`);
+
 /** What each form asks, in one line. */
 function askLine(id: string, items: PackageItem[]) {
   const crest = items.some((i) => i.id === "monogram-crest");
@@ -545,8 +553,10 @@ function PieceText({ item, step, accent, wide = false, children }: { item: Packa
 
 
 function AgreementSection({ a, token, names, items, onSigned }: { a: Agreement; token: string; names: string; items: PackageItem[]; onSigned: (a: Agreement) => void }) {
-  const [name, setName] = useState("");
-  const [path, setPath] = useState("");
+  // Both partners sign when there are two names; each writes their name and signs above it.
+  const who = a.name_b?.trim() ? [a.name_a.trim(), a.name_b.trim()] : [a.name_a.trim()];
+  const [names2, setNames] = useState<string[]>(who.map(() => ""));
+  const [paths, setPaths] = useState<string[]>(who.map(() => ""));
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -559,20 +569,31 @@ function AgreementSection({ a, token, names, items, onSigned }: { a: Agreement; 
 
   const sign = async () => {
     setError(null);
-    if (name.trim().length < 2) return setError("Please type your full name.");
-    if (!path) return setError("Please sign in the box.");
+    for (const [k, w] of who.entries()) {
+      const label = who.length > 1 ? `${w}, please` : "Please";
+      if (names2[k].trim().length < 2) return setError(`${label} write your full name.`);
+      if (!paths[k]) return setError(`${label} sign above your name.`);
+    }
     if (!agree) return setError("Please tick the box to agree.");
     setBusy(true);
     if (token === "preview") {
       justSigned.current = true;
-      onSigned({ ...a, status: "signed", signer_name: name.trim(), signature: path, signed_at: new Date().toISOString() });
+      onSigned({
+        ...a,
+        status: "signed",
+        signer_name: names2[0].trim(),
+        signature: paths[0],
+        signer2_name: who.length > 1 ? names2[1].trim() : null,
+        signature2: who.length > 1 ? paths[1] : null,
+        signed_at: new Date().toISOString(),
+      });
       return setBusy(false);
     }
     try {
       const r = await fetch("/api/wedding-rsvp?op=agreement-sign", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, name: name.trim(), signature: path, agree: true }),
+        body: JSON.stringify({ token, signers: who.map((_, k) => ({ name: names2[k].trim(), signature: paths[k] })), agree: true }),
       });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(body.error ?? "Couldn’t save your signature. Please try again.");
@@ -666,51 +687,67 @@ function AgreementSection({ a, token, names, items, onSigned }: { a: Agreement; 
         </ol>
 
         {signed && a.signature && a.signed_at ? (
-          <div className="pk-doc__signed">
-            <div>
-              <svg viewBox="0 0 600 200" className="pk-doc__sig" role="img" aria-label={`Signature of ${a.signer_name}`}>
-                <path d={a.signature} fill="none" stroke="#000727" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <p className="pk-doc__signer">{a.signer_name}</p>
-              <p className="pk-doc__when">Signed {fmtSigned(a.signed_at)}</p>
+          <>
+            <div className="pk-doc__signed">
+              {[
+                { name: a.signer_name, path: a.signature },
+                ...(a.signature2 ? [{ name: a.signer2_name, path: a.signature2 }] : []),
+              ].map((x) => (
+                <div key={x.path}>
+                  <svg viewBox="0 0 600 200" className="pk-doc__sig" role="img" aria-label={`Signature of ${x.name}`}>
+                    <path d={x.path} fill="none" stroke="#000727" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <p className="pk-doc__signer">{x.name}</p>
+                </div>
+              ))}
             </div>
-            {a.studio_signer ? (
-              <div>
-                <p className="pk-doc__studio">{a.studio_signer}</p>
-                <p className="pk-doc__signer">For The RSVP Studio</p>
-              </div>
-            ) : null}
-          </div>
+            <p className="pk-doc__when">Signed {fmtSigned(a.signed_at)}</p>
+            {a.studio_signer ? <p className="pk-doc__when">{preparedBy(a.studio_signer)}</p> : null}
+          </>
         ) : (
           <div className="pk-doc__sign">
             {/* Like a paper form: the name on the line, the signature above it. With Apple Pencil,
                 iPad's Scribble turns the handwritten name into typed letters; a finger gets the keyboard. */}
-            <p className="pk-signstep">{name.trim().length >= 2 ? "Now sign above your name." : "Write your full name on the line, then sign above it."}</p>
-            <div className="pk-signcard">
-              <SignaturePad onChange={setPath} disabled={busy} line={false} hint={name.trim().length >= 2 ? "Sign here" : ""} />
-              <label className="pk-namefield">
-                <input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  autoComplete="off"
-                  autoCapitalize="words"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  placeholder="Write your full name"
-                  aria-label="Your full name"
-                />
-                <span>Full name · with Apple Pencil, just write it and it turns into text</span>
-              </label>
+            <p className="pk-signstep">
+              {who.length > 1 ? "Each of you: write your full name on the line, then sign above it." : "Write your full name on the line, then sign above it."}
+            </p>
+            <div className={who.length > 1 ? "pk-signpair" : ""}>
+              {who.map((w, k) => (
+                <div key={w + k}>
+                  {who.length > 1 ? <p className="pk-signwho">{w}</p> : null}
+                  <div className="pk-signcard">
+                    <SignaturePad
+                      onChange={(p) => setPaths((xs) => xs.map((x, j) => (j === k ? p : x)))}
+                      disabled={busy}
+                      line={false}
+                      hint={names2[k].trim().length >= 2 ? "Sign here" : ""}
+                    />
+                    <label className="pk-namefield">
+                      <input
+                        value={names2[k]}
+                        onChange={(e) => setNames((xs) => xs.map((x, j) => (j === k ? capitalWords(e.target.value) : x)))}
+                        autoComplete="off"
+                        autoCapitalize="words"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        placeholder="Write your full name"
+                        aria-label={`${w}'s full name`}
+                      />
+                      <span>Full name</span>
+                    </label>
+                  </div>
+                </div>
+              ))}
             </div>
             <label className="pk-check">
               <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
-              <span>I agree to this package and these terms.</span>
+              <span>{who.length > 1 ? "We both agree to this package and these terms." : "I agree to this package and these terms."}</span>
             </label>
             {error ? <p className="pk-error">{error}</p> : null}
             <button type="button" className="pk-sign" onClick={sign} disabled={busy}>
               {busy ? "Signing…" : "Sign"}
             </button>
-            {a.studio_signer ? <p className="pk-small">Prepared by {a.studio_signer}, The RSVP Studio.</p> : null}
+            {a.studio_signer ? <p className="pk-small">{preparedBy(a.studio_signer)}</p> : null}
           </div>
         )}
       </div>

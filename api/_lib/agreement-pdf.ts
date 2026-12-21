@@ -26,6 +26,7 @@ export type PdfAgreement = {
   terms: { title: string; body: string }[];
   studio_signer: string | null;
   signer_name: string;
+  signer2_name?: string | null;
   signed_at: string;
 };
 
@@ -53,13 +54,14 @@ function fontBytes(file: string) {
   throw new Error(`Font not found: ${file}`);
 }
 
-export async function agreementPdf(a: PdfAgreement, signaturePng: Buffer) {
+export async function agreementPdf(a: PdfAgreement, signaturePng: Buffer, signature2Png: Buffer | null = null) {
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   const regular = await doc.embedFont(fontBytes("Inter-Regular.ttf"));
   const semi = await doc.embedFont(fontBytes("Inter-SemiBold.ttf"));
   const serif = await doc.embedFont(fontBytes("Lora-Medium.ttf"), { subset: true });
   const sig = await doc.embedPng(signaturePng);
+  const sig2 = signature2Png ? await doc.embedPng(signature2Png) : null;
   const names = a.name_b ? `${a.name_a.trim()} & ${a.name_b.trim()}` : a.name_a.trim();
   doc.setTitle(`${names} — Package agreement — The RSVP Studio`);
   doc.setAuthor("The RSVP Studio (Huna Creatives)");
@@ -189,17 +191,23 @@ export async function agreementPdf(a: PdfAgreement, signaturePng: Buffer) {
     text(s, { size: 9.5, x: M + 18, gap: 3 });
   });
 
-  // Signatures
+  // Signatures: one, or both partners side by side.
   need(150);
   y -= 18;
-  const sigW = 200;
-  const sigH = (sig.height / sig.width) * sigW;
-  page.drawImage(sig, { x: M, y: y - sigH, width: sigW, height: sigH });
-  y -= sigH + 4;
-  page.drawLine({ start: { x: M, y }, end: { x: M + 230, y }, thickness: 0.6, color: SLATE });
-  y -= 6;
-  text(a.signer_name, { font: semi, size: 10.5, color: INK, width: 230 });
-  text(`Signed ${signedWhen(a.signed_at)}`, { size: 9, color: SLATE, width: 230 });
+  const colW = sig2 ? (W - 2 * M - 30) / 2 : 230;
+  const sigW = Math.min(200, colW);
+  const block = (img: typeof sig, name: string, x: number) => {
+    const h = (img.height / img.width) * sigW;
+    page.drawImage(img, { x, y: y - h, width: sigW, height: h });
+    const lineY = y - h - 4;
+    page.drawLine({ start: { x, y: lineY }, end: { x: x + colW, y: lineY }, thickness: 0.6, color: SLATE });
+    page.drawText(name, { x, y: lineY - 6 - 10.5, size: 10.5, font: semi, color: INK });
+    return h;
+  };
+  const h1 = block(sig, a.signer_name, M);
+  const h2 = sig2 ? block(sig2, a.signer2_name ?? "", M + colW + 30) : 0;
+  y -= Math.max(h1, h2) + 4 + 6 + 10.5 * 1.5;
+  text(`Signed ${signedWhen(a.signed_at)}`, { size: 9, color: SLATE });
   if (a.studio_signer) {
     y -= 10;
     text(`For The RSVP Studio (Huna Creatives): ${a.studio_signer}`, { size: 9.5, color: BODY });

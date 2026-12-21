@@ -36,6 +36,7 @@ export type AgreementRow = {
   gift: string | null;
   event_id: string | null;
   signer_name: string | null;
+  signer2_name?: string | null;
   signed_at: string | null;
   emailed_at: string | null;
   created_at: string;

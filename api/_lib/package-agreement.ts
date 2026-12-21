@@ -28,7 +28,7 @@ const MAX_UPLOAD = 15 * 1024 * 1024;
 const MAX_UPLOADS = 120; // photos per agreement, across every form
 
 const PUBLIC_FIELDS =
-  "status, name_a, name_b, event_type, event_date, venue, city, colours, photo_url, note, note_from, start_date, items, extras, total_value, package_name, agreed_price, discount_pct, deposit_pct, progress, details, terms, terms_version, studio_signer, gift, signer_name, signature, signed_at, created_at";
+  "status, name_a, name_b, event_type, event_date, venue, city, colours, photo_url, note, note_from, start_date, items, extras, total_value, package_name, agreed_price, discount_pct, deposit_pct, progress, details, terms, terms_version, studio_signer, gift, signer_name, signature, signer2_name, signature2, signed_at, created_at";
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 const notFound = (res: VercelResponse) => res.status(404).json({ error: "We couldn’t find this page." });
@@ -39,6 +39,7 @@ type Row = PdfAgreement & {
   token: string;
   status: string;
   signature: string;
+  signature2: string | null;
   progress: { stages?: Record<string, { status: string; at?: string }> } & Record<string, unknown>;
   details: Record<string, unknown>;
   uploads: number;
@@ -63,7 +64,7 @@ export async function agreementHandler(db: SupabaseClient, req: VercelRequest, r
     if (op === "agreement") return res.status(200).json(strip(data));
     const row = data as unknown as Row;
     if (row.status !== "signed") return res.status(409).json({ error: "This agreement hasn’t been signed yet." });
-    const pdf = await agreementPdf(row, await signaturePng(row.signature));
+    const pdf = await agreementPdf(row, await signaturePng(row.signature), row.signature2 ? await signaturePng(row.signature2) : null);
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", `attachment; filename="${fileName(row)}"`);
     return res.status(200).send(pdf);
@@ -77,12 +78,24 @@ export async function agreementHandler(db: SupabaseClient, req: VercelRequest, r
   if (op === "agreement-details") return details(db, token, body, res);
   if (op === "agreement-upload") return upload(db, token, body, res);
 
-  // op === "agreement-sign"
-  const name = clean(body.name, 160);
-  const signature = typeof body.signature === "string" ? body.signature.trim() : "";
+  // op === "agreement-sign": one signer, or both partners when the agreement has two names.
+  //   body.signers: [{ name, signature }, …]   (older pages send name + signature)
+  const raw = Array.isArray(body.signers) ? (body.signers as Record<string, unknown>[]).slice(0, 2) : [{ name: body.name, signature: body.signature }];
+  const capitalWords = (v: string) => v.replace(/(^|[\s-])(\p{L})/gu, (_, pre: string, c: string) => pre + c.toUpperCase());
+  const signers = raw.map((x) => ({ name: capitalWords(clean(x?.name, 160)), signature: typeof x?.signature === "string" ? x.signature.trim() : "" }));
   if (body.agree !== true) return res.status(400).json({ error: "Please tick the box to agree." });
-  if (name.length < 2) return res.status(400).json({ error: "Please write your full name." });
-  if (signature.length < 20 || signature.length > MAX_PATH || !PATH.test(signature)) return res.status(400).json({ error: "Please sign in the box." });
+  const { data: who } = await db.from("package_agreements").select("status, name_a, name_b").eq("token", token).maybeSingle();
+  if (!who) return notFound(res);
+  if (who.status === "signed") return res.status(409).json({ error: "This agreement has already been signed." });
+  const needed = who.name_b?.trim() ? 2 : 1;
+  if (signers.length < needed) return res.status(400).json({ error: "You both need to sign." });
+  for (const [k, x] of signers.entries()) {
+    const label = needed > 1 ? (k === 0 ? who.name_a : who.name_b) : "";
+    if (x.name.length < 2) return res.status(400).json({ error: label ? `${label}, please write your full name.` : "Please write your full name." });
+    if (x.signature.length < 20 || x.signature.length > MAX_PATH || !PATH.test(x.signature))
+      return res.status(400).json({ error: label ? `${label}, please sign above your name.` : "Please sign above your name." });
+  }
+  const [first, second] = signers;
 
   const ip = String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim() || req.socket?.remoteAddress || "";
   const ipHash = ip ? createHash("sha256").update(`agreement:${ip}:${process.env.SUPABASE_SERVICE_ROLE_KEY ?? ""}`).digest("hex").slice(0, 32) : null;
@@ -92,8 +105,10 @@ export async function agreementHandler(db: SupabaseClient, req: VercelRequest, r
     .from("package_agreements")
     .update({
       status: "signed",
-      signer_name: name,
-      signature,
+      signer_name: first.name,
+      signature: first.signature,
+      signer2_name: needed > 1 ? second.name : null,
+      signature2: needed > 1 ? second.signature : null,
       signed_at: new Date().toISOString(),
       signer_ip_hash: ipHash,
       signer_agent: clean(req.headers["user-agent"], 300) || null,
@@ -213,7 +228,7 @@ async function signaturePng(path: string) {
 async function emailSigned(a: Row) {
   if (!resend) return console.warn("RESEND_API_KEY not set — skipped agreement emails");
   const names = a.name_b ? `${a.name_a} & ${a.name_b}` : a.name_a;
-  const pdf = await agreementPdf(a, await signaturePng(a.signature));
+  const pdf = await agreementPdf(a, await signaturePng(a.signature), a.signature2 ? await signaturePng(a.signature2) : null);
   const attachments = [{ filename: fileName(a), content: pdf }];
   const agreed = a.agreed_price ?? a.total_value;
   const price = Math.round((agreed * (100 - (a.discount_pct ?? 0))) / 100);
@@ -235,7 +250,7 @@ async function emailSigned(a: Row) {
         replyTo: STUDIO_INBOX,
         subject: "Your signed contract with The RSVP Studio",
         html: layout(
-          `Thank you, ${esc(a.signer_name.split(" ")[0])}.`,
+          `Thank you, ${esc(a.signer2_name ? `${a.signer_name.split(" ")[0]} and ${a.signer2_name.split(" ")[0]}` : a.signer_name.split(" ")[0])}.`,
           `<p style="margin:0;">Your signed contract is attached as a PDF: everything you agreed to, with your signature. Keep it for your records.</p><p style="margin:18px 0 0;"><strong>What happens next</strong></p>${list}`,
           { label: "Your next steps", url: `${SITE}/package/${a.token}/next` },
           "You’re receiving this because you signed your package with The RSVP Studio. Questions? Just reply to this email.",
