@@ -85,6 +85,8 @@ export default function SignaturePad({
   const down = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (disabled) return;
     e.preventDefault();
+    // Nothing else should be taking handwriting while they sign (iPad Scribble).
+    (document.activeElement as HTMLElement | null)?.blur?.();
     e.currentTarget.setPointerCapture(e.pointerId);
     drawing.current = true;
     strokes.current.push([at(e)]);

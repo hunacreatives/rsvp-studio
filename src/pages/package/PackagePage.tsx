@@ -557,6 +557,14 @@ function AgreementSection({ a, token, names, items, onSigned }: { a: Agreement; 
   const who = a.name_b?.trim() ? [a.name_a.trim(), a.name_b.trim()] : [a.name_a.trim()];
   const [names2, setNames] = useState<string[]>(who.map(() => ""));
   const [paths, setPaths] = useState<string[]>(who.map(() => ""));
+  // Name first, then sign. While anyone signs there's no text box on screen: iPad Scribble
+  // otherwise writes the signature strokes into a name box that's still active.
+  const [steps, setSteps] = useState<("name" | "sign")[]>(who.map(() => "name"));
+  const toStep = (k: number, step: "name" | "sign") => {
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    if (step === "name") setPaths((xs) => xs.map((x, j) => (j === k ? "" : x)));
+    setSteps((xs) => xs.map((x, j) => (j === k ? step : x)));
+  };
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -572,7 +580,7 @@ function AgreementSection({ a, token, names, items, onSigned }: { a: Agreement; 
     for (const [k, w] of who.entries()) {
       const label = who.length > 1 ? `${w}, please` : "Please";
       if (names2[k].trim().length < 2) return setError(`${label} write your full name.`);
-      if (!paths[k]) return setError(`${label} sign above your name.`);
+      if (!paths[k]) return setError(steps[k] === "name" ? `${label} tap Next, then sign above your name.` : `${label} sign above your name.`);
     }
     if (!agree) return setError("Please tick the box to agree.");
     setBusy(true);
@@ -709,33 +717,46 @@ function AgreementSection({ a, token, names, items, onSigned }: { a: Agreement; 
             {/* Like a paper form: the name on the line, the signature above it. With Apple Pencil,
                 iPad's Scribble turns the handwritten name into typed letters; a finger gets the keyboard. */}
             <p className="pk-signstep">
-              {who.length > 1 ? "Each of you: write your full name on the line, then sign above it." : "Write your full name on the line, then sign above it."}
+              {who.length > 1 ? "Each of you: write your full name, tap Next, then sign above it." : "Write your full name, tap Next, then sign above it."}
             </p>
             <div className={who.length > 1 ? "pk-signpair" : ""}>
               {who.map((w, k) => (
                 <div key={w + k}>
                   {who.length > 1 ? <p className="pk-signwho">{w}</p> : null}
-                  <div className="pk-signcard">
-                    <SignaturePad
-                      onChange={(p) => setPaths((xs) => xs.map((x, j) => (j === k ? p : x)))}
-                      disabled={busy}
-                      line={false}
-                      hint={names2[k].trim().length >= 2 ? "Sign here" : ""}
-                    />
-                    <label className="pk-namefield">
-                      <input
-                        value={names2[k]}
-                        onChange={(e) => setNames((xs) => xs.map((x, j) => (j === k ? capitalWords(e.target.value) : x)))}
-                        autoComplete="off"
-                        autoCapitalize="words"
-                        autoCorrect="off"
-                        spellCheck={false}
-                        placeholder="Write your full name"
-                        aria-label={`${w}'s full name`}
-                      />
-                      <span>Full name</span>
-                    </label>
-                  </div>
+                  {steps[k] === "name" ? (
+                    <div className="pk-signcard pk-signcard--name">
+                      <label className="pk-namefield pk-namefield--solo">
+                        <input
+                          value={names2[k]}
+                          onChange={(e) => setNames((xs) => xs.map((x, j) => (j === k ? capitalWords(e.target.value) : x)))}
+                          onKeyDown={(e) => e.key === "Enter" && names2[k].trim().length >= 2 && toStep(k, "sign")}
+                          autoComplete="off"
+                          autoCapitalize="words"
+                          autoCorrect="off"
+                          spellCheck={false}
+                          placeholder="Write your full name"
+                          aria-label={`${w}'s full name`}
+                        />
+                        <span>Full name</span>
+                      </label>
+                      <button type="button" className="pk-sign pk-sign--next" disabled={names2[k].trim().length < 2} onClick={() => toStep(k, "sign")}>
+                        Next
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="pk-signcard">
+                      <SignaturePad onChange={(p) => setPaths((xs) => xs.map((x, j) => (j === k ? p : x)))} disabled={busy} line={false} hint="Sign here" />
+                      <div className="pk-namefield">
+                        <p className="pk-printed">{names2[k]}</p>
+                        <span>
+                          Full name ·{" "}
+                          <button type="button" className="pk-linkbtn" onClick={() => toStep(k, "name")}>
+                            Change name
+                          </button>
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
