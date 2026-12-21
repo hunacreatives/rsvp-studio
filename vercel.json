@@ -51,6 +51,12 @@
     },
     { "source": "/std-test/e", "destination": "/std-test/e.html" },
     {
+      "source": "/std-test/f",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|meta-externalagent|Twitterbot|WhatsApp|TelegramBot|Slackbot|Discordbot|LinkedInBot|Viber).*" }],
+      "destination": "/std-test/std.gif"
+    },
+    { "source": "/std-test/f", "destination": "/std-test/f.html" },
+    {
       "source": "/(.*)",
       "missing": [
         {
