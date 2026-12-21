@@ -360,3 +360,39 @@ a.pk-sign, a.pk-ghost { text-decoration: none; display: inline-flex; align-items
 /* …and everywhere else on these pages. */
 .pk :is(h1, h2, h3, figcaption, dt, .pk-signstep, .pk-thanks__title) { text-wrap: balance; }
 .pk :is(p, li, dd, td, td span, label span) { text-wrap: pretty; }
+
+/* Titles and leads: balanced lines (this has to win over the paragraph rule above). */
+.pk :is(h1, h2, .pk-h2, .pk-lead, .pk-names, .pk-note__text, .pk-cover__thanks, .pk-nx__title, .pk-next__title, .pk-overview__name, .pk-usual__title) { text-wrap: balance; }
+/* One row each where it fits. */
+.pk-includes li { white-space: nowrap; }
+@media (max-width: 520px) { .pk-includes li { white-space: normal; } }
+.pk-piece__text { max-width: 36rem; }
+
+/* What we'll ask for: one ruled row per form */
+.pk-needs { max-width: 980px; }
+.pk-asks { margin-top: 32px; border-top: 1px solid var(--line); }
+.pk-asks li { display: grid; grid-template-columns: 44px minmax(150px, 0.8fr) 2fr; gap: 16px; align-items: baseline; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.pk-asks__n { font-size: 13px; color: var(--slate); font-variant-numeric: tabular-nums; }
+.pk-asks__what { font-family: var(--font-display); font-size: clamp(1.15rem, 2vw, 1.35rem); color: var(--ink); }
+.pk-asks__ask { font-size: 15.5px; color: #3c3d57; text-align: right; }
+@media (max-width: 640px) { .pk-asks li { grid-template-columns: 32px 1fr; } .pk-asks__ask { grid-column: 2; text-align: left; } }
+.pk-asks li { padding-left: 0; } .pk-asks li::before { content: none; display: none; }
+
+/* The rows open: an explanation and the full list of what the form asks */
+.pk-asks li { display: block !important; padding: 0 !important; }
+.pk-asks summary { display: grid; grid-template-columns: 44px minmax(150px, 0.8fr) 2fr 28px; gap: 16px; align-items: baseline; padding: 18px 0; cursor: pointer; list-style: none; }
+.pk-asks summary::-webkit-details-marker { display: none; }
+.pk-asks__chev { font-size: 20px; color: var(--slate); justify-self: end; align-self: center; transition: transform .25s ease; }
+.pk-asks details[open] .pk-asks__chev { transform: rotate(180deg); }
+.pk-asks__more { padding: 0 44px 22px 60px; }
+.pk-asks__more p { font-size: 15.5px; line-height: 1.65; color: #3c3d57; max-width: 40em; }
+.pk-asks__more ul { margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px 24px; }
+.pk-asks__more li { font-size: 14.5px; color: var(--ink); padding: 4px 0 4px 16px !important; border: 0 !important; position: relative; }
+.pk-asks__more li::before { content: "" !important; display: block !important; position: absolute; left: 0; top: .85em; width: 5px; height: 5px; border-radius: 50%; background: var(--pk-accent); }
+.pk-asks__more em { font-style: normal; color: var(--slate); }
+@media (max-width: 640px) {
+  .pk-asks summary { grid-template-columns: 32px 1fr 24px; }
+  .pk-asks__ask { grid-column: 2; grid-row: 2; text-align: left; }
+  .pk-asks__chev { grid-column: 3; grid-row: 1; }
+  .pk-asks__more { padding: 0 0 20px 48px; }
+}

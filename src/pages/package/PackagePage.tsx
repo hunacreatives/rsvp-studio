@@ -213,7 +213,7 @@ function Package({ a, token, onSigned }: { a: Agreement; token: string; onSigned
             {std.id === "std-animated" ? <Phone /> : <img src="/services/save-the-date/card-destiny.jpg" alt="A save the date" />}
           </div>
           <PieceText item={std} step={items.indexOf(std) + 1} accent={accent}>
-            <p className="pk-body">The first thing your guests see, and the first thing we make. It goes out early, so everyone can save the date while we design the rest.</p>
+            <p className="pk-body">The first thing your guests see, and the first thing we make.</p>
           </PieceText>
         </section>
       ) : null}
@@ -235,9 +235,7 @@ function Package({ a, token, onSigned }: { a: Agreement; token: string; onSigned
             )}
           </div>
           <PieceText item={mono} step={items.indexOf(mono) + 1} accent={accent}>
-            <p className="pk-body">
-              It’s your stamp. It seals your website and its link preview, and it’s ready for everything you print and send after.
-            </p>
+            <p className="pk-body">Your stamp, on your website and everything you send.</p>
           </PieceText>
           <div className="pk-everywhere">
             <figure>
@@ -260,7 +258,7 @@ function Package({ a, token, onSigned }: { a: Agreement; token: string; onSigned
       {site ? (
         <section className="pk-section pk-site">
           <PieceText item={site} step={items.indexOf(site) + 1} accent={accent} wide>
-            <p className="pk-body">Where guests read everything and RSVP. Here are some we’ve designed from scratch. Tap one to see it live.</p>
+            <p className="pk-body">Where your guests read everything and RSVP.</p>
           </PieceText>
           <div className="pk-designs">
             {DESIGNS.map((d) => (
@@ -272,7 +270,7 @@ function Package({ a, token, onSigned }: { a: Agreement; token: string; onSigned
               </a>
             ))}
           </div>
-          <p className="pk-small">Yours will be designed {a.name_b ? "for the two of you" : "for you"}, not picked from these.</p>
+          <p className="pk-small">A few we’ve designed from scratch. Tap one to see it live. Yours will be made {a.name_b ? "for the two of you" : "for you"}.</p>
         </section>
       ) : null}
 
@@ -328,24 +326,32 @@ function Package({ a, token, onSigned }: { a: Agreement; token: string; onSigned
         <Reveal as="h2" className="pk-h2">
           What we’ll ask you for
         </Reveal>
-        <p className="pk-body">One short form at a time, on your own page. Each one opens once the piece before it is approved.</p>
-        <div className="pk-needs__grid">
+        <p className="pk-body">One short form at a time, opening as each piece is approved.</p>
+        <ol className="pk-asks">
           {stages.map((st, n) => (
-            <div key={st.id}>
-              <p className="pk-needs__title">
-                {n + 1}. {st.title}
-              </p>
-              <ul>
-                {fieldsFor(st, items)
-                  .filter((f) => !f.optional && f.type !== "date")
-                  .map((f) => (
-                    <li key={f.key}>{f.label}</li>
-                  ))}
-              </ul>
-              {st.after ? <p className="pk-needs__after">{st.after}</p> : null}
-            </div>
+            <li key={st.id}>
+              <details>
+                <summary>
+                  <span className="pk-asks__n">{n + 1}</span>
+                  <span className="pk-asks__what">{st.title.replace(/^Your /, "").replace(/^./, (c) => c.toUpperCase())}</span>
+                  <span className="pk-asks__ask">{askLine(st.id, items)}</span>
+                  <i className="ri-arrow-down-s-line pk-asks__chev" aria-hidden />
+                </summary>
+                <div className="pk-asks__more">
+                  <p>{askWhy(st.id, items)}</p>
+                  <ul>
+                    {fieldsFor(st, items).map((f) => (
+                      <li key={f.key}>
+                        {f.label}
+                        {f.optional ? <em> · optional</em> : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </details>
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
 
       {/* Printed stationery: optional, quoted separately */}
@@ -396,6 +402,46 @@ function Package({ a, token, onSigned }: { a: Agreement; token: string; onSigned
       </footer>
     </div>
   );
+}
+
+/** What each form asks, in one line. */
+function askLine(id: string, items: PackageItem[]) {
+  const crest = items.some((i) => i.id === "monogram-crest");
+  switch (id) {
+    case "std":
+      return "Your names, city or venue, and a photo or two";
+    case "monogram":
+      return crest ? "Your initials, ideas, flowers, places and date" : "Your initials and what you have in mind";
+    case "website":
+      return "Web address, venues, dress code, entourage, photos";
+    case "print":
+      return "Whether you’d like them, then a separate quotation";
+    case "seal":
+      return "Who receives it, and where to send it";
+    default:
+      return "";
+  }
+}
+
+/** Why each form matters, when a row is opened. */
+function askWhy(id: string, items: PackageItem[]) {
+  const crest = items.some((i) => i.id === "monogram-crest");
+  switch (id) {
+    case "std":
+      return "We start here. Tell us how your names should read and where you’re celebrating, and add a photo if you’d like one in it. It goes out first, before anything else is designed.";
+    case "monogram":
+      return crest
+        ? "Tell us what you have in mind and what means something to you: your flowers, the places that matter, your date. We sketch it first for you to approve, then paint it."
+        : "Tell us the initials you’d like and what you have in mind. We design it with you, then send the final files.";
+    case "website":
+      return "Everything your guests need, in one place, with your RSVPs. Send a few web address options, the day’s details, your entourage and your engagement photos. A Google Drive link is fine.";
+    case "print":
+      return "Optional. Tell us if you’d like printed invitations and about how many. We’ll send a separate quotation, and we can deliver them to your entourage for you.";
+    case "seal":
+      return "Our gift to you. Tell us who should receive the seal stamp and where to send it.";
+    default:
+      return "";
+  }
 }
 
 /** Their price, from the agreed price, discount and downpayment. */

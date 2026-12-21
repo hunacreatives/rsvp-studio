@@ -19,8 +19,21 @@ const LIVE: Record<string, { templateId: string; title: string }> = {
   circus: { templateId: "circus", title: "Circus" },
 };
 
+// The Watercolor Collection's static pages. On the live site vercel.json serves them before the
+// app ever loads; anywhere the app gets the address instead (local dev, a cached app shell), load
+// the static page rather than bouncing back to /collections.
+const WATERCOLOR = new Set(["opening-night", "special-delivery", "by-the-sea"]);
+
 export default function CollectionDemoPage() {
   const { slug = "" } = useParams<{ slug: string }>();
+  if (WATERCOLOR.has(slug)) {
+    window.location.replace(`/watercolor/${slug}/index.html`);
+    return null;
+  }
+  return <CollectionDemo slug={slug} />;
+}
+
+function CollectionDemo({ slug }: { slug: string }) {
   const live = LIVE[slug];
   const definition = live ? getTemplateDefinition(live.templateId) : undefined;
 
