@@ -348,6 +348,27 @@ export function parolCanvas(parol: Parol) {
   });
 }
 
+/** A parol tail's paper (alpha): a solid strip, cut into fringe for its last third. */
+export function tailCanvas() {
+  return paint("tail", 64, 256, (g, w, h) => {
+    g.fillStyle = "#000";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, w, h * 0.66);
+    const n = 5;
+    for (let i = 0; i < n; i++) {
+      const x0 = (i / n) * w + 2, x1 = ((i + 1) / n) * w - 2;
+      g.beginPath();
+      g.moveTo(x0, h * 0.64);
+      g.lineTo(x1, h * 0.64);
+      g.lineTo((x0 + x1) / 2 + 1, h * (0.97 - (i % 2) * 0.06));
+      g.lineTo((x0 + x1) / 2 - 1, h * (0.97 - (i % 2) * 0.06));
+      g.closePath();
+      g.fill();
+    }
+  });
+}
+
 export function glowCanvas() {
   return paint("glow", 128, 128, (g, w) => {
     const grad = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);

@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import type { Look } from "../looks";
 import { PAROL_COLORS } from "./palette";
-import { capizCanvas, feltCanvas, glowCanvas, parolCanvas, rng } from "./textures";
+import { capizCanvas, feltCanvas, glowCanvas, parolCanvas, rng, tailCanvas } from "./textures";
 import type { Kit } from "./kit";
 
 interface Tier { yb: number; h: number; rb: number; rt: number; k: number; d: number }
@@ -18,7 +18,9 @@ export const TIERS: Tier[] = Array.from({ length: 7 }, (_, i) => {
   return { yb: 0.46 + i * 0.295, h: top ? 0.5 : 0.44, rb, rt: top ? 0.012 : rb * 0.4, k: 13 - i, d: 0.05 + 0.06 * rb };
 });
 export const TREE_TOP = TIERS[6].yb + TIERS[6].h;
-export const PAROL_Y = TREE_TOP + 0.2;
+export const PAROL_Y = TREE_TOP + 0.3;
+/** How far the parol (rays included) reaches above PAROL_Y. */
+export const PAROL_REACH = 0.34;
 
 const lobeAt = (k: number, theta: number) => Math.pow(Math.abs(Math.sin((k * theta) / 2)), 0.55);
 
@@ -247,16 +249,42 @@ export function buildTree(kit: Kit, look: Look) {
   parol.add(new THREE.Mesh(starGeo, [faceMat, frameMat]));
   const ring = new THREE.Mesh(keep(new THREE.TorusGeometry(R * 1.22, 0.009, 8, 64)), frameMat);
   parol.add(ring);
-  const tailMat = keep(new THREE.MeshStandardMaterial({ color: pc.tail, emissive: pc.tail, emissiveIntensity: 0.55, roughness: 0.6 }));
+  const tailMat = keep(
+    new THREE.MeshStandardMaterial({ color: pc.tail, emissive: pc.tail, emissiveIntensity: 0.6, roughness: 0.7, side: THREE.DoubleSide, alphaMap: kit.tex(tailCanvas(), false), alphaTest: 0.5 }),
+  );
+  // a sunburst of short rays round the ring, long and short in turn
+  const rays: number[] = [];
+  for (let i = 0; i < 20; i++) {
+    const ang = (i / 20) * Math.PI * 2 + Math.PI / 20;
+    const r0 = R * 1.3, r1 = R * (i % 2 ? 1.47 : 1.62), half = 0.032 / (i % 2 ? 1.4 : 1);
+    const ax = Math.cos(ang), ay = Math.sin(ang), px = -ay, py = ax;
+    rays.push(ax * r0 + px * half, ay * r0 + py * half, 0, ax * r0 - px * half, ay * r0 - py * half, 0, ax * r1, ay * r1, 0);
+  }
+  const rayGeo = keep(new THREE.BufferGeometry());
+  rayGeo.setAttribute("position", new THREE.Float32BufferAttribute(rays, 3));
+  rayGeo.computeVertexNormals();
+  const rayMat = keep(new THREE.MeshStandardMaterial({ color: pc.tail, emissive: pc.tail, emissiveIntensity: 0.7, roughness: 0.6, side: THREE.DoubleSide }));
+  parol.add(new THREE.Mesh(rayGeo, rayMat));
+  // the two paper tails, from the two lower points, fringed at the end, hanging and splayed a little
+  const tailGeo = keep(new THREE.PlaneGeometry(0.046, 0.32, 1, 14));
+  {
+    const p = tailGeo.getAttribute("position") as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i) - 0.16; // hang from the top edge
+      const s = -y / 0.32;
+      p.setXYZ(i, p.getX(i) * (1 - 0.25 * s) + Math.sin(s * Math.PI * 1.5) * 0.012, y, 0.012 * Math.sin(s * Math.PI));
+    }
+    tailGeo.computeVertexNormals();
+  }
   for (const side of [-1, 1]) {
-    // the parol's two tails, from the lower points
-    const a = Math.PI / 2 + ((side < 0 ? 3 : 2) * 2 * Math.PI) / 5;
-    const sx = Math.cos(a) * R * 0.95, sy = Math.sin(a) * R * 0.95;
-    const tc = new THREE.CatmullRomCurve3([new THREE.Vector3(sx, sy, 0.005), new THREE.Vector3(sx + side * 0.02, sy - 0.1, 0.012), new THREE.Vector3(sx + side * 0.005, sy - 0.2, 0.004), new THREE.Vector3(sx + side * 0.03, sy - 0.29, 0)]);
-    parol.add(new THREE.Mesh(keep(new THREE.TubeGeometry(tc, 24, 0.011, 6, false)), tailMat));
-    const puff = new THREE.Mesh(keep(new THREE.SphereGeometry(0.022, 10, 8)), tailMat);
-    puff.position.copy(tc.getPoint(1));
-    parol.add(puff);
+    const pt = Math.PI / 2 + ((side < 0 ? 3 : 4) * 2 * Math.PI) / 5; // 234° and 306°
+    for (const k of [0, 1]) {
+      const tail = new THREE.Mesh(tailGeo, tailMat);
+      tail.position.set(Math.cos(pt) * R * 0.92 + side * k * 0.022, Math.sin(pt) * R * 0.92 + 0.01, 0.024 + k * 0.004);
+      tail.rotation.z = side * (0.1 + k * 0.12);
+      tail.scale.y = k ? 0.82 : 1;
+      parol.add(tail);
+    }
   }
   const halo = new THREE.Sprite(keep(glowMaterial(glowTex, pc.glow, 0.85)));
   halo.scale.setScalar(1.25);
@@ -272,6 +300,9 @@ export function buildTree(kit: Kit, look: Look) {
   parolLight.position.set(0, -0.15, 0.35);
   parol.add(parolLight);
   group.add(parol);
+  const stem = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.009, 0.012, 0.2, 8)), frameMat);
+  stem.position.y = TREE_TOP + 0.06;
+  group.add(stem);
 
   return {
     group,
@@ -291,6 +322,8 @@ export function buildTree(kit: Kit, look: Look) {
       frameMat.color.set(c.frame);
       tailMat.color.set(c.tail);
       tailMat.emissive.set(c.tail);
+      rayMat.color.set(c.tail);
+      rayMat.emissive.set(c.tail);
       (halo.material as THREE.SpriteMaterial).color.set(c.glow);
       (halo2.material as THREE.SpriteMaterial).color.set(c.glow);
       parolLight.color.set(c.glow);

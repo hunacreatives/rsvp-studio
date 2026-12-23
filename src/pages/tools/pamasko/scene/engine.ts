@@ -11,7 +11,7 @@ import type { Look, SceneGift } from "../looks";
 import { buildGifts, MAT_RADIUS, MAT_TOP } from "./gifts";
 import { makeKit } from "./kit";
 import { banigCanvas, blobCanvas, rng, sparkleCanvas } from "./textures";
-import { buildTree, PAROL_Y, pointsGlowMaterial } from "./tree";
+import { buildTree, PAROL_REACH, PAROL_Y, pointsGlowMaterial } from "./tree";
 
 export interface PamaskoScene {
   setLook(look: Look): void;
@@ -24,7 +24,7 @@ export interface PamaskoScene {
 const FOV = 30;
 const ELEVATION = THREE.MathUtils.degToRad(15);
 /** What the camera keeps in frame: the banig and everything on it, up to the parol's tails. */
-const CONTENT = new THREE.Box3(new THREE.Vector3(-MAT_RADIUS, -0.02, -MAT_RADIUS), new THREE.Vector3(MAT_RADIUS, PAROL_Y + 0.26, MAT_RADIUS));
+const CONTENT = new THREE.Box3(new THREE.Vector3(-MAT_RADIUS, -0.02, -MAT_RADIUS), new THREE.Vector3(MAT_RADIUS, PAROL_Y + PAROL_REACH, MAT_RADIUS));
 const CORNERS = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new THREE.Vector3(i & 1 ? CONTENT.max.x : CONTENT.min.x, i & 2 ? CONTENT.max.y : CONTENT.min.y, i & 4 ? CONTENT.max.z : CONTENT.min.z));
 // the banig's rim, so the round edge (not the box's corners) decides the width
 const RIM = Array.from({ length: 48 }, (_, i) => {
