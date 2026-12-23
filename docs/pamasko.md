@@ -17,7 +17,7 @@ Night scene (navy → violet), tree of scalloped felt tiers, glowing **parol** t
 warm twinkling lights, gifts on a woven **banig**. Palette in `src/pages/tools/pamasko/looks.ts` (NIGHT).
 
 ## Files
-- `supabase/pamasko.sql` — tables + RPCs. **Run on LIVE before pushing to main.** Tested end to end on
+- `supabase/pamasko.sql` — tables + RPCs. **Already run on LIVE (Dec 23) and checked: lookup works, tables and helpers locked.** Tested end to end on
   PGlite (sealed until open, per-tz opening, undo, claim, rate limits, grants).
 - `src/pages/tools/pamasko/`
   - `looks.ts` shared ids (tree colours, parols, wraps, shapes, ribbons) — SQL checks the same ids
@@ -36,7 +36,7 @@ warm twinkling lights, gifts on a woven **banig**. Palette in `src/pages/tools/p
 1. Finish/verify the 3D scene on phones (Messenger/Instagram in-app browsers, low-end Android).
 2. Make `public/pamasko/og.jpg` (1200×630 link preview) and `public/pamasko/tree-still.png` (story fallback) from the scene.
 3. Real-phone test of the story flow: iOS Safari, Android Chrome, Instagram's browser (no file share → press-and-hold).
-4. Run `supabase/pamasko.sql` on live, then merge to main.
+4. (SQL is done on live.) Merge to main — ask Francis first.
 5. Link it from the homepage/Bunot; announce on the Studio's own story.
 6. Before Jan 1: moderation pass over messages (they're sealed until then, so there's time).
 Later: animated (video) story, photo/voice gifts, per-tree preview image with the count.
