@@ -11,8 +11,9 @@ import * as studio from "../studioApi";
 import { linkHost, wishParts } from "@/pages/tools/bunot/api";
 import { StudioHeader, useStudio } from "../StudioLayout";
 import { DEMO_BUNOT, DEMO_MESA, DEMO_TOOLS } from "../toolsDemo";
+import PamaskoUsage from "./PamaskoUsage";
 
-type Filter = "all" | "in_progress" | "completed" | "unlinked" | "diy" | "bunot" | "mesa" | "deleted";
+type Filter = "all" | "in_progress" | "completed" | "unlinked" | "diy" | "bunot" | "mesa" | "pamasko" | "deleted";
 
 export default function ProjectsPage() {
   const { projects, demo, refresh } = usePortal();
@@ -41,6 +42,12 @@ export default function ProjectsPage() {
     else studio.loadToolUsage().then(setTools);
   }, [demo]);
   const toolTab = filter === "bunot" || filter === "mesa";
+  // Pamasko (the Christmas tree): its own counts, loaded up front for the tab's number
+  const [pamasko, setPamasko] = useState<studio.PamaskoUsage | null | undefined>(undefined);
+  useEffect(() => {
+    if (demo) setPamasko({ totals: { trees: 0, makers: 0, gifts: 0, givers: 0, trees_with_gifts: 0, saved: 0, notify_on: 0, emailed: 0, opened_trees: 0, gifts_opened: 0 }, days: [], trees: [] });
+    else studio.loadPamaskoUsage().then(setPamasko);
+  }, [demo]);
 
   // Deleted in the last 30 days — restorable until the daily job removes them.
   const [deleted, setDeleted] = useState<studio.DeletedProject[]>([]);
@@ -110,6 +117,8 @@ export default function ProjectsPage() {
               ? "Monito monita exchanges made with Bunot."
               : filter === "mesa"
                 ? "Seating plans saved to an account with Mesa."
+                : filter === "pamasko"
+                  ? "Christmas trees made with Pamasko, and the gifts friends left under them."
                 : "Every client project — set progress, tasks, invoices, and access."
         }
         action={
@@ -118,7 +127,7 @@ export default function ProjectsPage() {
           </PillButton>
         }
       />
-      <div className={`mb-5 ${editing && filter !== "deleted" && !toolTab ? "hidden xl:block" : ""}`}>
+      <div className={`mb-5 ${editing && filter !== "deleted" && filter !== "pamasko" && !toolTab ? "hidden xl:block" : ""}`}>
         <FilterTabs<Filter>
           value={filter}
           onChange={setFilter}
@@ -130,12 +139,15 @@ export default function ProjectsPage() {
             { value: "diy", label: `DIY websites (${diyCount})` },
             { value: "bunot", label: tools ? `Bunot (${tools.bunot.length})` : "Bunot" },
             { value: "mesa", label: tools ? `Mesa (${tools.mesa.length})` : "Mesa" },
+            { value: "pamasko", label: pamasko ? `Pamasko (${pamasko.totals.trees})` : "Pamasko" },
             { value: "deleted", label: "Deleted" },
           ]}
         />
       </div>
 
-      {toolTab ? (
+      {filter === "pamasko" ? (
+        <PamaskoUsage data={pamasko} />
+      ) : toolTab ? (
         <ToolList which={filter as "bunot" | "mesa"} tools={tools} demo={demo} />
       ) : filter === "deleted" ? (
         <section className="rounded-[22px] border border-[var(--line)] bg-white">

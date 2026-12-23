@@ -61,6 +61,35 @@ export function boxGeometry(shape: Shape): THREE.BufferGeometry {
   return geo;
 }
 
+/**
+ * One loop of a bow as a flat ribbon: a teardrop in the x–y plane (from the knot at the origin out
+ * to x = length and back), the ribbon's width across z. Narrow where it's gathered at the knot,
+ * full width at the far end; drawn from both sides (the ribbon material is double-sided).
+ */
+function bowLoop(length: number, height: number, width: number): THREE.BufferGeometry {
+  const seg = 48;
+  const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  for (let i = 0; i <= seg; i++) {
+    const t = (i / seg) * Math.PI * 2;
+    const out = 0.5 - 0.5 * Math.cos(t); // 0 at the knot, 1 at the far end
+    const x = length * out;
+    const y = height * Math.sin(t) * (0.35 + 0.65 * out);
+    const half = (width / 2) * (0.35 + 0.65 * Math.pow(out, 0.6));
+    pos.push(x, y, -half, x, y, half);
+    uv.push(i / seg, 0, i / seg, 1);
+    if (i < seg) {
+      const a = i * 2;
+      idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
 /** Two crossing bands and a bow on top. */
 export function ribbonGeometry(shape: Shape): THREE.BufferGeometry {
   const [w, h, d] = DIMS[shape];
@@ -87,25 +116,27 @@ export function ribbonGeometry(shape: Shape): THREE.BufferGeometry {
     push(b);
   }
   const top = h + 0.004;
-  const loopR = Math.min(0.075, w * 0.22);
+  // the bow: two loops of flat ribbon (a strip folded into a teardrop, gathered thin at the knot,
+  // full width at the far end, like satin), two cut tails, and a small wrapped knot
+  const size = Math.min(0.075, w * 0.22);
+  const ribbonW = band * 1.15;
   for (const side of [-1, 1]) {
-    // a loop standing up, leaning out to its side; the bow turned a little on the box
-    const loop = new THREE.TorusGeometry(loopR, 0.018, 8, 28);
-    loop.scale(1.05, 0.7, 0.5);
-    loop.rotateX(side * 0.45);
-    loop.rotateZ(-side * 0.42);
-    loop.translate(side * loopR * 1.02, 0, 0);
+    const loop = bowLoop(size * 2.0, size * 0.8, ribbonW);
+    loop.rotateZ(0.42); // the far end lifted: the loops stand up off the lid
+    if (side < 0) loop.scale(-1, 1, 1);
     loop.rotateY(0.5);
-    loop.translate(0, top + loopR * 0.42, 0);
+    loop.translate(0, top + 0.006, 0);
     push(loop);
-    const tail = new THREE.BoxGeometry(0.03, 0.006, loopR * 1.5);
+    const tail = new THREE.BoxGeometry(0.034, 0.004, size * 1.55);
     tail.rotateY(side * 0.7 + 0.5);
-    tail.translate(side * 0.025, top + 0.002, loopR * 0.55);
+    tail.translate(side * 0.025, top + 0.002, size * 0.6);
     push(tail);
   }
-  const knot = new THREE.SphereGeometry(0.026, 12, 10);
-  knot.scale(1, 0.8, 1);
-  knot.translate(0, top + 0.012, 0);
+  const knot = new THREE.CylinderGeometry(0.022, 0.024, ribbonW * 0.9, 16, 1);
+  knot.rotateZ(Math.PI / 2);
+  knot.scale(0.75, 0.8, 1);
+  knot.rotateY(0.5);
+  knot.translate(0, top + 0.016, 0);
   push(knot);
   const geo = mergeGeometries(parts, false)!;
   parts.forEach((p) => p.dispose());
@@ -138,7 +169,7 @@ export function makeKit(maxAniso = 4) {
   }
   const ribbonMats = {} as Record<Ribbon, THREE.Material>;
   for (const rb of RIBBONS) {
-    ribbonMats[rb] = new THREE.MeshStandardMaterial({ color: RIBBON_COLORS[rb], roughness: rb === "gold" ? 0.28 : 0.34, metalness: rb === "gold" ? 0.75 : 0.05 });
+    ribbonMats[rb] = new THREE.MeshStandardMaterial({ color: RIBBON_COLORS[rb], roughness: rb === "gold" ? 0.28 : 0.34, metalness: rb === "gold" ? 0.75 : 0.05, side: THREE.DoubleSide });
   }
   const boxGeo = {} as Record<Shape, THREE.BufferGeometry>;
   const ribbonGeo = {} as Record<Shape, THREE.BufferGeometry>;

@@ -120,7 +120,7 @@ export default function RecapPanel({ name, letters, getStill }: { name: string; 
       </div>
 
       <label className="pk-switch">
-        <span>Show quotes from the letters</span>
+        <span>Quotes from the letters</span>
         <input type="checkbox" role="switch" checked={quotes} onChange={(e) => setQuotes(e.target.checked)} />
         <i aria-hidden="true" />
       </label>

@@ -519,21 +519,19 @@ function brandFooter(ctx: Ctx, logo: HTMLCanvasElement | null, a: number) {
 
 // ── The scenes ──────────────────────────────────────────────────────────
 
+// The first frame is the video's cover in Instagram, TikTok and the Photos app: the title and the
+// tree are already there at 0 s (no fade in), and each line just settles a few pixels into place.
 function intro(ctx: Ctx, r: Recap, s: number, dur: number) {
-  const a = presence(s, dur, 0.25, 0.35);
+  const a = clamp((dur - s) / 0.35);
   ctx.save();
   ctx.globalAlpha = a;
-  const pop = (d: number) => clamp((s - d) / 0.5);
-  ctx.globalAlpha = a * pop(0.05);
-  text(ctx, "Pamasko", CX, 330 - 20 * (1 - easeOut(pop(0.05))), `italic 500 54px ${SERIF}`, INDIGO);
+  const settle = (d: number, px: number) => px * (1 - easeOut(clamp((s - d) / 0.9)));
+  text(ctx, "Pamasko", CX, 330 - settle(0, 8), `italic 500 54px ${SERIF}`, INDIGO);
   const title = `${possessive(r.name)}`;
-  ctx.globalAlpha = a * pop(0.2);
   const { px, s: shown } = fitClip(ctx, title, (p) => `600 ${p}px ${SERIF}`, 150, 72, 940);
-  text(ctx, shown, CX, 480 - 30 * (1 - easeOut(pop(0.2))), `600 ${px}px ${SERIF}`, INK, { tracking: -2 });
-  ctx.globalAlpha = a * pop(0.35);
-  text(ctx, "Christmas", CX, 620 - 30 * (1 - easeOut(pop(0.35))), `italic 500 140px ${SERIF}`, RUBY, { tracking: -2 });
-  ctx.globalAlpha = a * pop(0.6);
-  capsule(ctx, CX, 670, "2026 recap");
+  text(ctx, shown, CX, 480 - settle(0.08, 12), `600 ${px}px ${SERIF}`, INK, { tracking: -2 });
+  text(ctx, "Christmas", CX, 620 - settle(0.16, 12), `italic 500 140px ${SERIF}`, RUBY, { tracking: -2 });
+  capsule(ctx, CX, 670 - settle(0.24, 8), "2026 recap");
   ctx.restore();
 }
 
@@ -542,13 +540,13 @@ function treeLayer(ctx: Ctx, r: Recap, t: number) {
   const start = r.at[0], end = r.at[2];
   if (t < start || t > end) return;
   const s = t - start;
-  const rise = back(clamp((s - 0.35) / 0.9));
+  const rise = easeOut(clamp(s / 1.1)); // there from the first frame (the cover), settling up a little
   const out = clamp((end - t) / 0.4);
   // the tree sits lower in the intro (under the title), then rises a little for the count
   const lift = easeInOut(clamp((t - r.at[1] + 0.2) / 0.7));
   ctx.save();
-  ctx.globalAlpha = clamp((s - 0.3) / 0.4) * out;
-  const top = 820 - 60 * lift + 160 * (1 - rise);
+  ctx.globalAlpha = out;
+  const top = 820 - 60 * lift + 36 * (1 - rise);
   drawTree(ctx, r.tree, top, 760, 0.9 + 0.1 * rise + 0.04 * lift);
   ctx.restore();
 }

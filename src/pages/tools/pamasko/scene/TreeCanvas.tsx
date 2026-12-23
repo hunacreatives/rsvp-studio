@@ -29,9 +29,14 @@ export default function TreeCanvas({
 
   useEffect(() => {
     if (failed || !ref.current) return;
-    let scene: PamaskoScene;
-    try {
-      scene = createScene(ref.current, {
+    const canvas = ref.current;
+    let scene: PamaskoScene | null = null;
+    let gone = false;
+    // the page first (words, buttons): the 3D tree is built once the browser has painted and is idle
+    const build = () => {
+      if (gone) return;
+      try {
+        scene = createScene(canvas, {
         look: latest.current.look,
         gifts: latest.current.gifts,
         onLost: () => {
@@ -39,18 +44,30 @@ export default function TreeCanvas({
           latest.current.onLost?.();
         },
       });
-    } catch {
-      setFailed(true);
-      latest.current.onLost?.();
-      return;
-    }
-    sceneRef.current = scene;
-    prev.current = latest.current.gifts;
-    latest.current.onReady?.(scene);
+      } catch {
+        setFailed(true);
+        latest.current.onLost?.();
+        return;
+      }
+      sceneRef.current = scene;
+      prev.current = latest.current.gifts;
+      latest.current.onReady?.(scene);
+    };
+    const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+    let waitId = 0;
+    const paint = requestAnimationFrame(() => {
+      waitId = idle ? idle(build, { timeout: 700 }) : window.setTimeout(build, 60);
+    });
     return () => {
-      sceneRef.current = null;
-      latest.current.onReady?.(null);
-      scene.dispose();
+      gone = true;
+      cancelAnimationFrame(paint);
+      if (idle) (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(waitId);
+      else window.clearTimeout(waitId);
+      if (scene) {
+        sceneRef.current = null;
+        latest.current.onReady?.(null);
+        scene.dispose();
+      }
     };
   }, [failed]);
 

@@ -30,13 +30,29 @@ function FbIcon() {
 
 type Where = "instagram" | "facebook";
 
+// The story picture takes up to 1.5 s on a phone, and the story tiles wait for it: the tree page
+// makes it ahead (storyPicture, when the tree has drawn and the page is idle), so the sheet opens
+// with it ready and the first tap on a tile opens Instagram. One per tree, gift count and colours.
+const pictures = new Map<string, Promise<Blob>>();
+export function storyPicture(key: string, tree: StoryTree, getStill: () => HTMLCanvasElement | null, palette: Palette): Promise<Blob> {
+  let p = pictures.get(key);
+  if (!p) {
+    p = (async () => treeStory(getStill() ?? (await fallbackStill()), tree, palette))();
+    pictures.set(key, p);
+    p.catch(() => pictures.delete(key));
+  }
+  return p;
+}
+
 export default function ShareSheet({
   tree,
+  storyKey,
   getStill,
   palette,
   onClose,
 }: {
   tree: StoryTree;
+  storyKey: string;
   getStill: () => HTMLCanvasElement | null;
   palette: Palette;
   onClose: () => void;
@@ -61,8 +77,7 @@ export default function ShareSheet({
     let made: string | null = null;
     (async () => {
       try {
-        const still = getStill() ?? (await fallbackStill());
-        const blob = await treeStory(still, tree, palette);
+        const blob = await storyPicture(storyKey, tree, getStill, palette);
         if (!live) return;
         blobRef.current = blob;
         setFile(new File([blob], `pamasko-${tree.code}.png`, { type: "image/png" }));
@@ -151,12 +166,12 @@ export default function ShareSheet({
           <button className={`pk-share${tapped?.where === "instagram" && tapped.ok ? " is-done" : ""}`} onClick={() => void toStory("instagram")} disabled={!preview && !failed}>
             <span className="pk-app pk-app-ig"><IgIcon />{tapped?.where === "instagram" && tapped.ok && <i className="pk-app-check"><Check size={12} strokeWidth={3.5} /></i>}</span>
             Instagram story
-            <small>Copies your link</small>
+            <small>{preview || failed ? "Copies your link" : "Getting it ready…"}</small>
           </button>
           <button className={`pk-share${tapped?.where === "facebook" && tapped.ok ? " is-done" : ""}`} onClick={() => void toStory("facebook")} disabled={!preview && !failed}>
             <span className="pk-app pk-app-fb"><FbIcon />{tapped?.where === "facebook" && tapped.ok && <i className="pk-app-check"><Check size={12} strokeWidth={3.5} /></i>}</span>
             Facebook story
-            <small>Copies your link</small>
+            <small>{preview || failed ? "Copies your link" : "Getting it ready…"}</small>
           </button>
         </div>
 

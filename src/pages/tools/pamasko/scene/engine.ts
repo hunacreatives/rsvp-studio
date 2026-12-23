@@ -104,7 +104,8 @@ export function createScene(canvas: HTMLCanvasElement, opts: { look: Look; gifts
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   const room = new RoomEnvironment();
-  const envRT = pmrem.fromScene(room, 0.04);
+  // the reflections' room: smaller on slow phones (it's soft light, the size barely shows)
+  const envRT = pmrem.fromScene(room, 0.04, 0.1, 100, { size: lowEnd ? 128 : 256 });
   scene.environment = envRT.texture;
   scene.environmentIntensity = 0.55;
   room.dispose?.();
@@ -286,7 +287,16 @@ export function createScene(canvas: HTMLCanvasElement, opts: { look: Look; gifts
 
   gifts.set(opts.gifts, now());
   resize();
-  if (needOnce) wake();
+  // shaders compile in the background where the GPU allows it (KHR_parallel_shader_compile),
+  // so the first frame doesn't freeze the page; then the first frame
+  let started = false;
+  const start = () => {
+    if (started) return;
+    started = true;
+    if (needOnce) wake();
+  };
+  renderer.compileAsync(scene, camera).then(start, start);
+  window.setTimeout(start, 1500); // never wait longer than that
 
   return {
     setLook(look) {

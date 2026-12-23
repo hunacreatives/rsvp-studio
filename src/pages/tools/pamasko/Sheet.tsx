@@ -20,6 +20,8 @@ export default function Sheet({
 }) {
   const sheet = useRef<HTMLDivElement>(null);
   const [closing, setClosing] = useState(false);
+  // a second, impatient tap on the button that opened it lands on the dimmed page: not a close
+  const openedAt = useRef(performance.now());
   const drag = useRef<{ y0: number; t0: number; dy: number; id: number } | null>(null);
 
   const close = () => {
@@ -69,7 +71,7 @@ export default function Sheet({
   };
 
   return (
-    <div className={`pk-scrim${closing ? " is-closing" : ""}`} onClick={dismissable ? close : undefined} role="presentation">
+    <div className={`pk-scrim${closing ? " is-closing" : ""}`} onClick={dismissable ? () => performance.now() - openedAt.current > 600 && close() : undefined} role="presentation">
       <div
         ref={sheet}
         className="pk-sheet"

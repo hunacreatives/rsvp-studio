@@ -35,6 +35,8 @@ export default function TreePage() {
   const [now, setNow] = useState(Date.now());
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [sceneReady, setSceneReady] = useState(false);
+  const getStillRef = useRef<() => HTMLCanvasElement | null>(() => null);
   const scene = useRef<PamaskoScene | null>(null);
   const isNew = params.get("new") === "1";
   // another tree in the same page ("Make yours" after a gift): nothing of the last one carries over
@@ -124,6 +126,30 @@ export default function TreePage() {
     return () => clearTimeout(t);
   }, [toast]);
 
+  // the owner's story picture, made ahead once the tree has drawn and the page is idle (and the share
+  // sheet's code fetched), so "Share to my story" opens ready and its first tap works
+  const storyKey = tree ? `${tree.code}|${tree.count}|${tree.look.tree}|${tree.look.parol}` : "";
+  const ownerCanShare = !!tree?.owner && !tree.open;
+  useEffect(() => {
+    if (!ownerCanShare || !sceneReady || !tree) return;
+    const t = tree;
+    const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+    let gone = false;
+    const make = () => {
+      if (gone) return;
+      void import("./ShareSheet")
+        .then((m) => m.storyPicture(storyKey, { code: t.code, name: t.name, count: t.count, opensAt: t.opensAt, skew: t.skew }, getStillRef.current, SKY))
+        .catch(() => undefined);
+    };
+    const wait = window.setTimeout(() => (idle ? idle(make, { timeout: 2500 }) : make()), 900);
+    return () => {
+      gone = true;
+      window.clearTimeout(wait);
+    };
+    // made again only when what's in the picture changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storyKey, ownerCanShare, sceneReady]);
+
   if (tree === undefined && !error) return <div className="pk" />;
   if (!tree)
     return (
@@ -154,6 +180,7 @@ export default function TreePage() {
       return null;
     }
   };
+  getStillRef.current = getStill;
 
   const onGiven = (g: SceneGift, count: number) => {
     scene.current?.dropGift(g);
@@ -182,7 +209,10 @@ export default function TreePage() {
       {/* the tree stays put; the glass panel scrolls up over it */}
       <div className="pk-backdrop">
         <Suspense fallback={null}>
-          <TreeCanvas className="pk-canvas" look={tree.look} gifts={tree.gifts} onReady={(s) => (scene.current = s)} />
+          <TreeCanvas className="pk-canvas" look={tree.look} gifts={tree.gifts} onReady={(s) => {
+            scene.current = s;
+            setSceneReady(!!s);
+          }} />
         </Suspense>
       </div>
       <Header />
@@ -342,7 +372,7 @@ export default function TreePage() {
 
       <Suspense fallback={null}>
         {sheet === "give" && <GiveSheet tree={tree} onClose={() => setSheet(null)} onGiven={onGiven} />}
-        {sheet === "share" && <ShareSheet tree={storyTree} getStill={getStill} palette={SKY} onClose={() => setSheet(null)} />}
+        {sheet === "share" && <ShareSheet tree={storyTree} storyKey={storyKey} getStill={getStill} palette={SKY} onClose={() => setSheet(null)} />}
         {(sheet === "open" || sheet === "recap") && (
           <OpenFlow
             tree={tree}

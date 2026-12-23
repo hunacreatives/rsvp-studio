@@ -656,6 +656,18 @@ export async function loadToolUsage(): Promise<ToolUsage | null> {
   return data as ToolUsage;
 }
 
+// Pamasko: Christmas trees and the gifts left under them (supabase/studio-pamasko.sql). Counts only.
+export type PamaskoTotals = { trees: number; makers: number; gifts: number; givers: number; trees_with_gifts: number; saved: number; notify_on: number; emailed: number; opened_trees: number; gifts_opened: number };
+export type PamaskoTree = { id: string; code: string; name: string; tz: string; owner_id: string | null; email: string | null; owner_name: string | null; gifts: number; opened: number; notify: boolean; emailed: boolean; opens_at: string; created_at: string };
+export type PamaskoUsage = { totals: PamaskoTotals; days: { day: string; trees: number; gifts: number }[]; trees: PamaskoTree[] };
+
+/** null = the SQL hasn't been run yet. */
+export async function loadPamaskoUsage(): Promise<PamaskoUsage | null> {
+  const { data, error } = await supabase.rpc("studio_pamasko_usage");
+  if (error) return null;
+  return data as PamaskoUsage;
+}
+
 export type BunotDetail = {
   code: string; open_link: boolean; venue: string | null; budget: number | null; weekly_budget: number | null; note: string | null;
   themes: { date?: string; theme?: string }[]; revealed_at: string | null; drawn_at: string | null;
