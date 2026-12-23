@@ -766,19 +766,15 @@ function UpdateCard({ project }: { project: Project }) {
 }
 
 /** Drafts for the client to look at (supabase/design-proofs.sql): a link per round, newest first.
- *  A new proof is Studio only; "Show to client" puts it on their project, then the bell emails them. */
+ *  Proofs come in Studio only (added for the studio, no form here: Dec 23); "Show to client" puts one
+ *  on their project, then the bell emails them. */
 function ProofsCard({ project }: { project: Project }) {
   const { proofs } = usePortal();
   const mine = proofs.filter((p) => p.event_id === project.id);
-  const [title, setTitle] = useState("");
-  const [url, setUrl] = useState("");
-  const [note, setNote] = useState("");
   const { busy, error, run } = useAction();
-  const link = url.trim();
-  const linkOk = /^https:\/\/\S+$/.test(link);
   const icon = "grid h-11 w-11 shrink-0 place-items-center rounded-full text-[18px] text-[var(--slate)] hover:bg-black/5 hover:text-[var(--ink)]";
   return (
-    <Card title="Design proofs">
+    <Card title="Design Proofs">
       <ul className="divide-y divide-[var(--line)]">
         {mine.map((p) => {
           const shown = !!p.shared_at;
@@ -843,36 +839,7 @@ function ProofsCard({ project }: { project: Project }) {
         })}
         {!mine.length ? <li className="py-2 text-[14px] text-[var(--slate)]">No proofs yet.</li> : null}
       </ul>
-      <div className="mt-4 grid gap-3 md:grid-cols-2">
-        <Field label="Title" hint="e.g. Save the Date · Round 1">
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Save the Date · Round 1" maxLength={120} />
-        </Field>
-        <Field label="Link" hint={!link || linkOk ? "The review page, starting with https://" : "Use a link that starts with https:// (not a localhost preview)"}>
-          <Input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" />
-        </Field>
-      </div>
-      <div className="mt-3">
-        <Field label="Note (optional)" hint="Shown under the title">
-          <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Two directions to choose from" maxLength={500} />
-        </Field>
-      </div>
-      <p className="mt-3 text-[13px] text-[var(--slate)]">It’s added as Studio only. The client sees nothing until you press “Show to client”.</p>
       <ErrorText>{error}</ErrorText>
-      <PillButton
-        tone="primary"
-        className="mt-4"
-        disabled={busy || !title.trim() || !linkOk}
-        onClick={async () => {
-          const ok = await run(() => studio.addProof(project.id, title.trim(), link, note.trim() || null));
-          if (ok) {
-            setTitle("");
-            setUrl("");
-            setNote("");
-          }
-        }}
-      >
-        Add proof
-      </PillButton>
     </Card>
   );
 }

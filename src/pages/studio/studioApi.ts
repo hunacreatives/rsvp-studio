@@ -49,13 +49,7 @@ export async function addTask(eventId: string, title: string, due: string | null
   notify({ kind: "project_update", eventId, title: `New task: ${title}`, detail: dueWords ? `Due ${dueWords}` : null });
 }
 
-/** Add a design proof (supabase/design-proofs.sql). It starts Studio only: the client can't see it
- *  until showProof, and hears about it only with tellProof. */
-export async function addProof(eventId: string, title: string, url: string, note: string | null) {
-  must(await supabase.from("project_proofs").insert({ event_id: eventId, title, url, note }));
-}
-
-/** Put a proof on the client's project (or take it back to Studio only). No email. */
+/** Design proofs (supabase/design-proofs.sql) come in Studio only. Put a proof on the client's project (or take it back to Studio only). No email. */
 export async function showProof(id: string, show: boolean) {
   must(await supabase.from("project_proofs").update({ shared_at: show ? new Date().toISOString() : null }).eq("id", id));
 }

@@ -14,7 +14,7 @@ export default function DesignProofs({ project }: { project: Project }) {
   return (
     <section className="min-w-0">
       <SectionTitle sub="Drafts from the studio. Open one to look closer, then message us what you think.">
-        Design proofs
+        Design Proofs
       </SectionTitle>
       <Panel className="px-4 py-2 sm:px-6">
         <ul>
