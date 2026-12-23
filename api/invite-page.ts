@@ -11,6 +11,7 @@ import { META, metaFor } from "./_lib/page-meta.js";
 import { BRAND_LINE, HOME_H1, HOME_SUB, SITE_URL, brandLd } from "./_lib/brand.js";
 import { LANDINGS, PRICING, type Faq } from "./_lib/landing-copy.js";
 import { tagInvitePage } from "./_lib/link-preview.js";
+import { pamaskoPage } from "./_lib/pamasko-page.js";
 import { artPreview, type ArtCard } from "./_lib/og-art.js";
 import { BUNOT_CLOSE, BUNOT_DESCRIPTION, BUNOT_FACTS, BUNOT_FAQ, BUNOT_GUIDE, BUNOT_H1, BUNOT_IMAGE, BUNOT_IMAGE_ALT, BUNOT_KINDS, BUNOT_KINDS_HEAD, BUNOT_NAME, BUNOT_PATH, BUNOT_PRIVACY, BUNOT_STEPS, BUNOT_SUB, BUNOT_THEMES, BUNOT_TITLE } from "./_lib/bunot-copy.js";
 import { SEATING_NAME, SEATING_DESCRIPTION, SEATING_FACTS, SEATING_FAQ, SEATING_H1, SEATING_LAYOUT, SEATING_PATH, SEATING_STEPS, SEATING_SUB, SEATING_TITLE } from "./_lib/seating-copy.js";
@@ -283,6 +284,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   let html = shell.html;
 
   // Our own tool pages (?op=page): their title, description and text in the HTML itself.
+  // Pamasko (/pamasko, /pamasko/<code>): its own words, and each tree's own link preview.
+  if (req.query.op === "page" && String(req.query.path ?? "").startsWith("pamasko")) return pamaskoPage(db, req, res, html);
   if (req.query.op === "page") return toolPage(req, res, html, origin);
   // The site's main pages (?op=meta&p=/build): their own title and description in the preview.
   if (req.query.op === "meta") return metaPage(req, res, html);

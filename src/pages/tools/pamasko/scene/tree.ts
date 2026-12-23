@@ -1,0 +1,298 @@
+// The tree: seven scalloped felt tiers with stitched edges, a short trunk, capiz discs and red and
+// gold balls pinned to the lobes, a spiral of warm twinkling lights on a fine wire, and a glowing
+// parol on top. Everything sits in one group that the engine turns; the parol turns back so it
+// always faces the viewer, as a lantern hung in a window does.
+import * as THREE from "three";
+import type { Look } from "../looks";
+import { PAROL_COLORS } from "./palette";
+import { feltCanvas, glowCanvas, parolCanvas, rng } from "./textures";
+import type { Kit } from "./kit";
+
+interface Tier { yb: number; h: number; rb: number; rt: number; k: number; d: number }
+
+/** Bottom to top. yb: the edge's height between lobes; h: up to the tier's top; rb/rt: radii. */
+export const TIERS: Tier[] = Array.from({ length: 7 }, (_, i) => {
+  const t = i / 6;
+  const rb = 0.98 * (1 - t) + 0.27 * t;
+  const top = i === 6;
+  return { yb: 0.46 + i * 0.295, h: top ? 0.5 : 0.44, rb, rt: top ? 0.012 : rb * 0.4, k: 13 - i, d: 0.05 + 0.06 * rb };
+});
+export const TREE_TOP = TIERS[6].yb + TIERS[6].h;
+export const PAROL_Y = TREE_TOP + 0.2;
+
+const lobeAt = (k: number, theta: number) => Math.pow(Math.abs(Math.sin((k * theta) / 2)), 0.55);
+
+function tierGeometry(p: Tier) {
+  const segU = p.k * 10, segV = 12;
+  const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  for (let iv = 0; iv <= segV; iv++) {
+    const v = iv / segV;
+    const w = Math.pow(v, 2.2);
+    for (let iu = 0; iu <= segU; iu++) {
+      const u = iu / segU;
+      const th = u * Math.PI * 2;
+      const lobe = lobeAt(p.k, th);
+      let r = p.rt + (p.rb - p.rt) * v + 0.045 * p.rb * Math.sin(Math.PI * v);
+      r += 0.07 * p.rb * lobe * w;
+      const y = p.yb + p.h * (1 - v) - p.d * lobe * w;
+      pos.push(r * Math.cos(th), y, r * Math.sin(th));
+      uv.push(u * p.k, 1 - v);
+    }
+  }
+  for (let iv = 0; iv < segV; iv++) for (let iu = 0; iu < segU; iu++) {
+    const a = iv * (segU + 1) + iu, b = a + segU + 1;
+    idx.push(a, a + 1, b, a + 1, b + 1, b);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** The tree's outer radius at a height (ignoring lobes), for the lights. */
+function surfaceRadius(y: number) {
+  let best = 0;
+  for (const t of TIERS) {
+    if (y < t.yb - t.d * 0.4 || y > t.yb + t.h) continue;
+    const v = Math.min(1, (t.yb + t.h - y) / t.h);
+    best = Math.max(best, t.rt + (t.rb - t.rt) * v + 0.045 * t.rb * Math.sin(Math.PI * v));
+  }
+  return best;
+}
+
+function starShape(R: number, r: number) {
+  const s = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = Math.PI / 2 + (i * Math.PI) / 5;
+    const rad = i % 2 ? r : R;
+    const x = Math.cos(a) * rad, y = Math.sin(a) * rad;
+    if (i === 0) s.moveTo(x, y);
+    else s.lineTo(x, y);
+  }
+  s.closePath();
+  return s;
+}
+
+export function glowMaterial(map: THREE.Texture, color: THREE.ColorRepresentation, opacity = 1) {
+  // additive over the tree, but a correct premultiplied alpha over a transparent background
+  return new THREE.SpriteMaterial({
+    map,
+    color,
+    opacity,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation,
+    blendSrc: THREE.SrcAlphaFactor,
+    blendDst: THREE.OneFactor,
+    blendSrcAlpha: THREE.OneFactor,
+    blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+  });
+}
+
+export function pointsGlowMaterial(map: THREE.Texture, size: number) {
+  return new THREE.PointsMaterial({
+    map,
+    size,
+    sizeAttenuation: true,
+    vertexColors: true,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation,
+    blendSrc: THREE.SrcAlphaFactor,
+    blendDst: THREE.OneFactor,
+    blendSrcAlpha: THREE.OneFactor,
+    blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+  });
+}
+
+export function buildTree(kit: Kit, look: Look) {
+  const group = new THREE.Group();
+  const disposables: { dispose(): void }[] = [];
+  const keep = <T extends { dispose(): void }>(x: T) => (disposables.push(x), x);
+
+  // felt
+  const feltMat = keep(
+    new THREE.MeshPhysicalMaterial({
+      map: kit.tex(feltCanvas(look.tree)),
+      roughness: 0.95,
+      sheen: 1,
+      sheenRoughness: 0.45,
+      sheenColor: new THREE.Color("#ffffff").multiplyScalar(0.35),
+      side: THREE.DoubleSide,
+    }),
+  );
+  for (const t of TIERS) group.add(new THREE.Mesh(keep(tierGeometry(t)), feltMat));
+  const trunk = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.085, 0.11, 0.5, 16)), keep(new THREE.MeshStandardMaterial({ color: "#4a2f1d", roughness: 0.9 })));
+  trunk.position.y = 0.25;
+  group.add(trunk);
+
+  // ornaments on the lobes
+  const r = rng(2026);
+  type Orn = { pos: THREE.Vector3; out: THREE.Vector3; s: number };
+  const capiz: Orn[] = [], red: Orn[] = [], gold: Orn[] = [];
+  TIERS.forEach((t, ti) => {
+    if (ti === 6) return;
+    for (let j = 0; j < t.k; j++) {
+      if ((j + ti) % 2 === 1 && ti > 0) continue;
+      const th = ((j + 0.5) / t.k) * Math.PI * 2 + (ti % 2 ? 0.08 : -0.05);
+      const v = 0.82;
+      const w = Math.pow(v, 2.2);
+      const lobe = lobeAt(t.k, th);
+      const rad = t.rt + (t.rb - t.rt) * v + 0.045 * t.rb * Math.sin(Math.PI * v) + 0.07 * t.rb * lobe * w;
+      const s = 0.85 + 0.25 * t.rb + r() * 0.15;
+      const out = new THREE.Vector3(Math.cos(th), 0.28, Math.sin(th)).normalize();
+      const pos = new THREE.Vector3(Math.cos(th) * rad, t.yb + t.h * (1 - v) - t.d * lobe * w - 0.015, Math.sin(th) * rad).addScaledVector(out, 0.045 * s);
+      const pick = (j * 7 + ti * 3) % 3;
+      (pick === 0 ? capiz : pick === 1 ? red : gold).push({ pos, out, s });
+    }
+  });
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  const capizMat = keep(new THREE.MeshPhysicalMaterial({ color: "#f6efe4", roughness: 0.22, iridescence: 1, iridescenceIOR: 1.3, iridescenceThicknessRange: [250, 650], transparent: true, opacity: 0.92, emissive: "#3b2a12", emissiveIntensity: 0.25 }));
+  const capizMesh = new THREE.InstancedMesh(keep(new THREE.CylinderGeometry(0.068, 0.068, 0.008, 28)), capizMat, capiz.length);
+  capiz.forEach((o, i) => {
+    q.setFromUnitVectors(up, o.out);
+    m4.compose(o.pos, q, sc.setScalar(o.s));
+    capizMesh.setMatrixAt(i, m4);
+  });
+  group.add(capizMesh);
+  const ballGeo = keep(new THREE.SphereGeometry(0.052, 20, 14));
+  const capGeo = keep(new THREE.CylinderGeometry(0.014, 0.014, 0.022, 10));
+  const capMat = keep(new THREE.MeshStandardMaterial({ color: "#d9b25e", metalness: 0.9, roughness: 0.3 }));
+  const balls = (list: Orn[], mat: THREE.Material) => {
+    const mesh = new THREE.InstancedMesh(ballGeo, mat, list.length);
+    const caps = new THREE.InstancedMesh(capGeo, capMat, list.length);
+    list.forEach((o, i) => {
+      m4.compose(o.pos, q.identity(), sc.setScalar(o.s));
+      mesh.setMatrixAt(i, m4);
+      m4.compose(o.pos.clone().add(new THREE.Vector3(0, 0.055 * o.s, 0)), q.identity(), sc.setScalar(o.s));
+      caps.setMatrixAt(i, m4);
+    });
+    group.add(mesh, caps);
+  };
+  balls(red, keep(new THREE.MeshPhysicalMaterial({ color: "#a3162a", roughness: 0.18, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.08 })));
+  balls(gold, keep(new THREE.MeshStandardMaterial({ color: "#e0b45c", roughness: 0.22, metalness: 1 })));
+
+  // the lights: a spiral from the top tier down, on a fine wire
+  const N = 104, turns = 5.2, y0 = TREE_TOP - 0.22, y1 = 0.52;
+  const lightPos: THREE.Vector3[] = [];
+  const wirePts: THREE.Vector3[] = [];
+  for (let i = 0; i <= 400; i++) {
+    const s = i / 400;
+    const y = y0 + (y1 - y0) * s;
+    const th = s * turns * Math.PI * 2;
+    const rad = surfaceRadius(y) + 0.03;
+    wirePts.push(new THREE.Vector3(Math.cos(th) * rad, y, Math.sin(th) * rad));
+  }
+  const curve = new THREE.CatmullRomCurve3(wirePts);
+  const lengths = curve.getSpacedPoints(N - 1);
+  lengths.forEach((p) => lightPos.push(p.clone().multiplyScalar(1).setY(p.y - 0.008)));
+  const wire = new THREE.Mesh(keep(new THREE.TubeGeometry(curve, 600, 0.0042, 4, false)), keep(new THREE.MeshStandardMaterial({ color: "#2a2217", roughness: 0.6, metalness: 0.3 })));
+  group.add(wire);
+  const bulbMat = keep(new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false }));
+  const bulbs = new THREE.InstancedMesh(keep(new THREE.SphereGeometry(0.019, 10, 8)), bulbMat, N);
+  lightPos.forEach((p, i) => {
+    m4.compose(p, q.identity(), sc.setScalar(1));
+    bulbs.setMatrixAt(i, m4);
+    bulbs.setColorAt(i, new THREE.Color("#ffd98f"));
+  });
+  group.add(bulbs);
+  const glowGeo = keep(new THREE.BufferGeometry());
+  glowGeo.setAttribute("position", new THREE.Float32BufferAttribute(lightPos.flatMap((p) => [p.x, p.y, p.z]), 3));
+  const glowCol = new Float32Array(N * 4);
+  glowGeo.setAttribute("color", new THREE.BufferAttribute(glowCol, 4));
+  const glowTex = kit.tex(glowCanvas(), false);
+  const glows = new THREE.Points(glowGeo, keep(pointsGlowMaterial(glowTex, 0.2)));
+  group.add(glows);
+  const phase = Array.from({ length: N }, () => [r() * Math.PI * 2, 0.8 + r() * 1.8, 0.85 + r() * 0.3] as const);
+  const bulbBase = new THREE.Color("#ffd98f");
+  const tmp = new THREE.Color();
+  const twinkle = (t: number, still: boolean) => {
+    for (let i = 0; i < N; i++) {
+      const [ph, sp, warm] = phase[i];
+      const b = still ? 0.92 : 0.7 + 0.3 * (0.5 + 0.5 * Math.sin(t * sp + ph)) ** 2;
+      tmp.copy(bulbBase).multiplyScalar(0.55 + 0.75 * b);
+      bulbs.setColorAt(i, tmp);
+      glowCol[i * 4] = 1;
+      glowCol[i * 4 + 1] = 0.74 * warm;
+      glowCol[i * 4 + 2] = 0.4 * warm;
+      glowCol[i * 4 + 3] = 0.3 + 0.55 * b;
+    }
+    bulbs.instanceColor!.needsUpdate = true;
+    (glowGeo.getAttribute("color") as THREE.BufferAttribute).needsUpdate = true;
+  };
+  twinkle(0, true);
+
+  // the parol
+  const parol = new THREE.Group();
+  parol.position.y = PAROL_Y;
+  const R = 0.2;
+  const starGeo = keep(new THREE.ExtrudeGeometry(starShape(R, R * 0.43), { depth: 0.035, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.01, bevelSegments: 2 }));
+  starGeo.translate(0, 0, -0.0175);
+  const parolMap = kit.tex(parolCanvas(look.parol), false);
+  parolMap.repeat.set(1 / (2 * R), 1 / (2 * R));
+  parolMap.offset.set(0.5, 0.5);
+  const pc = PAROL_COLORS[look.parol];
+  const faceMat = keep(new THREE.MeshStandardMaterial({ map: parolMap, emissiveMap: parolMap, emissive: "#ffffff", emissiveIntensity: 1.15, roughness: 0.5, toneMapped: false }));
+  const frameMat = keep(new THREE.MeshStandardMaterial({ color: pc.frame, roughness: 0.45, metalness: 0.5 }));
+  parol.add(new THREE.Mesh(starGeo, [faceMat, frameMat]));
+  const ring = new THREE.Mesh(keep(new THREE.TorusGeometry(R * 1.22, 0.009, 8, 64)), frameMat);
+  parol.add(ring);
+  const tailMat = keep(new THREE.MeshStandardMaterial({ color: pc.tail, emissive: pc.tail, emissiveIntensity: 0.55, roughness: 0.6 }));
+  for (const side of [-1, 1]) {
+    // the parol's two tails, from the lower points
+    const a = Math.PI / 2 + ((side < 0 ? 3 : 2) * 2 * Math.PI) / 5;
+    const sx = Math.cos(a) * R * 0.95, sy = Math.sin(a) * R * 0.95;
+    const tc = new THREE.CatmullRomCurve3([new THREE.Vector3(sx, sy, 0.005), new THREE.Vector3(sx + side * 0.02, sy - 0.1, 0.012), new THREE.Vector3(sx + side * 0.005, sy - 0.2, 0.004), new THREE.Vector3(sx + side * 0.03, sy - 0.29, 0)]);
+    parol.add(new THREE.Mesh(keep(new THREE.TubeGeometry(tc, 24, 0.008, 5, false)), tailMat));
+    const puff = new THREE.Mesh(keep(new THREE.SphereGeometry(0.022, 10, 8)), tailMat);
+    puff.position.copy(tc.getPoint(1));
+    parol.add(puff);
+  }
+  const halo = new THREE.Sprite(keep(glowMaterial(glowTex, pc.glow, 0.85)));
+  halo.scale.setScalar(1.25);
+  halo.position.z = -0.06;
+  halo.renderOrder = 2;
+  parol.add(halo);
+  const halo2 = new THREE.Sprite(keep(glowMaterial(glowTex, pc.glow, 0.35)));
+  halo2.scale.setScalar(2.6);
+  halo2.position.z = -0.1;
+  halo2.renderOrder = 2;
+  parol.add(halo2);
+  const parolLight = new THREE.PointLight(pc.glow, 2.2, 3.2, 1.6);
+  parolLight.position.set(0, -0.15, 0.35);
+  parol.add(parolLight);
+  group.add(parol);
+
+  return {
+    group,
+    parol,
+    twinkle,
+    setLook(next: Look) {
+      const felt = kit.tex(feltCanvas(next.tree));
+      feltMat.map = felt;
+      feltMat.needsUpdate = true;
+      const pm = kit.tex(parolCanvas(next.parol), false);
+      pm.repeat.copy(parolMap.repeat);
+      pm.offset.copy(parolMap.offset);
+      faceMat.map = pm;
+      faceMat.emissiveMap = pm;
+      faceMat.needsUpdate = true;
+      const c = PAROL_COLORS[next.parol];
+      frameMat.color.set(c.frame);
+      tailMat.color.set(c.tail);
+      tailMat.emissive.set(c.tail);
+      (halo.material as THREE.SpriteMaterial).color.set(c.glow);
+      (halo2.material as THREE.SpriteMaterial).color.set(c.glow);
+      parolLight.color.set(c.glow);
+    },
+    dispose() {
+      disposables.forEach((d) => d.dispose());
+    },
+  };
+}

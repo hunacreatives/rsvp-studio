@@ -84,6 +84,9 @@ const BunotParty = lazy(() => import("../pages/tools/bunot/PartyScreen"));
 const BunotJoin = lazy(() => import("../pages/tools/bunot/JoinPage"));
 const SeatPlanView = lazy(() => import("../pages/tools/seating/ViewPage"));
 const SeatDayPage = lazy(() => import("../pages/tools/seating/DayOfPage"));
+const PamaskoPage = lazy(() => import("../pages/tools/pamasko/PamaskoPage"));
+const PamaskoTree = lazy(() => import("../pages/tools/pamasko/TreePage"));
+const PamaskoScenePreview = lazy(() => import("../pages/tools/pamasko/scene/ScenePreview"));
 
 const routes: RouteObject[] = [
   { path: "/", element: <Home /> },
@@ -176,6 +179,8 @@ const routes: RouteObject[] = [
   { path: "/tools/seating-chart-maker", element: <SeatPlannerPage /> },
   { path: "/tools/seating-chart-maker/view/:token", element: <SeatPlanView /> },
   { path: "/tools/seating-chart-maker/day/:token", element: <SeatDayPage /> },
+  { path: "/pamasko", element: <PamaskoPage /> },
+  { path: "/pamasko/:code", element: <PamaskoTree /> },
   { path: "/build/preview/:templateId", element: <TemplatePreviewPage /> },
   { path: "/account/events/:eventId/site-builder", element: <TemplateGalleryPage /> },
   { path: "/account/events/:eventId/site-builder/edit", element: <BuilderShellPage /> },
@@ -185,6 +190,7 @@ const routes: RouteObject[] = [
     ? [
         { path: "/internal/event-site-preview", element: <PreviewHarnessPage /> },
         { path: "/internal/panel-mock", element: <PanelMockPage /> },
+        { path: "/internal/pamasko-scene", element: <PamaskoScenePreview /> },
       ]
     : []),
   { path: "*", element: <NotFound /> },

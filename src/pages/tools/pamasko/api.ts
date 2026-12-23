@@ -1,0 +1,227 @@
+import { supabase } from "@/lib/supabase";
+import { asLook, type Look, type Ribbon, type SceneGift, type Shape, type Wrap } from "./looks";
+
+// Pamasko's data (supabase/pamasko.sql). The database holds the opening time and the messages;
+// before midnight on New Year's it only ever hands out each gift's box.
+//
+// This browser keeps: the owner keys of trees made here (KEYS), the gifts left from here with their
+// undo tokens (GIVEN), and a random device id the database rate-limits by.
+
+export const SITE = "thersvpstudio.com";
+export const treePath = (code: string) => `/pamasko/${code}`;
+export const treeUrl = (code: string) => `https://${SITE}${treePath(code)}`;
+export const shortUrl = (code: string) => `${SITE}${treePath(code)}`;
+
+export interface Tree {
+  code: string;
+  name: string;
+  look: Look;
+  opensAt: number;
+  /** the database's clock minus this browser's, so countdowns don't trust the phone's clock */
+  skew: number;
+  open: boolean;
+  count: number;
+  gifts: SceneGift[];
+  owner: boolean;
+  saved: boolean;
+  opened: number | null;
+}
+
+export interface Letter {
+  id: string;
+  seq: number;
+  from: string;
+  message: string;
+  wrap: Wrap;
+  shape: Shape;
+  ribbon: Ribbon;
+  leftAt: string;
+  openedAt: string | null;
+}
+
+const KEYS = "pamasko-keys";
+const GIVEN = "pamasko-given";
+const DEVICE = "pamasko-device";
+const ME = "pamasko-me";
+
+function readJson<T>(k: string, fallback: T): T {
+  try {
+    const v = JSON.parse(localStorage.getItem(k) ?? "null");
+    return (v ?? fallback) as T;
+  } catch {
+    return fallback;
+  }
+}
+function writeJson(k: string, v: unknown) {
+  try {
+    localStorage.setItem(k, JSON.stringify(v));
+  } catch {
+    // storage blocked: the owner still has their key card and "Save my tree"
+  }
+}
+
+export const keyFor = (code: string): string | null => readJson<Record<string, string>>(KEYS, {})[code] ?? null;
+export function rememberKey(code: string, key: string) {
+  writeJson(KEYS, { ...readJson<Record<string, string>>(KEYS, {}), [code]: key });
+}
+/** Trees made in this browser, newest first. */
+export const localTrees = () => Object.keys(readJson<Record<string, string>>(KEYS, {})).reverse();
+
+export interface Given {
+  id: string;
+  token: string;
+  at: number;
+  seq: number;
+}
+export const givenOn = (code: string): Given[] => readJson<Record<string, Given[]>>(GIVEN, {})[code] ?? [];
+function rememberGift(code: string, g: Given) {
+  const all = readJson<Record<string, Given[]>>(GIVEN, {});
+  writeJson(GIVEN, { ...all, [code]: [...(all[code] ?? []), g] });
+}
+function forgetGift(code: string, id: string) {
+  const all = readJson<Record<string, Given[]>>(GIVEN, {});
+  writeJson(GIVEN, { ...all, [code]: (all[code] ?? []).filter((g) => g.id !== id) });
+}
+
+/** The name this person last signed a gift with or made a tree as: "Make your own, Lola". */
+export const myName = (): string => readJson<string>(ME, "");
+export const setMyName = (n: string) => writeJson(ME, n.trim().slice(0, 40));
+
+function device(): string {
+  let id = readJson<string>(DEVICE, "");
+  if (!id) {
+    id = crypto.randomUUID();
+    writeJson(DEVICE, id);
+  }
+  return id;
+}
+
+const ERRORS: Record<string, string> = {
+  PAMASKO_NAME: "Type your name first.",
+  PAMASKO_CLOSED: "This year's trees have opened. Pamasko is back next Christmas!",
+  PAMASKO_SLOW_DOWN: "That's a lot at once. Wait a few minutes and try again.",
+  PAMASKO_NOT_FOUND: "We can't find this tree. Check the link.",
+  PAMASKO_OPENED: "This tree has been opened, so it can't take gifts anymore.",
+  PAMASKO_FROM: "Sign your gift with your name.",
+  PAMASKO_MESSAGE: "Write a message to go inside the gift.",
+  PAMASKO_FULL: "This tree is full! 500 gifts is as many as one tree takes.",
+  PAMASKO_NOT_OWNER: "Only the tree's owner can do that.",
+  PAMASKO_NOT_YET: "Not yet! The gifts open at midnight on New Year's.",
+  PAMASKO_SIGN_IN: "Sign in first.",
+};
+export function niceError(e: unknown): string {
+  const msg = e instanceof Error ? e.message : typeof e === "object" && e && "message" in e ? String((e as { message: unknown }).message) : String(e ?? "");
+  const code = Object.keys(ERRORS).find((k) => msg.includes(k));
+  if (code) return ERRORS[code];
+  if (/fetch|network|Failed/i.test(msg)) return "No connection. Check your internet and try again.";
+  return "Something went wrong. Try again in a moment.";
+}
+
+async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.rpc(fn, args);
+  if (error) throw new Error(error.message);
+  return data as T;
+}
+
+type RawTree = {
+  code: string;
+  name: string;
+  look: unknown;
+  opens_at: string;
+  now: string;
+  open: boolean;
+  count: number;
+  gifts: SceneGift[];
+  owner: boolean;
+  saved: boolean;
+  opened: number | null;
+};
+
+export async function loadTree(code: string): Promise<Tree | null> {
+  const asked = Date.now();
+  const raw = await rpc<RawTree | null>("pamasko_tree", { p_code: code, p_key: keyFor(code) });
+  if (!raw) return null;
+  const now = Date.parse(raw.now);
+  return {
+    code: raw.code,
+    name: raw.name,
+    look: asLook(raw.look),
+    opensAt: Date.parse(raw.opens_at),
+    skew: now - (asked + Date.now()) / 2,
+    open: raw.open,
+    count: raw.count,
+    gifts: raw.gifts ?? [],
+    owner: raw.owner,
+    saved: raw.saved,
+    opened: raw.opened,
+  };
+}
+
+export async function createTree(name: string, look: Look): Promise<{ code: string; key: string }> {
+  const tz = (() => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Manila";
+    } catch {
+      return "Asia/Manila";
+    }
+  })();
+  const made = await rpc<{ code: string; key: string }>("pamasko_create", { p_name: name, p_look: look, p_tz: tz, p_device: device() });
+  rememberKey(made.code, made.key);
+  setMyName(name);
+  return made;
+}
+
+export async function giveGift(code: string, g: { from: string; message: string; wrap: Wrap; shape: Shape; ribbon: Ribbon }) {
+  const r = await rpc<{ id: string; token: string; seq: number; count: number }>("pamasko_give", {
+    p_code: code,
+    p_from: g.from,
+    p_message: g.message,
+    p_wrap: g.wrap,
+    p_shape: g.shape,
+    p_ribbon: g.ribbon,
+    p_device: device(),
+  });
+  rememberGift(code, { id: r.id, token: r.token, at: Date.now(), seq: r.seq });
+  setMyName(g.from);
+  return r;
+}
+
+export async function takeBack(code: string, g: Given) {
+  const ok = await rpc<boolean>("pamasko_ungive", { p_id: g.id, p_token: g.token });
+  forgetGift(code, g.id);
+  return ok;
+}
+
+export async function loadLetters(code: string): Promise<Letter[]> {
+  type Raw = { id: string; seq: number; from: string; message: string; wrap: Wrap; shape: Shape; ribbon: Ribbon; left_at: string; opened_at: string | null };
+  const rows = await rpc<Raw[]>("pamasko_letters", { p_code: code, p_key: keyFor(code) });
+  return (rows ?? []).map((r) => ({ ...r, leftAt: r.left_at, openedAt: r.opened_at }));
+}
+
+export const markOpened = (code: string, id: string) => rpc<void>("pamasko_mark_open", { p_code: code, p_key: keyFor(code), p_id: id });
+export const hideGift = (code: string, id: string) => rpc<void>("pamasko_hide_gift", { p_code: code, p_key: keyFor(code), p_id: id });
+export const setLook = (code: string, look: Look) => rpc<void>("pamasko_set_look", { p_code: code, p_key: keyFor(code), p_look: look });
+export async function claimTree(code: string) {
+  const key = keyFor(code);
+  if (!key) return false;
+  return rpc<boolean>("pamasko_claim", { p_code: code, p_key: key });
+}
+export async function myTrees(): Promise<{ code: string; name: string; look: Look; count: number }[]> {
+  const rows = await rpc<{ code: string; name: string; look: unknown; count: number }[]>("pamasko_mine", {});
+  return (rows ?? []).map((r) => ({ ...r, look: asLook(r.look) }));
+}
+
+/** "1 day 6 h", "5 h 12 min", "3 min" until the opening. */
+export function untilText(ms: number): string {
+  if (ms <= 0) return "0 min";
+  const m = Math.floor(ms / 60000);
+  const d = Math.floor(m / 1440);
+  const h = Math.floor((m % 1440) / 60);
+  const mm = m % 60;
+  if (d > 0) return `${d} ${d === 1 ? "day" : "days"} ${h} h`;
+  if (h > 0) return `${h} h ${mm} min`;
+  return `${Math.max(1, mm)} min`;
+}
+
+export const possessive = (name: string) => (/s$/i.test(name.trim()) ? `${name.trim()}'` : `${name.trim()}'s`);
+export const giftsText = (n: number) => (n === 1 ? "1 gift" : `${n} gifts`);

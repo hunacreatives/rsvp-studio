@@ -1,0 +1,74 @@
+// The live tree for the page: lazy-load this file (it brings three.js). It makes the scene on
+// mount, follows `look` and `gifts` (one new gift drops in; anything else is a plain update),
+// and falls back to the flat drawing if there's no WebGL or the context is lost.
+import { useEffect, useRef, useState } from "react";
+import type { Look, SceneGift } from "../looks";
+import { createScene, webglAvailable, type PamaskoScene } from "./engine";
+import FallbackTree from "./FallbackTree";
+
+export default function TreeCanvas({
+  look,
+  gifts,
+  onReady,
+  onLost,
+  className,
+}: {
+  look: Look;
+  gifts: SceneGift[];
+  /** The scene, once it's made (for renderStill); null when it goes away. */
+  onReady?: (scene: PamaskoScene | null) => void;
+  onLost?: () => void;
+  className?: string;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const sceneRef = useRef<PamaskoScene | null>(null);
+  const prev = useRef<SceneGift[]>(gifts);
+  const latest = useRef({ look, gifts, onReady, onLost });
+  latest.current = { look, gifts, onReady, onLost };
+  const [failed, setFailed] = useState(() => !webglAvailable());
+
+  useEffect(() => {
+    if (failed || !ref.current) return;
+    let scene: PamaskoScene;
+    try {
+      scene = createScene(ref.current, {
+        look: latest.current.look,
+        gifts: latest.current.gifts,
+        onLost: () => {
+          setFailed(true);
+          latest.current.onLost?.();
+        },
+      });
+    } catch {
+      setFailed(true);
+      latest.current.onLost?.();
+      return;
+    }
+    sceneRef.current = scene;
+    prev.current = latest.current.gifts;
+    latest.current.onReady?.(scene);
+    return () => {
+      sceneRef.current = null;
+      latest.current.onReady?.(null);
+      scene.dispose();
+    };
+  }, [failed]);
+
+  useEffect(() => {
+    sceneRef.current?.setLook({ tree: look.tree, parol: look.parol });
+  }, [look.tree, look.parol]);
+
+  useEffect(() => {
+    const s = sceneRef.current;
+    const before = prev.current;
+    prev.current = gifts;
+    if (!s || before === gifts) return;
+    const had = new Set(before.map((g) => g.seq));
+    const added = gifts.filter((g) => !had.has(g.seq));
+    if (added.length === 1 && gifts.length === before.length + 1) s.dropGift(added[0]);
+    else s.setGifts(gifts);
+  }, [gifts]);
+
+  if (failed) return <FallbackTree look={look} gifts={gifts} className={className} />;
+  return <canvas ref={ref} className={className} style={{ display: "block", width: "100%", height: "100%", touchAction: "pan-y" }} />;
+}
