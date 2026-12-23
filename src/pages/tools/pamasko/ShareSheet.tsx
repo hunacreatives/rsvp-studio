@@ -46,6 +46,7 @@ export default function ShareSheet({
   const [preview, setPreview] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [chatCopied, setChatCopied] = useState(false);
   const [where, setWhere] = useState<Where>("instagram");
   // after a story tap: which tile was tapped and whether the link made it to the clipboard
   const [tapped, setTapped] = useState<{ where: Where; ok: boolean } | null>(null);
@@ -106,7 +107,8 @@ export default function ShareSheet({
     const r = await shareLink(url, text);
     if (r === "unsupported") {
       const ok = await copyText(`${text} ${url}`);
-      setCopied(ok);
+      setChatCopied(ok);
+      if (ok) setTimeout(() => setChatCopied(false), 3000);
     }
   };
 
@@ -168,7 +170,7 @@ export default function ShareSheet({
         </div>
         <div className="pk-actions" style={{ marginBottom: 0 }}>
           <button className="pk-btn pk-btn-line pk-btn-wide" onClick={() => void toChat()}>
-            <MessageCircle size={18} /> Send to a group chat
+            {chatCopied ? <><Check size={18} /> Copied. Paste it in your chat</> : <><MessageCircle size={18} /> Send to a group chat</>}
           </button>
           <button className="pk-btn pk-btn-line" onClick={save} disabled={!preview} aria-label="Save the picture">
             <Download size={18} />

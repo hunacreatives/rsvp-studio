@@ -253,8 +253,35 @@ function fitSize(ctx: Ctx, s: string, font: (px: number) => string, max: number,
   return px;
 }
 
+/** fitSize, and if the smallest size is still too wide, cut the text with an ellipsis. */
+function fitClip(ctx: Ctx, s: string, font: (px: number) => string, max: number, min: number, width: number) {
+  const px = fitSize(ctx, s, font, max, min, width);
+  return { px, s: clip(ctx, s, width) };
+}
+/** The text cut to the width (with "…"), in the context's current font. */
+function clip(ctx: Ctx, s: string, width: number) {
+  if (ctx.measureText(s).width <= width) return s;
+  const chars = [...s];
+  while (chars.length > 1 && ctx.measureText(chars.join("") + "…").width > width) chars.pop();
+  return chars.join("").trimEnd() + "…";
+}
+/** A word wider than the line ("HAHAHAHA…", a pasted link) in pieces that fit. */
+function splitLong(ctx: Ctx, w: string, width: number): string[] {
+  if (ctx.measureText(w).width <= width) return [w];
+  const out: string[] = [];
+  let cur = "";
+  for (const ch of w) {
+    if (cur && ctx.measureText(cur + ch).width > width) {
+      out.push(cur);
+      cur = ch;
+    } else cur += ch;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
 function wrapLines(ctx: Ctx, s: string, width: number, maxLines: number): string[] {
-  const words = s.split(" ");
+  const words = s.split(" ").flatMap((w) => splitLong(ctx, w, width));
   const lines: string[] = [];
   let line = "";
   for (const w of words) {
@@ -501,8 +528,8 @@ function intro(ctx: Ctx, r: Recap, s: number, dur: number) {
   text(ctx, "Pamasko", CX, 330 - 20 * (1 - easeOut(pop(0.05))), `italic 500 54px ${SERIF}`, INDIGO);
   const title = `${possessive(r.name)}`;
   ctx.globalAlpha = a * pop(0.2);
-  const px = fitSize(ctx, title, (p) => `600 ${p}px ${SERIF}`, 150, 80, 940);
-  text(ctx, title, CX, 480 - 30 * (1 - easeOut(pop(0.2))), `600 ${px}px ${SERIF}`, INK, { tracking: -2 });
+  const { px, s: shown } = fitClip(ctx, title, (p) => `600 ${p}px ${SERIF}`, 150, 72, 940);
+  text(ctx, shown, CX, 480 - 30 * (1 - easeOut(pop(0.2))), `600 ${px}px ${SERIF}`, INK, { tracking: -2 });
   ctx.globalAlpha = a * pop(0.35);
   text(ctx, "Christmas", CX, 620 - 30 * (1 - easeOut(pop(0.35))), `italic 500 140px ${SERIF}`, RUBY, { tracking: -2 });
   ctx.globalAlpha = a * pop(0.6);
@@ -606,7 +633,8 @@ function giftScene(ctx: Ctx, r: Recap, f: Featured, i: number, s: number, dur: n
     ctx.beginPath();
     ctx.roundRect(CX - 60, y - 14, 120, 28, 14);
     ctx.fill();
-    text(ctx, `From ${f.from}`, CX, y + 100, `700 44px ${SANS}`, INDIGO);
+    const from = fitClip(ctx, `From ${f.from}`, (p) => `700 ${p}px ${SANS}`, 44, 30, w - 100);
+    text(ctx, from.s, CX, y + 100, `700 ${from.px}px ${SANS}`, INDIGO);
     if (f.quote) {
       lines.forEach((ln, k) => text(ctx, ln, CX, y + 186 + k * 74, `italic 500 54px ${SERIF}`, INK));
     } else {
@@ -642,8 +670,8 @@ function everyone(ctx: Ctx, r: Recap, s: number, dur: number) {
   }
   if (rows.length < MAX_ROWS && row.length) rows.push(row);
   const shown = rows.flat();
-  const more = r.friends.length - shown.length;
-  if (more > 0) {
+  const more = r.friends.length - shown.length + 1; // the last chip becomes "+N more", so its name counts too
+  if (shown.length < r.friends.length) {
     // the last chip says how many more
     const last = rows[rows.length - 1];
     last[last.length - 1] = -more;
@@ -703,7 +731,7 @@ function message(ctx: Ctx, r: Recap, s: number, dur: number) {
   ctx.globalAlpha = a * pop(0.1);
   text(ctx, `${r.first},`, CX, 700 + 24 * (1 - pop(0.1)), `italic 500 84px ${SERIF}`, INDIGO);
   const n = r.friends.length;
-  const who = n === 1 ? "someone" : `${n} people`;
+  const who = n === 1 ? r.friends[0] : `${n} people`;
   const line = `${who[0].toUpperCase()}${who.slice(1)} thought of you this Christmas.`;
   ctx.font = `600 96px ${SERIF}`;
   const lines = wrapLines(ctx, line, 900, 4);
@@ -783,8 +811,8 @@ export async function recapPhoto(r: Recap): Promise<Blob> {
   lights(ctx, 1.2);
   text(ctx, "Pamasko", CX, 320, `italic 500 50px ${SERIF}`, INDIGO);
   const title = `${possessive(r.name)} Christmas`;
-  const px = fitSize(ctx, title, (p) => `600 ${p}px ${SERIF}`, 112, 64, 960);
-  text(ctx, title, CX, 440, `600 ${px}px ${SERIF}`, INK, { tracking: -1.5 });
+  const { px, s: shownTitle } = fitClip(ctx, title, (p) => `600 ${p}px ${SERIF}`, 112, 56, 960);
+  text(ctx, shownTitle, CX, 440, `600 ${px}px ${SERIF}`, INK, { tracking: -1.5 });
   if (r.tree) drawTree(ctx, r.tree, 520, 600);
   const f = r.friends.length;
   text(ctx, `${r.count} ${r.count === 1 ? "gift" : "gifts"} from ${f} ${f === 1 ? "friend" : "friends"}`, CX, 1230, `700 60px ${SANS}`, INK, { tracking: -1 });
@@ -794,7 +822,8 @@ export async function recapPhoto(r: Recap): Promise<Blob> {
   const rows: string[][] = [[]];
   let rw = 0;
   let used = 0;
-  for (const n of r.friends) {
+  for (const name of r.friends) {
+    const n = clip(ctx, name, W - 64);
     const w = ctx.measureText(n).width + 64;
     if (rows[rows.length - 1].length && rw + GAP + w > W) {
       if (rows.length === 2) break;
@@ -942,6 +971,10 @@ async function recordRealtime(r: Recap, onProgress: (p: number) => void, cancel:
   try {
     const buf = await fetch(MUSIC).then((x) => x.arrayBuffer());
     ac = new AudioContext();
+    // made after awaits, outside the tap: browsers start it suspended, and a silent suspended
+    // track stalls the recorder (a 0.8 s video). Not running: a video without music instead.
+    await ac.resume().catch(() => undefined);
+    if (ac.state !== "running") throw new Error("audio suspended");
     const audio = await ac.decodeAudioData(buf);
     const dest = ac.createMediaStreamDestination();
     src = ac.createBufferSource();
@@ -950,8 +983,12 @@ async function recordRealtime(r: Recap, onProgress: (p: number) => void, cancel:
     dest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr));
   } catch {
     // no music, still a video
+    void ac?.close();
+    ac = null;
+    src = null;
   }
-  const type = ["video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m)) ?? "";
+  // H.264 first, named exactly: a plain "video/mp4" in Chrome is VP9 in an .mp4, which iPhones and Instagram refuse
+  const type = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1.42E01E", "video/mp4;codecs=avc1,opus", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m)) ?? "";
   const rec = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), videoBitsPerSecond: 4_500_000 });
   const parts: Blob[] = [];
   rec.ondataavailable = (e) => e.data.size && parts.push(e.data);

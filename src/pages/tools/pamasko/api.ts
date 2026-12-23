@@ -62,8 +62,12 @@ function writeJson(k: string, v: unknown) {
   }
 }
 
-export const keyFor = (code: string): string | null => readJson<Record<string, string>>(KEYS, {})[code] ?? null;
+// Keys are also kept in memory: with storage blocked (private modes, some in-app browsers) the
+// maker still owns the tree for this visit, sees its key card and can save it to an account.
+const keysNow = new Map<string, string>();
+export const keyFor = (code: string): string | null => keysNow.get(code) ?? readJson<Record<string, string>>(KEYS, {})[code] ?? null;
 export function rememberKey(code: string, key: string) {
+  keysNow.set(code, key);
   writeJson(KEYS, { ...readJson<Record<string, string>>(KEYS, {}), [code]: key });
 }
 /** Trees made in this browser, newest first. */
@@ -111,6 +115,8 @@ const ERRORS: Record<string, string> = {
   PAMASKO_NOT_YET: "Not yet! The gifts open at midnight on Christmas.",
   PAMASKO_SIGN_IN: "Sign in first.",
   PAMASKO_EMAIL: "That email doesn't look right. Check it and try again.",
+  PAMASKO_EMAIL_LIMIT: "That email already gets the midnight email for 3 trees. Use another one.",
+  PAMASKO_TAKEN: "This tree is already saved to another account. Sign in with that one.",
 };
 export function niceError(e: unknown): string {
   const msg = e instanceof Error ? e.message : typeof e === "object" && e && "message" in e ? String((e as { message: unknown }).message) : String(e ?? "");
@@ -142,24 +148,35 @@ type RawTree = {
 };
 
 /** The link in the midnight email carries the tree's email key (?k=): it makes this browser the owner. */
-function takeEmailKey(code: string) {
+function takeEmailKey(code: string): string | null {
   try {
     const u = new URL(location.href);
     const k = u.searchParams.get("k");
-    if (!k) return;
+    if (!k || !isEmailKey(k)) return null;
     if (!keyFor(code)) rememberKey(code, k);
     u.searchParams.delete("k");
     history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+    return k;
   } catch {
-    // no URL / history: the key just isn't kept
+    return null; // no URL / history: the key just isn't kept
   }
 }
+/** The email link's key (32 hex), as opposed to the ABCD-EFGH key shown to the owner. */
+export const isEmailKey = (k: string) => /^[0-9a-f]{32}$/i.test(k.trim());
 
 export async function loadTree(code: string): Promise<Tree | null> {
-  takeEmailKey(code);
+  const emailKey = takeEmailKey(code);
   const asked = Date.now();
-  const raw = await rpc<RawTree | null>("pamasko_tree", { p_code: code, p_key: keyFor(code) });
+  let raw = await rpc<RawTree | null>("pamasko_tree", { p_code: code, p_key: keyFor(code) });
   if (!raw) return null;
+  // this browser had a key that isn't this tree's: the email link's key replaces it
+  if (!raw.owner && emailKey && keyFor(code) !== emailKey) {
+    const again = await rpc<RawTree | null>("pamasko_tree", { p_code: code, p_key: emailKey });
+    if (again?.owner) {
+      rememberKey(code, emailKey);
+      raw = again;
+    }
+  }
   const now = Date.parse(raw.now);
   return {
     code: raw.code,
@@ -185,7 +202,7 @@ export async function createTree(name: string, look: Look): Promise<{ code: stri
       return "Asia/Manila";
     }
   })();
-  const made = await rpc<{ code: string; key: string }>("pamasko_create", { p_name: name, p_look: look, p_tz: tz, p_device: device() });
+  const made = await rpc<{ code: string; key: string }>("pamasko_create", { p_name: name.trim(), p_look: look, p_tz: tz, p_device: device() });
   rememberKey(made.code, made.key);
   setMyName(name);
   return made;

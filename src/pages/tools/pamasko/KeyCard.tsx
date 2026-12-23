@@ -1,10 +1,22 @@
 import { lazy, Suspense, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, Copy } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
-import { keyFor, niceError, rememberKey, setEmail } from "./api";
+import { isEmailKey, keyFor, niceError, rememberKey, setEmail } from "./api";
 import { copyText, inAppBrowser } from "./share";
 
 const AuthModal = lazy(() => import("@/pages/home/components/AuthModal"));
+
+/** The sign-in window, over the whole page: inside the panel or a sheet (which move with a
+ *  transform) "fixed" would pin it to the panel, a box inside a box. */
+function SignIn({ mode, code, onClose }: { mode: "signin" | "signup"; code: string; onClose: () => void }) {
+  return createPortal(
+    <Suspense fallback={null}>
+      <AuthModal open onClose={onClose} initialMode={mode} next={`/pamasko/${code}`} />
+    </Suspense>,
+    document.body,
+  );
+}
 
 // The owner's key: the only way back to an unsaved tree. Shown until the tree is saved to an
 // account (then any phone opens it). Inside Instagram's or Facebook's browser the tree only knows
@@ -16,15 +28,18 @@ export function KeyCard({ code }: { code: string }) {
   const [auth, setAuth] = useState(false);
   const inApp = inAppBrowser();
   if (!key) return null;
+  const emailKey = isEmailKey(key); // opened from the midnight email: that link is the key, nothing to copy
   return (
     <section className="pk-key" aria-label="Keep your tree safe">
       <h3>Keep your tree safe</h3>
       <p>
         {inApp
           ? `You're in ${inApp === "instagram" ? "Instagram's" : inApp === "facebook" ? "Facebook's" : "an app's"} browser, so only this browser knows the tree is yours. Save it to open your gifts on any phone.`
-          : "Save it to open your gifts on Christmas Day on any phone. Or keep this key:"}
+          : emailKey
+            ? "Save it to open your gifts on any phone, or open them from the email link again."
+            : "Save it to open your gifts on Christmas Day on any phone. Or keep this key:"}
       </p>
-      <code>{key}</code>
+      {!emailKey && <code>{key}</code>}
       <div className="pk-actions" style={{ flexWrap: "wrap", marginBottom: 0 }}>
         <button
           className="pk-btn pk-btn-ink pk-btn-wide"
@@ -33,9 +48,9 @@ export function KeyCard({ code }: { code: string }) {
             setAuth(true);
           }}
         >
-          Save with Google or email
+          Save my tree
         </button>
-        <button
+        {!emailKey && <button
           className="pk-btn pk-btn-line"
           onClick={async () => {
             const ok = await copyText(key);
@@ -45,13 +60,9 @@ export function KeyCard({ code }: { code: string }) {
           aria-label="Copy your key"
         >
           {copied ? <Check size={18} /> : <Copy size={18} />} {copied ? "Copied" : "Copy key"}
-        </button>
+        </button>}
       </div>
-      {auth && (
-        <Suspense fallback={null}>
-          <AuthModal open onClose={() => setAuth(false)} initialMode="signup" next={`/pamasko/${code}`} />
-        </Suspense>
-      )}
+      {auth && <SignIn mode="signup" code={code} onClose={() => setAuth(false)} />}
     </section>
   );
 }
@@ -63,7 +74,7 @@ export function EnterKey({ code, onDone }: { code: string; onDone: () => void })
   const [auth, setAuth] = useState(false);
   if (!open)
     return (
-      <button className="pk-link" style={{ fontWeight: 500, fontSize: 13.5 }} onClick={() => setOpen(true)}>
+      <button className="pk-link pk-yours-ask" onClick={() => setOpen(true)}>
         Is this your tree?
       </button>
     );
@@ -77,6 +88,10 @@ export function EnterKey({ code, onDone }: { code: string; onDone: () => void })
         <button
           className="pk-btn pk-btn-line"
           onClick={() => {
+            if (isEmailKey(value)) {
+              rememberKey(code, value.trim().toLowerCase());
+              return onDone();
+            }
             const clean = value.replace(/[^A-Z0-9]/g, "");
             if (clean.length !== 8) return;
             rememberKey(code, `${clean.slice(0, 4)}-${clean.slice(4)}`);
@@ -92,11 +107,7 @@ export function EnterKey({ code, onDone }: { code: string; onDone: () => void })
           Sign in
         </button>
       </p>
-      {auth && (
-        <Suspense fallback={null}>
-          <AuthModal open onClose={() => setAuth(false)} initialMode="signin" next={`/pamasko/${code}`} />
-        </Suspense>
-      )}
+      {auth && <SignIn mode="signin" code={code} onClose={() => setAuth(false)} />}
     </div>
   );
 }

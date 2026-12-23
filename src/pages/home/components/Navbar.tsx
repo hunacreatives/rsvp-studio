@@ -240,7 +240,7 @@ export default function Navbar({
           </a>
 
           {/* Desktop nav */}
-          <nav className="hidden lg:flex items-center gap-5 xl:gap-9">
+          <nav className="hidden lg:flex items-center gap-4 xl:gap-6 2xl:gap-9">
             {NAV_ITEMS.map((item) => {
               const current = isCurrent(item.to, item.activePrefixes);
               // `openMega` only tracks which mega-DROPDOWN is open — for
@@ -639,6 +639,7 @@ const SEARCH_INDEX = [
   { label: "Prices: Build Your Website", to: "/build#pricing", where: "Page", text: "price prices pricing cost costs how much fee fees peso premium free plan plans" },
   { label: "Get a quote", to: "/enquire#start", where: "Page", text: "price prices pricing cost quote how much package packages custom invitation" },
   { label: "Mesa: free seating charts", to: "/tools/seating-chart-maker", where: "Page", text: "seating chart table plan seat guests mesa" },
+  { label: "Pamasko: Christmas gift tree", to: "/pamasko", where: "Page", text: "pamasko christmas tree gift gifts message letter story instagram facebook pasko noche buena midnight" },
   { label: "Bunot: monito monita draw", to: "/tools/bunot", where: "Page", text: "bunot bunutan monito monita manito manita kris kringle secret santa exchange gift christmas party draw names white elephant" },
 ];
 function siteSearch(q: string) {

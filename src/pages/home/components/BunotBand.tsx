@@ -50,11 +50,10 @@ export default function BunotBand() {
   };
 
   return (
-    <section className="py-12 md:py-20" style={{ background: "var(--warm-white)" }}>
-      <div className="container-x">
+    <>
         {/* Words on the left, the moving theatre on the right, about the same height: the theatre
             takes the wider column so neither side outweighs the other. Phones: words, then theatre. */}
-        <div className="grid items-center gap-7 rounded-[24px] p-5 pt-8 sm:p-8 md:grid-cols-[minmax(0,4fr)_minmax(0,6fr)] md:gap-9 md:rounded-[32px] md:p-10 md:pl-12" style={{ background: NIGHT }}>
+        <div className="grid h-full items-center gap-7 rounded-[24px] p-5 pt-8 sm:p-8 md:grid-cols-[minmax(0,4fr)_minmax(0,6fr)] md:gap-9 md:rounded-[32px] md:p-10 md:pl-12" style={{ background: NIGHT }}>
           <div className="px-1 md:px-0">
             <Reveal as="p" className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 py-1 pl-1 pr-3.5 text-[13px] font-semibold text-white md:text-[14px]">
               <span className="rounded-full bg-[var(--acc-yellow)] px-2.5 py-0.5 text-[12px] text-[var(--ink)]">Free</span>
@@ -87,12 +86,11 @@ export default function BunotBand() {
             <BunotScene name={name} className="shadow-[0_30px_70px_-30px_rgba(0,0,0,0.7)]" />
           </Reveal>
         </div>
-      </div>
       {authOpen ? (
         <Suspense fallback={null}>
           <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} initialMode="signup" next="/tools/bunot/new" />
         </Suspense>
       ) : null}
-    </section>
+    </>
   );
 }

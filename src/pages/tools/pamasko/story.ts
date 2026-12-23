@@ -162,8 +162,9 @@ export async function treeStory(still: HTMLCanvasElement, t: StoryTree, palette:
   const title = `${possessive(t.name)} tree`;
   fit(ctx, title, (px) => `600 ${px}px ${SERIF}`, 132, 76, STORY_W - 140);
   centred(ctx, title, 440, INK, -2);
+  // no countdown: the story stays up for 24 hours, and "in 1 day 5 h" would be wrong by evening
   const left = t.opensAt - (Date.now() + t.skew);
-  capsule(ctx, 486, left > 0 ? `Opens in ${untilText(left)}` : "Opened on Christmas", false);
+  capsule(ctx, 486, left > 0 ? "Opens at midnight on Christmas" : "Opened on Christmas", false);
 
   // the tree, full width (still = renderStill(STORY_TREE_W, STORY_TREE_H, "story", STORY_TREE_PAD, STORY_TREE_PAD_BOTTOM))
   drawTree(ctx, still, 600, 780);

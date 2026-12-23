@@ -71,6 +71,8 @@
 .pk-wrap > * { pointer-events: auto; }
 .pk-wrap > .pk-spacer { pointer-events: none; height: calc(56svh - 28px); }
 @media (min-width: 700px) { .pk-wrap > .pk-spacer { height: calc(60svh - 28px); } }
+/* the landing page: the name field and "Make my tree" on the first screen, even inside Instagram */
+@media (max-width: 699px) { .pk-wrap > .pk-spacer-short { height: calc(40svh - 28px); } }
 /* pages without the backdrop */
 .pk-stage { position: relative; height: min(56svh, 520px); margin: 0 -12px; }
 .pk-stage > canvas, .pk-stage > .pk-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
@@ -110,6 +112,14 @@
 .pk-btn-line { background: var(--pk-fill); color: var(--pk-ink); }
 .pk-btn-line:hover { background: var(--pk-fill-2); }
 .pk-btn-wide { flex: 1; width: 100%; }
+/* the main button is one short phrase: never two lines, even beside "Make yours" on a 320 px phone */
+.pk-btn-gold { white-space: nowrap; }
+.pk-actions > .pk-link { flex-shrink: 0; white-space: nowrap; }
+/* "Is this your tree?": a quiet line under the buttons, centred; it opens into the key field */
+.pk-yours { margin: 6px 0 0; }
+.pk-yours:has(> .pk-yours-ask) { text-align: center; }
+.pk-link.pk-yours-ask { font-weight: 500; font-size: 13.5px; color: var(--pk-soft); }
+@media (max-width: 360px) { .pk-btn { padding: 0 18px; font-size: 16px; gap: 7px; } }
 .pk-link { color: var(--pk-gold); font-weight: 600; font-size: 16px; background: none; border: 0; padding: 8px 4px; cursor: pointer; text-decoration: none; white-space: nowrap; font-family: var(--pk-ui); }
 .pk-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 .pk-small { font-size: 13.5px; color: var(--pk-soft); line-height: 1.45; }
@@ -141,7 +151,7 @@
 .pk-sheet::before { content: ""; position: absolute; top: 9px; left: 50%; width: 38px; height: 5px; margin-left: -19px; border-radius: 99px; background: rgba(0, 0, 0, 0.14); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .pk-sheet { background: var(--pk-glass-solid); } }
 .pk-sheet h2 { font: 700 26px/1.15 var(--pk-ui); letter-spacing: -0.02em; margin: 2px 44px 6px 0; }
-.pk-sheet-x { position: absolute; top: 18px; right: 16px; width: 34px; height: 34px; background: var(--pk-fill); color: var(--pk-soft); }
+.pk-sheet-x { position: absolute; z-index: 3; top: 18px; right: 16px; width: 34px; height: 34px; background: var(--pk-fill); color: var(--pk-soft); }
 .pk-sheet-x svg { width: 18px; height: 18px; }
 .pk-sheet-x:hover { background: var(--pk-fill-2); color: var(--pk-ink); }
 @keyframes pk-up { from { transform: translateY(100%); } to { transform: none; } }
@@ -254,6 +264,7 @@
 
 /* the "you left a gift" and make-yours panel */
 .pk-done { text-align: center; }
+.pk-sheet .pk-done h2 { margin-left: 44px; } /* centred: the same room on both sides as the X takes */
 .pk-done .pk-btn { width: 100%; }
 .pk-make { margin: 22px 0 0; padding: 20px; border-radius: 26px; background: linear-gradient(160deg, rgba(255, 200, 0, 0.16), rgba(255, 200, 0, 0.04)); box-shadow: inset 0 0 0 1px rgba(0, 7, 39, 0.06); }
 .pk-make h3 { font-family: Lora, Georgia, serif; font-weight: 600; letter-spacing: -0.02em; font-size: 24px; margin: 0 0 6px; }
@@ -294,7 +305,7 @@
 .pk-mine a:only-of-type { border-radius: 22px; }
 .pk-mine a + a { box-shadow: inset 0 1px 0 var(--pk-hair); }
 .pk-mine a span { color: var(--pk-soft); font-weight: 500; font-size: 14px; }
-.pk-foot { margin: 40px -22px 0; padding: 20px 22px 24px; box-shadow: 0 -1px 0 var(--pk-hair); font-size: 13px; color: var(--pk-soft); line-height: 1.5; }
+.pk-foot { margin: 40px -22px 0; padding: 20px 22px 24px; text-align: center; box-shadow: 0 -1px 0 var(--pk-hair); font-size: 13px; color: var(--pk-soft); line-height: 1.5; }
 .pk-foot a { color: var(--pk-ink); }
 
 .pk-toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 80; padding: 12px 20px; border-radius: 999px; background: rgba(255, 255, 255, 0.85); color: var(--pk-ink); box-shadow: inset 0 0 0 1px var(--pk-hair), 0 14px 40px rgba(20, 20, 40, 0.2); font-weight: 600; font-size: 14px; animation: pk-pop 0.45s var(--pk-bounce); white-space: nowrap; }

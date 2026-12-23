@@ -73,6 +73,10 @@ function useProviders() {
   return providers;
 }
 
+/** Instagram's, Facebook's and TikTok's own browsers: Google refuses to sign in there
+ *  (disallowed_useragent), so those get email only. */
+const IN_APP_BROWSER = typeof navigator !== "undefined" && /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|musical_ly|TikTok|BytedanceWebview/i.test(navigator.userAgent || "");
+
 export default function AuthModal({
   open,
   onClose,
@@ -905,7 +909,7 @@ function AuthForm({
         </button>
       </form>
 
-      <>
+      {!IN_APP_BROWSER && <>
           <div className="mt-4 flex items-center gap-3 text-[13px] md:text-[12px]" style={{ color: "rgba(0,0,0,0.4)" }}>
             <span className="h-px flex-1" style={{ background: "rgba(0,0,0,0.15)" }} />
             {signin ? "Or sign in with" : "Or sign up with"}
@@ -934,7 +938,7 @@ function AuthForm({
               </button>
             }
           />
-      </>
+      </>}
 
       <p className="mt-3 text-center text-[14px] md:mt-5 md:text-[13px]" style={{ color: "var(--slate)" }}>
         {signin ? "New to The RSVP Studio? " : "Already have an account? "}

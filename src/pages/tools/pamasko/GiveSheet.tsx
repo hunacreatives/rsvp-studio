@@ -58,10 +58,13 @@ export default function GiveSheet({ tree, onClose, onGiven }: { tree: Tree; onCl
   }, [step === "done"]);
   useEffect(() => preview.current?.set({ shape, wrap, ribbon }), [shape, wrap, ribbon]);
 
+  const sending = useRef(false); // Enter twice, quickly: one gift (the state can lag a keypress)
   const send = async () => {
+    if (sending.current) return;
     setError(null);
-    if (!from.trim()) return setError("Sign your gift with your name.");
     if (!message.trim()) return setError("Write a message to go inside the gift.");
+    if (!from.trim()) return setError("Sign your gift with your name.");
+    sending.current = true;
     setBusy(true);
     try {
       const r = await giveGift(tree.code, { from, message, wrap, shape, ribbon });
@@ -71,6 +74,7 @@ export default function GiveSheet({ tree, onClose, onGiven }: { tree: Tree; onCl
     } catch (e) {
       setError(niceError(e));
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   };

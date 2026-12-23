@@ -24,6 +24,8 @@ export default function Sheet({
 
   const close = () => {
     if (closing) return;
+    // a message half written: the X and Escape ask first (tapping the page or dragging just don't close)
+    if (!dismissable && !window.confirm("Close it? What you wrote won't be kept.")) return;
     setClosing(true);
     window.setTimeout(onClose, 300);
   };

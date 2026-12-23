@@ -10,9 +10,10 @@ import { captureError } from "./_lib/sentry.js";
 // Vercel Cron, every minute on Dec 24–25 UTC (vercel.json): midnight in Manila is 16:00 UTC on the 24th,
 // and the last time zones reach Christmas at 12:00 UTC on the 25th.
 //
-// Each run claims up to 120 due trees (notified_at, in one UPDATE, so two runs can't take the same
-// tree), sends, and gives back the ones it couldn't send so the next run tries again. Resend also
-// drops a repeat with the same idempotency key. Trees without gifts get no email.
+// Each run takes up to 120 due trees (pamasko_due_claim: two runs never take the same tree), sends,
+// and marks them done (notify_sent_at). A failed send is tried again 3 minutes later, 6 tries at most;
+// a run that dies mid-way leaves its trees to the next run, and Resend drops a repeat with the same
+// idempotency key, so nobody gets two. Trees without gifts get no email.
 // The link carries the tree's email key (supabase/pamasko-midnight.sql): it opens as the owner on any phone.
 
 const supabaseAdmin = createClient(process.env.VITE_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
@@ -20,8 +21,10 @@ const resendClient = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_
 const sendMail = makeSendMail(resendClient);
 const SITE = "https://thersvpstudio.com";
 const BATCH = 120;
+const SEND_UNTIL = 35_000; // no new sends after 35 s of the 60 s the function gets
+const SEND_TIMEOUT = 12_000;
 
-type Due = { id: string; code: string; name: string; notify_email: string | null; owner_id: string | null; email_key: string | null };
+type Due = { id: string; code: string; name: string; email: string | null; email_key: string | null; gifts: number; friends: number };
 
 const INK = "#000727", RUBY = "#c8343f", PAPER = "#fffdf8";
 
@@ -63,91 +66,84 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.headers.authorization !== `Bearer ${secret}`) return res.status(401).json({ error: "Unauthorized" });
   const started = Date.now();
   const report = { due: 0, sent: 0, noGifts: 0, noEmail: 0, retryLater: 0, errors: [] as string[] };
+  const done: string[] = []; // sent, or nothing to send: never again
+  const giveBack: string[] = []; // not tried this run (out of time): the next run takes them straight away
+  let trees: Due[] = [];
   try {
-    const now = new Date().toISOString();
-    // the next due trees, then claim them (only those still unclaimed: a run alongside can't double up)
-    const { data: next, error: e1 } = await supabaseAdmin
-      .from("pamasko_trees")
-      .select("id")
-      .is("notified_at", null)
-      .lte("opens_at", now)
-      .eq("hidden", false)
-      .or("notify_email.not.is.null,owner_id.not.is.null")
-      .order("opens_at")
-      .limit(BATCH);
-    if (e1) throw e1;
-    if (!next?.length) return res.status(200).json(report);
-    const { data: claimed, error: e2 } = await supabaseAdmin
-      .from("pamasko_trees")
-      .update({ notified_at: now })
-      .in("id", next.map((r) => r.id))
-      .is("notified_at", null)
-      .select("id, code, name, notify_email, owner_id, email_key");
-    if (e2) throw e2;
-    const trees = (claimed ?? []) as Due[];
+    // takes the next due trees and counts their gifts in the database (supabase/pamasko-midnight-2.sql)
+    const { data, error } = await supabaseAdmin.rpc("pamasko_due_claim", { p_limit: BATCH });
+    if (error) throw error;
+    trees = (data ?? []) as Due[];
     report.due = trees.length;
 
-    const ids = trees.map((t) => t.id);
-    const { data: gifts } = await supabaseAdmin.from("pamasko_gifts").select("tree_id, from_name").in("tree_id", ids).eq("hidden", false);
-    const count = new Map<string, number>();
-    const friends = new Map<string, Set<string>>();
-    for (const g of gifts ?? []) {
-      count.set(g.tree_id, (count.get(g.tree_id) ?? 0) + 1);
-      if (!friends.has(g.tree_id)) friends.set(g.tree_id, new Set());
-      friends.get(g.tree_id)!.add(String(g.from_name).trim().toLowerCase());
-    }
-    const owners = [...new Set(trees.filter((t) => !t.notify_email && t.owner_id).map((t) => t.owner_id!))];
-    const ownerEmail = new Map<string, string>();
-    if (owners.length) {
-      const { data: people } = await supabaseAdmin.from("profiles").select("id, email").in("id", owners);
-      for (const p of people ?? []) if (p.email) ownerEmail.set(p.id, p.email);
-    }
-
-    const unsent: string[] = [];
     let i = 0;
     const worker = async () => {
       while (i < trees.length) {
         const t = trees[i++];
-        if (Date.now() - started > 50_000) {
-          unsent.push(t.id);
+        if (Date.now() - started > SEND_UNTIL) {
+          giveBack.push(t.id);
           continue;
         }
-        const n = count.get(t.id) ?? 0;
-        if (!n) {
+        if (!t.gifts) {
           report.noGifts++;
+          done.push(t.id);
           continue;
         }
-        const to = t.notify_email ?? (t.owner_id ? ownerEmail.get(t.owner_id) : undefined);
-        if (!to) {
+        if (!t.email) {
           report.noEmail++;
+          done.push(t.id);
           continue;
         }
         const link = `${SITE}/pamasko/${t.code}${t.email_key ? `?k=${t.email_key}` : ""}`;
         try {
-          await sendMail(
-            {
-              from: FROM,
-              to,
-              subject: `🎁 ${t.name.split(/\s+/)[0]}, your Christmas gifts are ready`,
-              html: giftEmail({ name: t.name, count: n, friends: friends.get(t.id)?.size ?? n, link }),
-            },
-            `pamasko-midnight-${t.id}`,
+          await withTimeout(
+            sendMail(
+              {
+                from: FROM,
+                to: t.email,
+                subject: `🎁 ${t.name.split(/\s+/)[0]}, your Christmas gifts are ready`,
+                html: giftEmail({ name: t.name, count: t.gifts, friends: t.friends || t.gifts, link }),
+              },
+              `pamasko-midnight-${t.id}`,
+            ),
+            SEND_TIMEOUT,
           );
           report.sent++;
+          done.push(t.id);
         } catch (e) {
-          unsent.push(t.id);
+          // left taken: the next run after 3 minutes tries again, up to 6 times in all
+          report.retryLater++;
           report.errors.push(`${t.code}: ${e instanceof Error ? e.message : String(e)}`);
         }
       }
     };
     await Promise.all([worker(), worker(), worker()]);
-    if (unsent.length) {
-      report.retryLater = unsent.length;
-      await supabaseAdmin.from("pamasko_trees").update({ notified_at: null }).in("id", unsent);
-    }
   } catch (e) {
     report.errors.push(e instanceof Error ? e.message : String(e));
     await captureError(e, "pamasko-midnight").catch(() => undefined);
   }
+  // a tree marked here is finished; one we couldn't mark is simply taken again in 3 minutes (no double
+  // email: Resend drops a repeat with the same idempotency key)
+  const mark = async (ids: string[], patch: Record<string, unknown>, what: string) => {
+    if (!ids.length) return;
+    const { error } = await supabaseAdmin.from("pamasko_trees").update(patch).in("id", ids);
+    if (error) {
+      report.errors.push(`${what}: ${error.message}`);
+      await captureError(error, `pamasko-midnight ${what}`).catch(() => undefined);
+    }
+  };
+  await mark(done, { notify_sent_at: new Date().toISOString() }, "mark sent");
+  report.retryLater += giveBack.length;
+  await mark(giveBack, { notified_at: null }, "give back");
   return res.status(report.errors.length ? 207 : 200).json(report);
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`timed out after ${ms / 1000} s`)), ms);
+    p.then(
+      (v) => (clearTimeout(timer), resolve(v)),
+      (e) => (clearTimeout(timer), reject(e)),
+    );
+  });
 }

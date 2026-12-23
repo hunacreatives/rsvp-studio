@@ -15,7 +15,7 @@ const TreeCanvas = lazy(() => import("./scene/TreeCanvas"));
 // one tap and needs no account. Then your trees (this browser's and your account's), how it works
 // and questions. Words: api/_lib/pamasko-copy.ts (the server puts the same text in the HTML).
 
-const SEASON_ENDS = Date.parse("2026-12-25T00:00:00+14:00"); // the first midnight of Christmas anywhere
+const SEASON_ENDS = new Date(2026, 11, 25).getTime(); // midnight on Christmas where the visitor is
 
 function demoGifts(): SceneGift[] {
   let s = 11;
@@ -37,6 +37,16 @@ export default function PamaskoPage() {
   const [mine, setMine] = useState<{ code: string; name: string; count: number }[]>([]);
   const gifts = useMemo(demoGifts, []);
   const closed = Date.now() > SEASON_ENDS;
+
+  // from the homepage button (?start=1): straight to the name field
+  useEffect(() => {
+    if (closed || !new URLSearchParams(window.location.search).has("start")) return;
+    const field = document.getElementById("pk-name") as HTMLInputElement | null;
+    if (!field) return;
+    field.scrollIntoView({ block: "center", behavior: "smooth" });
+    field.focus({ preventScroll: true });
+    window.history.replaceState(null, "", window.location.pathname);
+  }, [closed]);
 
   useEffect(() => {
     document.title = "Pamasko: Your Christmas tree, friends leave gifts, open on Christmas Day — The RSVP Studio";
@@ -91,7 +101,7 @@ export default function PamaskoPage() {
       </div>
       <Header />
       <div className="pk-wrap">
-        <div className="pk-spacer" />
+        <div className="pk-spacer pk-spacer-short" />
         <section className="pk-panel">
         <h1 className="pk-hero-h1">Pamasko</h1>
         <p className="pk-lede">{PAMASKO_LEDE}</p>

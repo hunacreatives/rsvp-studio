@@ -68,7 +68,9 @@ export const NAV_ITEMS: NavItem[] = [
       ],
     },
   },
-  // Christmas: Bunot takes Mesa's place in the menu (Mesa stays under Build Your Website).
+  // Christmas: Pamasko until midnight on Christmas (the visitor's own; trees close then), and Bunot
+  // takes Mesa's place in the menu (Mesa stays under Build Your Website).
+  ...(Date.now() < new Date(2026, 11, 25).getTime() ? [{ label: "Pamasko", to: "/pamasko", badge: "New" }] : []),
   { label: "Bunot", to: "/tools/bunot", badge: "Free" },
   {
     label: "Services",

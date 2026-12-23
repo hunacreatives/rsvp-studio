@@ -2,7 +2,7 @@ import AnnouncementBar from "./components/AnnouncementBar";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import ValueProps from "./components/ValueProps";
-import BunotBand from "./components/BunotBand";
+import HolidaySlides from "./components/HolidaySlides";
 import IncludedGrid from "./components/IncludedGrid";
 import ImageBand from "./components/ImageBand";
 import HowItWorks from "./components/HowItWorks";
@@ -18,8 +18,8 @@ export default function Home() {
       <Navbar />
       <main>
         <Hero />
-        {/* Bunot for the Christmas season, in the pickleball band's place (PickleballBand.tsx, kept). */}
-        <BunotBand />
+        {/* Pamasko and Bunot as slides, in the pickleball band's place (PickleballBand.tsx, kept); Bunot alone from Christmas. */}
+        <HolidaySlides />
         <ValueProps />
         <IncludedGrid />
         <ImageBand

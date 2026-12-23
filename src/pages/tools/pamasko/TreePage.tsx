@@ -37,6 +37,13 @@ export default function TreePage() {
   const [toast, setToast] = useState<string | null>(null);
   const scene = useRef<PamaskoScene | null>(null);
   const isNew = params.get("new") === "1";
+  // another tree in the same page ("Make yours" after a gift): nothing of the last one carries over
+  const [shownCode, setShownCode] = useState(code);
+  if (shownCode !== code) {
+    setShownCode(code);
+    setSheet(null);
+    setGiven(givenOn(code));
+  }
 
   const load = useCallback(async () => {
     try {
@@ -98,15 +105,18 @@ export default function TreePage() {
   }, [ready, userId, tree?.owner, tree?.saved, code, load]);
 
   // just made: straight to "share to your story" once the tree has drawn
+  // (the timer lives in a ref: taking ?new off the address re-runs this effect, and a cleanup
+  // that cleared the timer meant the sheet never opened)
+  const openShare = useRef<number | undefined>(undefined);
   useEffect(() => {
-    if (!isNew || !tree?.owner) return;
-    const t = setTimeout(() => setSheet("share"), 1400);
+    if (!isNew || !tree?.owner || openShare.current) return;
+    openShare.current = window.setTimeout(() => setSheet("share"), 1400);
     params.delete("new");
     setParams(params, { replace: true });
-    return () => clearTimeout(t);
     // once, when the new tree has loaded
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isNew, tree?.owner]);
+  useEffect(() => () => window.clearTimeout(openShare.current), []);
 
   useEffect(() => {
     if (!toast) return;
@@ -159,8 +169,12 @@ export default function TreePage() {
   };
 
   const changeLook = (look: Look) => {
+    const before = tree.look;
     setTree({ ...tree, look });
-    void setLook(tree.code, look).catch(() => setToast("Couldn't save that. Try again."));
+    void setLook(tree.code, look).catch(() => {
+      setTree((t) => (t && t.look === look ? { ...t, look: before } : t));
+      setToast("Couldn't save that. Try again.");
+    });
   };
 
   return (
@@ -173,7 +187,7 @@ export default function TreePage() {
       </div>
       <Header />
       <div className="pk-wrap">
-        <div className="pk-spacer" />
+        <div className={`pk-spacer${tree.owner ? "" : " pk-spacer-short"}`} />
         <section className="pk-panel">
         <h1 className="pk-title">{possessive(tree.name)} tree</h1>
         <p className="pk-sub">{open ? "Opened on Christmas Day" : "Opens at midnight on Christmas"}</p>
@@ -185,11 +199,11 @@ export default function TreePage() {
             </div>
             <div>
               <b>{untilText(left)}</b>
-              <span>left to leave one</span>
+              <span>{tree.owner ? "until you open them" : "left to leave one"}</span>
             </div>
           </div>
         ) : (
-          <p className="pk-count">{tree.owner ? (tree.opened ? `You've opened ${tree.opened} of ${tree.count}.` : "Merry Christmas! Your gifts are ready.") : `${tree.name} has opened the gifts. Merry Christmas!`}</p>
+          <p className="pk-count">{tree.owner ? (tree.count === 0 ? "Merry Christmas! No gifts came this year." : tree.opened ? `You've opened ${tree.opened} of ${tree.count}.` : "Merry Christmas! Your gifts are ready.") : `It's Christmas! ${tree.name} can open the gifts now.`}</p>
         )}
 
         {/* the owner */}
@@ -270,7 +284,7 @@ export default function TreePage() {
                   setSheet("give");
                 }}
               >
-                <Gift size={20} /> {recent.length ? "Leave another gift" : "Leave a gift"}
+                <Gift size={20} /> {recent.length ? "Leave another" : "Leave a gift"}
               </button>
               <Link className="pk-link" to="/pamasko" onClick={() => trackEvent("pamasko_make_yours", { from: "tree" })}>
                 Make yours
@@ -291,7 +305,7 @@ export default function TreePage() {
                     void load();
                   }}
                 >
-                  Take it back
+                  {recent.length === 1 ? "Take it back" : "Take the last one back"}
                 </button>
               </p>
             )}
@@ -302,11 +316,16 @@ export default function TreePage() {
           <div className="pk-make">
             <h3>Pamasko is back next Christmas</h3>
             <p>Make your own tree then, and open your friends' gifts on Christmas Day.</p>
+            <div className="pk-actions" style={{ marginBottom: 0 }}>
+              <Link className="pk-btn pk-btn-line pk-btn-wide" to="/" onClick={() => trackEvent("pamasko_after_xmas_home", {})}>
+                See what else we make
+              </Link>
+            </div>
           </div>
         )}
 
         {!tree.owner && (
-          <p style={{ margin: "26px 0 0" }}>
+          <div className="pk-yours">
             <EnterKey
               code={tree.code}
               onDone={async () => {
@@ -314,7 +333,7 @@ export default function TreePage() {
                 setToast(t?.owner ? "Welcome back! This is your tree." : "That key doesn't open this tree.");
               }}
             />
-          </p>
+          </div>
         )}
 
         <Footer />
@@ -358,8 +377,7 @@ export function Header() {
 export function Footer() {
   return (
     <footer className="pk-foot">
-      Pamasko is made by <a href="/">The RSVP Studio</a>: invitation websites and RSVPs for weddings, debuts, birthdays and christenings in the Philippines.{" "}
-      <a href="/build">Make your event website</a> · <a href="/privacy">Privacy</a>
+      Made by <a href="/">The RSVP Studio</a> · <a href="/privacy">Privacy</a>
     </footer>
   );
 }
