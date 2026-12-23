@@ -23,9 +23,6 @@ export default function DesignProofs({ project }: { project: Project }) {
               key={p.id}
               className={`flex items-start gap-3 py-3 sm:items-center sm:gap-4 sm:py-4 ${i ? "border-t border-[#dcdce0]" : ""}`}
             >
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-[20px] text-[var(--ink)]">
-                <i className="ri-palette-line" />
-              </span>
               {/* phone: Open goes under the text; wider: on the right */}
               <div className="flex min-w-0 flex-1 flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-4">
                 <div className="min-w-0 flex-1">

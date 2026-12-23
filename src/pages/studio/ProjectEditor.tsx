@@ -817,11 +817,8 @@ function ProofsCard({ project }: { project: Project }) {
           }
           return (
             <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-4">
-              {/* icon · title + status · the note · date and link; buttons on the right (under, on a phone) */}
-              <span className="flex min-w-0 flex-1 basis-[260px] items-start gap-3">
-                <span className={`mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[18px] ${shown ? "bg-[#ecfbcc] text-[#3d5a12]" : "bg-[var(--paper)] text-[var(--slate)]"}`}>
-                  <i className="ri-palette-line" />
-                </span>
+              {/* title + status · the note · date and link; buttons on the right (under, on a phone) */}
+              <span className="flex min-w-0 flex-1 basis-[260px] items-start">
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="break-words text-[15px] font-semibold text-[var(--ink)]">{p.title}</span>
