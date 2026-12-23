@@ -1,7 +1,8 @@
 // The Christmas recap: a 25-second story video (and a story photo) of the gifts someone got, made on
-// their own phone after they open them. Paper white and navy like The RSVP Studio, with Christmas
-// on top: string lights, snow, confetti, each friend's own gift box popping open, and an end card
-// "Merry Christmas from The RSVP Studio".
+// their own phone after they open them. Lit like a product launch at night: near-black, a warm
+// spotlight from above, their own tree and each friend's gift standing alone with a reflection,
+// white type with one warm gradient, and an end card "Merry Christmas. from The RSVP Studio" (the
+// logotype wearing a Santa hat).
 //
 // The video is drawn frame by frame on a canvas and encoded with WebCodecs (H.264) into an MP4 with
 // the music (public/pamasko/recap.aac, ours: made with ElevenLabs). Phones without WebCodecs record
@@ -18,22 +19,32 @@ export const RECAP_SECONDS = 25;
 const FRAMES = RECAP_SECONDS * FPS;
 const CX = RECAP_W / 2;
 
-const INK = "#000727";
-const INDIGO = "#25265e";
-const SLATE = "#6b6b7c";
-const RUBY = "#c8343f";
-const SANS = '"Inter", -apple-system, system-ui, sans-serif';
-const SERIF = '"Lora", Georgia, serif';
-const FESTIVE = ["#d64545", "#e8b04a", "#2f8a5b", "#25265e", "#f2a6b8", "#7fb7d9"];
-const CHIP_TINTS = ["#fde2e4", "#fff1c9", "#dcefe2", "#e3e4f7", "#fbe3d3", "#dcecf6"];
-const BULBS = ["#e5484d", "#f5b83d", "#3fae6a", "#5b8def", "#f28cb1"];
+const WHITE = "#f5f5f7";
+const MUTE = "#8e8e93";
+const HAT = "#d0262f";
+/** The one warm gradient: gold → rose → red. */
+const GRAD = ["#f7d48b", "#f39a7b", "#e0607e"];
+/** The music (recap.aac) is 112 bpm: a beat every 0.534 s, the first at 0.03 s. Scenes change on them. */
+const BEAT = 0.5341;
+const BEAT0 = 0.03;
+const SANS = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif';
 
 // ── What goes in ────────────────────────────────────────────────────────
+
+/** A 3D still cut to its own outline, and its reflection (made once). */
+interface Hero {
+  img: HTMLCanvasElement;
+  refl: HTMLCanvasElement;
+  /** its bright parts, white, for a sweep of light to catch */
+  spec: HTMLCanvasElement;
+  /** where the parol is (fractions of its width and height) */
+  star: { x: number; y: number };
+}
 
 interface Featured {
   from: string;
   quote: string | null;
-  gift: HTMLCanvasElement;
+  gift: Hero;
   tint: string;
 }
 
@@ -43,8 +54,11 @@ export interface Recap {
   count: number;
   friends: string[];
   featured: Featured[];
-  tree: HTMLCanvasElement | null;
+  tree: Hero | null;
+  /** the logotype in white */
   logo: HTMLCanvasElement | null;
+  /** the night behind everything, drawn once */
+  bg: HTMLCanvasElement;
   /** scene start times (seconds): intro, count, gifts, everyone, message, outro, end */
   at: number[];
 }
@@ -80,9 +94,7 @@ function pick(letters: Letter[]): Letter[] {
 
 async function fonts() {
   await Promise.all(
-    ['600 150px "Lora"', 'italic 500 150px "Lora"', 'italic 600 150px "Lora"', '500 40px "Inter"', '600 40px "Inter"', '700 60px "Inter"', '800 200px "Inter"'].map((f) =>
-      document.fonts.load(f),
-    ),
+    ['500 40px "Inter"', '600 150px "Inter"', '700 300px "Inter"'].map((f) => document.fonts.load(f)),
   ).catch(() => undefined);
 }
 
@@ -95,8 +107,8 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
   });
 }
 
-/** The RSVP Studio logotype in navy. */
-async function logo(): Promise<HTMLCanvasElement | null> {
+/** The RSVP Studio logotype in one colour. */
+async function logo(color: string): Promise<HTMLCanvasElement | null> {
   const img = await loadImage("/brand/logotype-dark.png");
   if (!img) return null;
   const c = document.createElement("canvas");
@@ -105,30 +117,109 @@ async function logo(): Promise<HTMLCanvasElement | null> {
   const g = c.getContext("2d")!;
   g.drawImage(img, 0, 0);
   g.globalCompositeOperation = "source-in";
-  g.fillStyle = INK;
+  g.fillStyle = color;
   g.fillRect(0, 0, c.width, c.height);
   return c;
 }
 
-/** The tree still with its padding faded out, once (drawing it faded every frame would be slow). */
-function fadedTree(still: HTMLCanvasElement): HTMLCanvasElement {
-  const padT = Number(still.dataset.padTop || 0);
-  const padB = Number(still.dataset.padBottom || 0);
-  const c = document.createElement("canvas");
-  c.width = still.width;
-  c.height = still.height;
-  const g = c.getContext("2d")!;
-  g.drawImage(still, 0, 0);
+/** The still cut to its visible outline, its reflection (flipped, faint, fading out), a mask of its
+ *  bright parts for the light to catch, and for the tree, where the parol is. */
+function hero(src: HTMLCanvasElement): Hero {
+  const g0 = src.getContext("2d", { willReadFrequently: true });
+  let x0 = 0, y0 = 0, x1 = src.width, y1 = src.height;
+  if (g0) {
+    const d = g0.getImageData(0, 0, src.width, src.height).data;
+    x0 = src.width;
+    y0 = src.height;
+    x1 = y1 = 0;
+    for (let y = 0; y < src.height; y += 2)
+      for (let x = 0; x < src.width; x += 2) {
+        const a = d[(y * src.width + x) * 4 + 3];
+        if (a > 10) {
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+        }
+        // the base is where it's solid (not a faint shadow), so the reflection touches it
+        if (a > 90 && y > y1) y1 = y;
+      }
+    if (x1 <= x0 || y1 <= y0) [x0, y0, x1, y1] = [0, 0, src.width, src.height];
+  }
+  const w = x1 - x0 + 2, h = y1 - y0 + 2;
+  const img = document.createElement("canvas");
+  img.width = w;
+  img.height = h;
+  const ig = img.getContext("2d", { willReadFrequently: true })!;
+  ig.drawImage(src, x0, y0, w, h, 0, 0, w, h);
+  const refl = document.createElement("canvas");
+  refl.width = w;
+  refl.height = Math.round(h * 0.4);
+  const g = refl.getContext("2d")!;
+  g.translate(0, h);
+  g.scale(1, -1);
+  g.drawImage(img, 0, 0);
+  g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalCompositeOperation = "destination-in";
-  const fade = g.createLinearGradient(0, 0, 0, c.height);
-  fade.addColorStop(0, "rgba(0,0,0,0)");
-  fade.addColorStop(Math.min(0.5, padT / c.height || 0.12), "rgba(0,0,0,1)");
-  fade.addColorStop(Math.max(0.5, 1 - (padB / c.height || 0.08)), "rgba(0,0,0,1)");
+  const fade = g.createLinearGradient(0, 0, 0, refl.height);
+  fade.addColorStop(0, "rgba(0,0,0,0.24)");
   fade.addColorStop(1, "rgba(0,0,0,0)");
   g.fillStyle = fade;
-  g.fillRect(0, 0, c.width, c.height);
-  c.dataset.padTop = String(padT);
-  c.dataset.padBottom = String(padB);
+  g.fillRect(0, 0, w, refl.height);
+  // the bright parts (ribbon, satin, gold) as white with their brightness for alpha
+  const spec = document.createElement("canvas");
+  spec.width = w;
+  spec.height = h;
+  const px = ig.getImageData(0, 0, w, h);
+  const d = px.data;
+  let sx = 0, sy = 0, sn = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const lum = (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) / 255;
+    const k = (i / 4) | 0;
+    const y = (k / w) | 0;
+    if (lum > 0.82 && d[i + 3] > 200 && y < h * 0.16) (sx += k % w, sy += y, sn++);
+    const a = d[i + 3] * clamp((lum - 0.38) / 0.4);
+    d[i] = d[i + 1] = d[i + 2] = 255;
+    d[i + 3] = a;
+  }
+  spec.getContext("2d")!.putImageData(px, 0, 0);
+  return { img, refl, spec, star: sn > 20 ? { x: sx / sn / w, y: sy / sn / h } : { x: 0.5, y: 0.04 } };
+}
+
+/** The night: near-black, a warm spotlight from above, a faint warm floor, and a little grain so the
+ *  video's dark gradients don't band. */
+function night(): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = RECAP_W;
+  c.height = RECAP_H;
+  const g = c.getContext("2d")!;
+  const base = g.createLinearGradient(0, 0, 0, RECAP_H);
+  base.addColorStop(0, "#0b0a0e");
+  base.addColorStop(0.62, "#0e1120");
+  base.addColorStop(1, "#09090d");
+  g.fillStyle = base;
+  g.fillRect(0, 0, RECAP_W, RECAP_H);
+  const glow = (x: number, y: number, rx: number, ry: number, color: string) => {
+    g.save();
+    g.translate(x, y);
+    g.scale(1, ry / rx);
+    const rg = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+    rg.addColorStop(0, color);
+    rg.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = rg;
+    g.fillRect(-rx, -rx, rx * 2, rx * 2);
+    g.restore();
+  };
+  glow(CX, 0, 720, 700, "rgba(255, 216, 163, 0.17)");
+  glow(CX, 1230, 900, 420, "rgba(255, 200, 140, 0.07)");
+  const grain = g.getImageData(0, 0, RECAP_W, RECAP_H);
+  const d = grain.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (rnd(i) - 0.5) * 5;
+    d[i] += n;
+    d[i + 1] += n;
+    d[i + 2] += n;
+  }
+  g.putImageData(grain, 0, 0);
   return c;
 }
 
@@ -137,15 +228,10 @@ function flatGift(color: string): HTMLCanvasElement {
   const c = document.createElement("canvas");
   c.width = c.height = 720;
   const g = c.getContext("2d")!;
-  g.fillStyle = "rgba(60,40,20,0.12)";
-  g.beginPath();
-  g.ellipse(360, 610, 230, 40, 0, 0, Math.PI * 2);
-  g.fill();
   g.fillStyle = color;
   g.beginPath();
   g.roundRect(150, 300, 420, 300, 24);
   g.fill();
-  g.fillStyle = color;
   g.filter = "brightness(1.08)";
   g.beginPath();
   g.roundRect(130, 240, 460, 90, 20);
@@ -177,7 +263,7 @@ export async function prepareRecap(o: { name: string; letters: Letter[]; quotes:
   } catch {
     boxes = [];
   }
-  const [lg] = await Promise.all([logo(), fonts()]);
+  const [lg] = await Promise.all([logo(WHITE), fonts()]);
   const names: string[] = [];
   const seen = new Set<string>();
   for (const l of o.letters) {
@@ -187,23 +273,25 @@ export async function prepareRecap(o: { name: string; letters: Letter[]; quotes:
   const featured: Featured[] = chosen.map((l, i) => ({
     from: l.from.trim(),
     quote: o.quotes ? snippet(l.message) : null,
-    gift: boxes[i] ?? flatGift(tintOf(l.wrap)),
+    gift: hero(boxes[i] ?? flatGift(tintOf(l.wrap))),
     tint: tintOf(l.wrap),
   }));
-  // scene lengths, then stretched to fill exactly 25 seconds
-  const per = featured.length ? 3.6 : 0;
-  const base = [2.6, 2.8, per * featured.length, 3.0, 2.6, 2.8];
+  // scene lengths (seconds), squeezed or stretched to fill 25, each change landing on a beat
+  const base = [3.6, 2.8, 3.4 * featured.length, 3.9, 2.9, 2.9];
   const k = RECAP_SECONDS / base.reduce((a, b) => a + b, 0);
   const at = [0];
-  for (const b of base) at.push(at[at.length - 1] + b * k);
+  let t = 0;
+  for (const b of base.slice(0, -1)) at.push(BEAT0 + Math.round(((t += b * k) - BEAT0) / BEAT) * BEAT);
+  at.push(RECAP_SECONDS);
   return {
     name: o.name.trim(),
     first: o.name.trim().split(/\s+/)[0] || o.name.trim(),
     count: o.letters.length,
     friends: names,
     featured,
-    tree: o.still ? fadedTree(o.still) : null,
+    tree: o.still ? hero(o.still) : null,
     logo: lg,
+    bg: night(),
     at,
   };
 }
@@ -213,18 +301,13 @@ export async function prepareRecap(o: { name: string; letters: Letter[]; quotes:
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const easeOut = (x: number) => 1 - Math.pow(1 - clamp(x), 3);
 const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
-const back = (x: number) => {
-  const c1 = 1.70158 * 1.15, c3 = c1 + 1;
-  const t = clamp(x);
-  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
-};
+/** The quick-then-gentle settle of an iOS spring, without the overshoot. */
+const settle = (x: number) => (x >= 1 ? 1 : 1 - Math.pow(2, -9 * clamp(x)));
 /** Deterministic noise, so every render of the same recap looks the same. */
 const rnd = (i: number) => {
   const x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
 };
-/** In and out of a scene: 0 → 1 over `fade` seconds at the start, 1 → 0 at the end. */
-const presence = (s: number, dur: number, fadeIn = 0.35, fadeOut = 0.3) => clamp(s / fadeIn) * clamp((dur - s) / fadeOut);
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -280,7 +363,8 @@ function splitLong(ctx: Ctx, w: string, width: number): string[] {
   return out;
 }
 
-function wrapLines(ctx: Ctx, s: string, width: number, maxLines: number): string[] {
+/** Every line the text takes at this width, in the context's current font. */
+function wrapAll(ctx: Ctx, s: string, width: number): string[] {
   const words = s.split(" ").flatMap((w) => splitLong(ctx, w, width));
   const lines: string[] = [];
   let line = "";
@@ -293,200 +377,235 @@ function wrapLines(ctx: Ctx, s: string, width: number, maxLines: number): string
     }
   }
   if (line) lines.push(line);
-  if (lines.length > maxLines) {
-    const kept = lines.slice(0, maxLines);
-    kept[maxLines - 1] = kept[maxLines - 1].replace(/[,.;:!?…\s]*$/, "") + "…";
-    return kept;
-  }
   return lines;
 }
 
-function capsule(ctx: Ctx, cx: number, y: number, s: string, o: { solid?: boolean; size?: number; tint?: string; color?: string } = {}) {
-  const size = o.size ?? 34;
-  ctx.font = `600 ${size}px ${SANS}`;
-  const h = size * 2.3;
-  const w = ctx.measureText(s).width + size * 2.1;
-  ctx.save();
-  if (o.solid) {
-    ctx.shadowColor = "rgba(0, 7, 39, 0.25)";
-    ctx.shadowBlur = 36;
-    ctx.shadowOffsetY = 14;
+/** The text in at most maxLines lines of even length (no word or emoji left alone on the last
+ *  line): the narrowest width that still takes the same number of lines. Too long: cut with "…". */
+function wrapLines(ctx: Ctx, s: string, width: number, maxLines: number): string[] {
+  const all = wrapAll(ctx, s, width);
+  if (all.length > maxLines) {
+    const kept = all.slice(0, maxLines);
+    kept[maxLines - 1] = kept[maxLines - 1].replace(/[,.;:!?…\s]*$/, "") + "…";
+    return kept;
   }
-  ctx.fillStyle = o.tint ?? (o.solid ? INK : "rgba(0, 7, 39, 0.06)");
-  ctx.beginPath();
-  ctx.roundRect(cx - w / 2, y, w, h, h / 2);
-  ctx.fill();
-  ctx.restore();
-  ctx.font = `600 ${size}px ${SANS}`;
-  ctx.fillStyle = o.color ?? (o.solid ? "#ffffff" : SLATE);
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(s, cx, y + h / 2 + 2);
-  ctx.textBaseline = "alphabetic";
-  return h;
+  if (all.length < 2) return all;
+  let lo = width * 0.4, hi = width;
+  for (let k = 0; k < 14; k++) {
+    const mid = (lo + hi) / 2;
+    if (wrapAll(ctx, s, mid).length === all.length) hi = mid;
+    else lo = mid;
+  }
+  return wrapAll(ctx, s, hi);
 }
 
-function heart(ctx: Ctx, x: number, y: number, size: number, color: string) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(size / 32, size / 32);
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.moveTo(0, 10);
-  ctx.bezierCurveTo(-16, -2, -16, -18, -6, -18);
-  ctx.bezierCurveTo(-2, -18, 0, -14, 0, -12);
-  ctx.bezierCurveTo(0, -14, 2, -18, 6, -18);
-  ctx.bezierCurveTo(16, -18, 16, -2, 0, 10);
-  ctx.fill();
-  ctx.restore();
-}
+// ── Keynote night: the hero, lit, with its reflection ───────────────────
 
-function sparkle(ctx: Ctx, x: number, y: number, r: number, color: string, a: number) {
+function faded(ctx: Ctx, a: number, fn: () => void) {
+  if (a <= 0) return;
   ctx.save();
   ctx.globalAlpha *= a;
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.moveTo(x, y - r);
-  ctx.quadraticCurveTo(x, y, x + r, y);
-  ctx.quadraticCurveTo(x, y, x, y + r);
-  ctx.quadraticCurveTo(x, y, x - r, y);
-  ctx.quadraticCurveTo(x, y, x, y - r);
-  ctx.fill();
+  fn();
   ctx.restore();
 }
 
-// ── The backdrop: paper, string lights, snow ────────────────────────────
-
-function paper(ctx: Ctx) {
-  const g = ctx.createLinearGradient(0, 0, 0, RECAP_H);
-  g.addColorStop(0, "#fffdf8");
-  g.addColorStop(1, "#f6f3ec");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, RECAP_W, RECAP_H);
-  const glow = ctx.createRadialGradient(CX, 760, 40, CX, 760, 820);
-  glow.addColorStop(0, "rgba(255, 214, 140, 0.22)");
-  glow.addColorStop(1, "rgba(255, 214, 140, 0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, RECAP_W, RECAP_H);
+/** Comes up softly from a little below, decelerating like a keynote title: `d` seconds in. */
+function rise(s: number, d: number, dur = 0.8) {
+  const p = (s - d) / dur;
+  return { a: clamp(p * 1.7), dy: 26 * (1 - settle(p)) };
 }
 
-/** Two swags of fairy lights across the top, twinkling. */
-function lights(ctx: Ctx, t: number) {
-  const swags = [
-    [-40, 150, 560, 150, 250],
-    [520, 150, 1120, 150, 250],
+// ── Light: the beat, soft lights, sweeps, the parol ─────────────────────
+
+/** 1 on each beat, dying away before the next; `bar` does the same once every 4 beats. */
+const beatPhase = (t: number, len = BEAT) => ((((t - BEAT0) / len) % 1) + 1) % 1;
+const kick = (t: number) => Math.exp(-beatPhase(t) * 4);
+const barKick = (t: number) => Math.exp(-beatPhase(t, BEAT * 4) * 6);
+
+const sprites = new Map<string, HTMLCanvasElement>();
+/** A soft warm disc (out-of-focus light), made once per colour; `rim` gives it a lens's brighter edge. */
+function glow(rgb: string, rim = false) {
+  const key = rgb + rim;
+  let c = sprites.get(key);
+  if (c) return c;
+  c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const g = c.getContext("2d")!;
+  const rg = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  if (rim) {
+    rg.addColorStop(0, `rgba(${rgb},0.32)`);
+    rg.addColorStop(0.78, `rgba(${rgb},0.5)`);
+    rg.addColorStop(0.9, `rgba(${rgb},0.22)`);
+    rg.addColorStop(1, `rgba(${rgb},0)`);
+  } else {
+    rg.addColorStop(0, `rgba(${rgb},1)`);
+    rg.addColorStop(0.35, `rgba(${rgb},0.45)`);
+    rg.addColorStop(1, `rgba(${rgb},0)`);
+  }
+  g.fillStyle = rg;
+  g.fillRect(0, 0, 256, 256);
+  sprites.set(key, c);
+  return c;
+}
+
+/** A four-point star of light (a glint), made once. */
+function glint() {
+  let c = sprites.get("glint");
+  if (c) return c;
+  c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const g = c.getContext("2d")!;
+  for (const a of [0, Math.PI / 2]) {
+    g.save();
+    g.translate(128, 128);
+    g.rotate(a);
+    g.scale(1, 0.05);
+    const rg = g.createRadialGradient(0, 0, 0, 0, 0, 128);
+    rg.addColorStop(0, "rgba(255,248,232,1)");
+    rg.addColorStop(1, "rgba(255,248,232,0)");
+    g.fillStyle = rg;
+    g.fillRect(-128, -128, 256, 256);
+    g.restore();
+  }
+  const core = g.createRadialGradient(128, 128, 0, 128, 128, 30);
+  core.addColorStop(0, "rgba(255,250,240,1)");
+  core.addColorStop(1, "rgba(255,230,190,0)");
+  g.fillStyle = core;
+  g.fillRect(0, 0, 256, 256);
+  sprites.set("glint", c);
+  return c;
+}
+
+const WARM = ["255,214,150", "243,160,128", "247,222,170"];
+/** Tree lights far out of focus behind everything, on three depths, rising slowly; the middle
+ *  ones brighten a little on each bar's first beat. */
+function bokeh(ctx: Ctx, t: number) {
+  const layers = [
+    { n: 4, size: 110, a: 0.1, v: 6 },
+    { n: 4, size: 190, a: 0.12, v: 12 },
+    { n: 3, size: 340, a: 0.06, v: 20 },
   ];
-  let n = 0;
-  for (const [x0, y0, x1, y1, sag] of swags) {
-    const cx = (x0 + x1) / 2, cy = y0 + (sag - y0) * 1.6;
-    ctx.strokeStyle = "rgba(37, 38, 94, 0.55)";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(x0, y0);
-    ctx.quadraticCurveTo(cx, cy, x1, y1);
-    ctx.stroke();
-    for (let i = 1; i < 9; i++, n++) {
-      const u = i / 9;
-      const x = (1 - u) * (1 - u) * x0 + 2 * (1 - u) * u * cx + u * u * x1;
-      const y = (1 - u) * (1 - u) * y0 + 2 * (1 - u) * u * cy + u * u * y1;
-      const c = BULBS[n % BULBS.length];
-      const tw = 0.55 + 0.45 * Math.sin(t * 2.6 + n * 1.7);
-      const glow = ctx.createRadialGradient(x, y + 18, 0, x, y + 18, 46);
-      glow.addColorStop(0, c + "88");
-      glow.addColorStop(1, c + "00");
-      ctx.globalAlpha = tw;
-      ctx.fillStyle = glow;
-      ctx.fillRect(x - 46, y - 28, 92, 92);
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = "#3b3d6b";
-      ctx.fillRect(x - 6, y - 2, 12, 10);
-      ctx.fillStyle = c;
-      ctx.beginPath();
-      ctx.ellipse(x, y + 20, 10, 15, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = `rgba(255,255,255,${0.35 + 0.4 * tw})`;
-      ctx.beginPath();
-      ctx.ellipse(x - 3, y + 14, 3, 5, 0, 0, Math.PI * 2);
-      ctx.fill();
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  let i = 0;
+  for (const [li, L] of layers.entries()) {
+    for (let k = 0; k < L.n; k++, i++) {
+      const size = L.size * (0.75 + rnd(i + 40) * 0.5);
+      const x = rnd(i + 7) * RECAP_W + Math.sin(t * 0.3 + i) * 18;
+      const y = 2200 - ((rnd(i + 31) * 2400 + t * L.v) % 2400) - 140;
+      ctx.globalAlpha = L.a * (0.7 + 0.3 * rnd(i + 5)) * (li === 1 ? 1 + 0.25 * barKick(t) : 1);
+      ctx.drawImage(glow(WARM[i % 3]), x - size / 2, y - size / 2, size, size);
     }
   }
+  ctx.restore();
 }
 
-function snow(ctx: Ctx, t: number, amount = 40) {
-  ctx.lineCap = "round";
-  for (let i = 0; i < amount; i++) {
-    const r = 7 + rnd(i) * 13;
-    const speed = 45 + rnd(i + 99) * 60;
-    const x = rnd(i + 7) * RECAP_W + Math.sin(t * 0.9 + i) * 24;
-    const y = ((rnd(i + 31) * 2100 + t * speed) % 2100) - 90;
-    const spin = t * (0.4 + rnd(i + 3)) + i;
-    ctx.strokeStyle = `rgba(143, 168, 226, ${0.3 + rnd(i + 5) * 0.35})`;
-    ctx.lineWidth = r > 14 ? 3.5 : 2.5;
-    ctx.beginPath();
-    for (let k = 0; k < 6; k++) {
-      const a = spin + (k * Math.PI) / 3;
-      const ca = Math.cos(a), sa = Math.sin(a);
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + ca * r, y + sa * r);
-      if (r > 10) {
-        // the little branches that make it a snowflake
-        const bx = x + ca * r * 0.58, by = y + sa * r * 0.58, b = r * 0.32;
-        for (const d of [-0.75, 0.75]) {
-          ctx.moveTo(bx, by);
-          ctx.lineTo(bx + Math.cos(a + d) * b, by + Math.sin(a + d) * b);
-        }
-      }
-    }
-    ctx.stroke();
+let scratch: HTMLCanvasElement | null = null;
+/** A band of light crossing the hero once (p: 0 → 1), caught only by its bright parts. */
+function sweepHero(ctx: Ctx, h: Hero, x: number, y: number, w: number, hh: number, p: number) {
+  if (p <= 0 || p >= 1) return;
+  const W = h.img.width, H = h.img.height;
+  if (!scratch) scratch = document.createElement("canvas");
+  if (scratch.width !== W || scratch.height !== H) [scratch.width, scratch.height] = [W, H];
+  const g = scratch.getContext("2d")!;
+  g.globalCompositeOperation = "source-over";
+  g.clearRect(0, 0, W, H);
+  const bx = -W * 0.6 + p * W * 2.2;
+  const band = g.createLinearGradient(bx - W * 0.25, 0, bx + W * 0.25, H * 0.5);
+  band.addColorStop(0, "rgba(255,250,235,0)");
+  band.addColorStop(0.5, "rgba(255,250,235,1)");
+  band.addColorStop(1, "rgba(255,250,235,0)");
+  g.fillStyle = band;
+  g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = "destination-in";
+  g.drawImage(h.spec, 0, 0);
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  ctx.globalAlpha *= 0.55 * Math.sin(p * Math.PI);
+  ctx.drawImage(scratch, x, y, w, hh);
+  ctx.restore();
+}
+
+/** The parol's light: a warm halo that breathes on the beat and a slowly turning glint. */
+function parol(ctx: Ctx, x: number, y: number, size: number, t: number, power = 1) {
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  const halo = size * (2.2 + 0.25 * kick(t)) * power;
+  const base = ctx.globalAlpha;
+  ctx.globalAlpha = base * clamp(0.38 + 0.14 * kick(t)) * Math.min(1, power);
+  ctx.drawImage(glow("255,206,130"), x - halo / 2, y - halo / 2, halo, halo);
+  const gl = size * (0.9 + 0.35 * kick(t)) * Math.sqrt(power);
+  ctx.globalAlpha = base * 0.75 * Math.min(1, power);
+  ctx.translate(x, y);
+  ctx.rotate(t * 0.15);
+  ctx.drawImage(glint(), -gl / 2, -gl / 2, gl, gl);
+  ctx.restore();
+}
+
+// ── Type and the hero ───────────────────────────────────────────────────
+
+/** A line of type, optionally in the warm gradient (gold → rose → red) across its own width, and
+ *  optionally with a band of light crossing it once (sweep: 0 → 1). */
+function line(ctx: Ctx, s: string, x: number, y: number, px: number, o: { weight?: number; color?: string; grad?: boolean; align?: "left" | "center" | "right"; sweep?: number } = {}) {
+  ctx.font = `${o.weight ?? 600} ${px}px ${SANS}`;
+  setTracking(ctx, -px * 0.025);
+  const w = ctx.measureText(s).width;
+  const align = o.align ?? "center";
+  const x0 = align === "center" ? x - w / 2 : align === "left" ? x : x - w;
+  if (o.grad) {
+    const g = ctx.createLinearGradient(x0, 0, x0 + w, 0);
+    g.addColorStop(0, GRAD[0]);
+    g.addColorStop(0.5, GRAD[1]);
+    g.addColorStop(1, GRAD[2]);
+    ctx.fillStyle = g;
+  } else ctx.fillStyle = o.color ?? WHITE;
+  ctx.textAlign = align;
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText(s, x, y);
+  const p = o.sweep ?? 0;
+  if (p > 0 && p < 1) {
+    const bx = x0 - 260 + p * (w + 520);
+    const band = ctx.createLinearGradient(bx - 130, y - px, bx + 130, y);
+    band.addColorStop(0, "rgba(255,250,235,0)");
+    band.addColorStop(0.5, "rgba(255,250,235,0.85)");
+    band.addColorStop(1, "rgba(255,250,235,0)");
+    ctx.fillStyle = band;
+    ctx.fillText(s, x, y);
   }
+  setTracking(ctx, 0);
+  return w;
 }
 
-/** A burst of confetti from (x, y), `s` seconds after it went off. */
-function confetti(ctx: Ctx, x: number, y: number, s: number, seed: number, count = 46) {
-  if (s < 0 || s > 2.2) return;
-  for (let i = 0; i < count; i++) {
-    const a = rnd(seed + i) * Math.PI * 2;
-    const v = 520 + rnd(seed + i + 50) * 760;
-    const px = x + Math.cos(a) * v * s * 0.9;
-    const py = y + Math.sin(a) * v * s * 0.7 - 260 * s + 900 * s * s;
-    const rot = rnd(seed + i + 9) * 6 + s * (4 + rnd(seed + i) * 6);
-    ctx.save();
-    ctx.globalAlpha *= clamp(1.4 - s * 0.7);
-    ctx.translate(px, py);
-    ctx.rotate(rot);
-    ctx.fillStyle = FESTIVE[(seed + i) % FESTIVE.length];
-    if (i % 3 === 0) {
-      ctx.beginPath();
-      ctx.arc(0, 0, 8, 0, Math.PI * 2);
-      ctx.fill();
-    } else ctx.fillRect(-11, -6, 22, 12);
-    ctx.restore();
-  }
+/** One pass of light, starting `d` seconds in and taking `dur`. */
+const pass = (s: number, d: number, dur = 0.9) => easeInOut(clamp((s - d) / dur));
+
+/** The hero standing on the floor at `floor`, `w` wide, its reflection under it; returns its box. */
+function drawHero(ctx: Ctx, h: Hero, floor: number, size: number, sweep = 0, square = false) {
+  // a box fits a square (tall ones get narrower); the tree is sized by its width
+  const w = square ? Math.min(size, (size * h.img.width) / h.img.height) : size;
+  const hh = (w * h.img.height) / h.img.width;
+  const x = CX - w / 2, y = floor - hh;
+  ctx.drawImage(h.refl, x, floor - 1, w, (w * h.refl.height) / h.refl.width);
+  ctx.drawImage(h.img, x, y, w, hh);
+  sweepHero(ctx, h, x, y, w, hh, sweep);
+  return { x, y, w, h: hh, starX: x + h.star.x * w, starY: y + h.star.y * hh };
 }
 
-function drawTree(ctx: Ctx, tree: HTMLCanvasElement, top: number, bandH: number, scale = 1) {
-  const padT = Number(tree.dataset.padTop || 0);
-  const padB = Number(tree.dataset.padBottom || 0);
-  const s = (bandH / (tree.height - padT - padB)) * scale;
-  const w = tree.width * s, h = tree.height * s;
-  const bottom = top + bandH;
-  ctx.drawImage(tree, CX - w / 2, bottom + padB * s - h, w, h);
-}
-
-/** The logotype with a little Santa hat on the R. */
-function logoWithHat(ctx: Ctx, logo: HTMLCanvasElement, cx: number, y: number, width: number, hat = true) {
+/** The logotype, with a little Santa hat on the R (dropping in from `drop` px above). */
+function logoWithHat(ctx: Ctx, logo: HTMLCanvasElement, cx: number, y: number, width: number, hat = true, drop = 0, hatAlpha = 1) {
   const h = (width * logo.height) / logo.width;
   const x = cx - width / 2;
   ctx.drawImage(logo, x, y, width, h);
-  if (!hat) return h;
+  if (!hat || hatAlpha <= 0) return h;
   const k = width / 2066;
   // over the top of the R (its top sits at ~195 in the 2066-wide logo)
-  const hx = x + 170 * k, hy = y + 205 * k;
+  const hx = x + 170 * k, hy = y + 205 * k - drop;
   ctx.save();
+  ctx.globalAlpha *= hatAlpha;
   ctx.translate(hx, hy);
   ctx.rotate(-0.28);
   ctx.scale(k, k);
-  ctx.fillStyle = RUBY;
+  ctx.fillStyle = HAT;
   ctx.beginPath();
   ctx.moveTo(-150, 0);
   ctx.bezierCurveTo(-120, -170, 40, -250, 190, -170);
@@ -494,369 +613,211 @@ function logoWithHat(ctx: Ctx, logo: HTMLCanvasElement, cx: number, y: number, w
   ctx.closePath();
   ctx.fill();
   ctx.fillStyle = "#ffffff";
-  ctx.strokeStyle = "rgba(0,7,39,0.08)";
-  ctx.lineWidth = 6;
   ctx.beginPath();
   ctx.roundRect(-175, -28, 350, 70, 35);
   ctx.fill();
-  ctx.stroke();
   ctx.beginPath();
   ctx.arc(200, -165, 42, 0, Math.PI * 2);
   ctx.fill();
-  ctx.stroke();
   ctx.restore();
   return h;
 }
 
-function brandFooter(ctx: Ctx, logo: HTMLCanvasElement | null, a: number) {
-  if (a <= 0) return;
-  ctx.save();
-  ctx.globalAlpha = a * 0.8;
-  if (logo) logoWithHat(ctx, logo, CX, 1716, 150, false);
-  else text(ctx, "The RSVP Studio", CX, 1760, `600 30px ${SANS}`, SLATE);
-  ctx.restore();
+/** A name or title cut to fit the width at this size. */
+function clipTo(ctx: Ctx, s: string, px: number, width: number) {
+  ctx.font = `600 ${px}px ${SANS}`;
+  setTracking(ctx, -px * 0.025);
+  const out = clip(ctx, s, width);
+  setTracking(ctx, 0);
+  return out;
 }
 
-// ── The scenes ──────────────────────────────────────────────────────────
+// ── The scenes (content only, over the shared night; `s` = seconds into it, `t` = the video's) ─
 
-// The first frame is the video's cover in Instagram, TikTok and the Photos app: the title and the
-// tree are already there at 0 s (no fade in), and each line just settles a few pixels into place.
-function intro(ctx: Ctx, r: Recap, s: number, dur: number) {
-  const a = clamp((dur - s) / 0.35);
-  ctx.save();
-  ctx.globalAlpha = a;
-  const settle = (d: number, px: number) => px * (1 - easeOut(clamp((s - d) / 0.9)));
-  text(ctx, "Pamasko", CX, 330 - settle(0, 8), `italic 500 54px ${SERIF}`, INDIGO);
-  const title = `${possessive(r.name)}`;
-  const { px, s: shown } = fitClip(ctx, title, (p) => `600 ${p}px ${SERIF}`, 150, 72, 940);
-  text(ctx, shown, CX, 480 - settle(0.08, 12), `600 ${px}px ${SERIF}`, INK, { tracking: -2 });
-  text(ctx, "Christmas", CX, 620 - settle(0.16, 12), `italic 500 140px ${SERIF}`, RUBY, { tracking: -2 });
-  capsule(ctx, CX, 670 - settle(0.24, 8), "2026 recap");
-  ctx.restore();
-}
-
-function treeLayer(ctx: Ctx, r: Recap, t: number) {
-  if (!r.tree) return;
-  const start = r.at[0], end = r.at[2];
-  if (t < start || t > end) return;
-  const s = t - start;
-  const rise = easeOut(clamp(s / 1.1)); // there from the first frame (the cover), settling up a little
-  const out = clamp((end - t) / 0.4);
-  // the tree sits lower in the intro (under the title), then rises a little for the count
-  const lift = easeInOut(clamp((t - r.at[1] + 0.2) / 0.7));
-  ctx.save();
-  ctx.globalAlpha = out;
-  const top = 820 - 60 * lift + 36 * (1 - rise);
-  drawTree(ctx, r.tree, top, 760, 0.9 + 0.1 * rise + 0.04 * lift);
-  ctx.restore();
-}
-
-function count(ctx: Ctx, r: Recap, s: number, dur: number) {
-  const a = presence(s, dur, 0.35, 0.35);
-  ctx.save();
-  ctx.globalAlpha = a;
-  const n = Math.round(easeOut(clamp(s / 1.2)) * r.count);
-  const bounce = 1 + 0.12 * Math.max(0, Math.sin(clamp((s - 1.2) / 0.35) * Math.PI));
-  ctx.save();
-  ctx.translate(CX, 470);
-  ctx.scale(bounce, bounce);
-  text(ctx, String(n), 0, 0, `800 260px ${SANS}`, INK, { tracking: -8 });
-  ctx.restore();
-  text(ctx, r.count === 1 ? "gift under your tree" : "gifts under your tree", CX, 580, `italic 500 64px ${SERIF}`, INDIGO);
-  const f = r.friends.length;
-  ctx.globalAlpha = a * clamp((s - 1.1) / 0.4);
-  capsule(ctx, CX, 1560, `from ${f} ${f === 1 ? "friend" : "friends"} ♥`, { size: 38, tint: "#fde2e4", color: RUBY });
-  ctx.restore();
-  ctx.save();
-  ctx.globalAlpha = a;
-  confetti(ctx, CX, 430, s - 1.2, 11, 60);
-  ctx.restore();
-}
-
-function giftScene(ctx: Ctx, r: Recap, f: Featured, i: number, s: number, dur: number) {
-  const a = presence(s, dur, 0.25, 0.3);
-  ctx.save();
-  ctx.globalAlpha = a;
-  // a soft halo in the paper's colour
-  const halo = ctx.createRadialGradient(CX, 860, 20, CX, 860, 520);
-  halo.addColorStop(0, f.tint + "33");
-  halo.addColorStop(1, f.tint + "00");
-  ctx.fillStyle = halo;
-  ctx.fillRect(0, 300, RECAP_W, 1200);
-
-  capsule(ctx, CX, 290, r.featured.length > 1 ? `Gift ${i + 1}` : "A gift for you", { size: 32 });
-
-  // drop in, wiggle, pop, then move up to make room for the letter
-  const drop = back(clamp(s / 0.5));
-  const wig = s > 0.45 && s < 0.8 ? Math.sin((s - 0.45) * 50) * 0.06 * (1 - (s - 0.45) / 0.35) : 0;
-  const up = easeOut(clamp((s - 0.8) / 0.45));
-  const size = 600 - 210 * up;
-  const cy = -300 + (900 + 300) * drop - 290 * up;
-  ctx.save();
-  ctx.translate(CX, cy);
-  ctx.rotate(wig);
-  ctx.drawImage(f.gift, -size / 2, -size / 2, size, size);
-  ctx.restore();
-  confetti(ctx, CX, cy - size * 0.2, s - 0.8, 100 + i * 13, 52);
-  for (let k = 0; k < 6; k++) {
-    const p = clamp((s - 0.85 - k * 0.05) / 0.7);
-    if (p <= 0 || p >= 1) continue;
-    const ang = (k / 6) * Math.PI * 2 + i;
-    sparkle(ctx, CX + Math.cos(ang) * (200 + 160 * p), cy + Math.sin(ang) * (160 + 120 * p), 26 * (1 - p) + 6, "#f5b83d", 1 - p);
+// The first frame is the video's cover in Instagram, TikTok and the Photos app: everything is
+// there and lit at 0 s, settling a few pixels into place; the parol flares on the third beat.
+function intro(ctx: Ctx, r: Recap, s: number, dur: number, t: number) {
+  const nudge = (d: number, px: number) => px * (1 - settle((s - d) / 1.2));
+  line(ctx, "Pamasko 2026", CX, 340 - nudge(0, 6), 38, { weight: 500, color: MUTE });
+  const name = possessive(r.name);
+  const px = Math.min(150, fitSize(ctx, name, (p) => `600 ${p}px ${SANS}`, 150, 70, 960));
+  line(ctx, name, CX, 505 - nudge(0.05, 12), px);
+  line(ctx, "Christmas.", CX, 660 - nudge(0.1, 12), 150, { grad: true, sweep: pass(s, BEAT * 3 - BEAT0, 1.0) });
+  if (r.tree) {
+    const k = 1 + 0.045 * easeInOut(clamp(s / dur));
+    const b = drawHero(ctx, r.tree, 1480, 760 * k);
+    const flare = 1 + 0.6 * Math.exp(-Math.max(0, s - (BEAT * 3 - BEAT0)) * 3) * (s > BEAT * 3 - BEAT0 ? 1 : 0);
+    parol(ctx, b.starX, b.starY, 90, t, flare);
   }
-
-  // the letter
-  const cardIn = easeOut(clamp((s - 0.85) / 0.45));
-  if (cardIn > 0) {
-    const w = 900, x = CX - w / 2;
-    ctx.font = `italic 500 54px ${SERIF}`;
-    const lines = f.quote ? wrapLines(ctx, `“${f.quote}”`, w - 140, 5) : [];
-    const h = f.quote ? 190 + lines.length * 74 : 250;
-    const y = 880 + 220 * (1 - cardIn);
-    ctx.save();
-    ctx.globalAlpha = a * cardIn;
-    ctx.translate(CX, y + h / 2);
-    ctx.rotate((1 - cardIn) * -0.06 - 0.012);
-    ctx.translate(-CX, -(y + h / 2));
-    ctx.shadowColor = "rgba(0, 7, 39, 0.16)";
-    ctx.shadowBlur = 60;
-    ctx.shadowOffsetY = 24;
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, 56);
-    ctx.fill();
-    ctx.shadowColor = "transparent";
-    // a ribbon tab on the card in the gift's colour
-    ctx.fillStyle = f.tint;
-    ctx.beginPath();
-    ctx.roundRect(CX - 60, y - 14, 120, 28, 14);
-    ctx.fill();
-    const from = fitClip(ctx, `From ${f.from}`, (p) => `700 ${p}px ${SANS}`, 44, 30, w - 100);
-    text(ctx, from.s, CX, y + 100, `700 ${from.px}px ${SANS}`, INDIGO);
-    if (f.quote) {
-      lines.forEach((ln, k) => text(ctx, ln, CX, y + 186 + k * 74, `italic 500 54px ${SERIF}`, INK));
-    } else {
-      text(ctx, "wrote you a letter 💌", CX, y + 180, `italic 500 54px ${SERIF}`, INK);
-    }
-    ctx.restore();
-  }
-  ctx.restore();
 }
 
-function everyone(ctx: Ctx, r: Recap, s: number, dur: number) {
-  const a = presence(s, dur, 0.3, 0.3);
-  ctx.save();
-  ctx.globalAlpha = a;
-  text(ctx, "Under your tree,", CX, 430, `italic 500 70px ${SERIF}`, INDIGO);
-  text(ctx, "love from", CX, 530, `600 92px ${SERIF}`, INK, { tracking: -1 });
-  // name chips, wrapped and centred, popping in one after another
-  const MAX_ROWS = 7, W = 940, H = 104, GAP = 18;
-  ctx.font = `600 44px ${SANS}`;
-  const widths = r.friends.map((n) => ctx.measureText(n).width + 84);
-  const rows: number[][] = [];
-  let row: number[] = [], rw = 0, i = 0;
-  for (; i < r.friends.length; i++) {
-    const w = Math.min(widths[i], W);
-    if (row.length && rw + GAP + w > W) {
-      rows.push(row);
-      if (rows.length === MAX_ROWS) break;
-      row = [];
-      rw = 0;
-    }
-    row.push(i);
-    rw += (row.length > 1 ? GAP : 0) + w;
-  }
-  if (rows.length < MAX_ROWS && row.length) rows.push(row);
-  const shown = rows.flat();
-  const more = r.friends.length - shown.length + 1; // the last chip becomes "+N more", so its name counts too
-  if (shown.length < r.friends.length) {
-    // the last chip says how many more
-    const last = rows[rows.length - 1];
-    last[last.length - 1] = -more;
-  }
-  const step = Math.min(0.1, 1.5 / Math.max(1, shown.length));
-  const top = 640;
-  let k = 0;
-  rows.forEach((rw2, ri) => {
-    const ws = rw2.map((ix) => (ix < 0 ? (ctx.measureText(`+${-ix} more`).width + 84) : Math.min(widths[ix], W)));
-    const total = ws.reduce((p, q) => p + q, 0) + GAP * (ws.length - 1);
-    let x = CX - total / 2;
-    rw2.forEach((ix, ci) => {
-      const label = ix < 0 ? `+${-ix} more` : r.friends[ix];
-      const p = back(clamp((s - 0.35 - k * step) / 0.4));
-      const w = ws[ci];
-      const y = top + ri * (H + GAP);
-      if (p > 0) {
-        ctx.save();
-        ctx.translate(x + w / 2, y + H / 2);
-        ctx.scale(p, p);
-        ctx.fillStyle = ix < 0 ? "rgba(0,7,39,0.06)" : CHIP_TINTS[(ix + 2) % CHIP_TINTS.length];
-        ctx.beginPath();
-        ctx.roundRect(-w / 2, -H / 2, w, H, H / 2);
-        ctx.fill();
-        ctx.font = `600 44px ${SANS}`;
-        ctx.fillStyle = ix < 0 ? SLATE : INK;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        let lbl = label;
-        while (ctx.measureText(lbl).width > w - 60 && lbl.length > 2) lbl = lbl.slice(0, -2) + "…";
-        ctx.fillText(lbl, 0, 3);
-        ctx.textBaseline = "alphabetic";
-        ctx.restore();
-      }
-      x += w + GAP;
-      k++;
+function count(ctx: Ctx, r: Recap, s: number) {
+  // up one at a time on the eighth notes (faster when there are many), landing on a beat
+  const steps = Math.min(r.count, 8);
+  const step = BEAT / 2;
+  const tick = Math.min(steps, Math.floor(s / step) + 1);
+  const n = tick >= steps ? r.count : Math.max(1, Math.round((tick / steps) * r.count));
+  const landed = steps * step;
+  const a = rise(s, 0, 0.6);
+  const px = Math.min(560, fitSize(ctx, String(r.count), (p) => `700 ${p}px ${SANS}`, 560, 220, 900));
+  // a warm light rising behind the number once it lands
+  const warm = easeOut(clamp((s - landed) / (BEAT * 2)));
+  if (warm > 0)
+    faded(ctx, warm * 0.5, () => {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.drawImage(glow("255,190,130"), CX - 520, 820 - 520, 1040, 1040);
+      ctx.restore();
     });
-  });
-  ctx.restore();
+  faded(ctx, a.a, () => line(ctx, String(n), CX, 1010 + a.dy, px, { weight: 700, grad: true, sweep: pass(s, landed + BEAT * 0.5, 1.0) }));
+  const b = rise(s, 0.4);
+  faded(ctx, b.a, () => line(ctx, r.count === 1 ? "gift under your tree." : "gifts under your tree.", CX, 1190 + b.dy, 80));
 }
 
-function message(ctx: Ctx, r: Recap, s: number, dur: number) {
-  const a = presence(s, dur, 0.35, 0.35);
-  ctx.save();
-  ctx.globalAlpha = a;
-  // hearts floating up
-  for (let i = 0; i < 14; i++) {
-    const p = (s * (0.22 + rnd(i) * 0.18) + rnd(i + 3)) % 1;
-    const x = 120 + rnd(i + 8) * 840 + Math.sin(s * 2 + i) * 20;
-    const y = 1500 - p * 1200;
-    ctx.save();
-    ctx.globalAlpha = a * Math.sin(p * Math.PI) * 0.55;
-    heart(ctx, x, y, 26 + rnd(i + 2) * 26, i % 2 ? "#f28cb1" : "#e5484d");
-    ctx.restore();
+function giftScene(ctx: Ctx, f: Featured, s: number, dur: number) {
+  const a = rise(s, 0.05);
+  faded(ctx, a.a, () => {
+    line(ctx, "A letter from", CX, 330 + a.dy, 40, { weight: 500, color: MUTE });
+    const px = Math.min(130, fitSize(ctx, `${f.from}.`, (p) => `600 ${p}px ${SANS}`, 130, 60, 960));
+    line(ctx, clipTo(ctx, `${f.from}.`, px, 960), CX, 470 + a.dy, px);
+  });
+  const g = rise(s, 0.2, 1.1);
+  const k = 1 + 0.05 * easeInOut(clamp(s / dur));
+  const floor = f.quote ? 1170 : 1320;
+  faded(ctx, g.a, () => drawHero(ctx, f.gift, floor + g.dy * 1.5, (f.quote ? 560 : 680) * k, pass(s, 0.75, 0.9), true));
+  if (f.quote) {
+    ctx.font = `600 62px ${SANS}`;
+    setTracking(ctx, -62 * 0.025);
+    const lines = wrapLines(ctx, `“${f.quote}”`, 880, 4);
+    setTracking(ctx, 0);
+    lines.forEach((ln, i) => {
+      const q = rise(s, 0.6 + i * (BEAT / 4));
+      faded(ctx, q.a, () => line(ctx, ln, CX, 1350 + i * 78 + q.dy, 62));
+    });
   }
-  const pop = (d: number) => easeOut(clamp((s - d) / 0.5));
-  ctx.globalAlpha = a * pop(0.1);
-  text(ctx, `${r.first},`, CX, 700 + 24 * (1 - pop(0.1)), `italic 500 84px ${SERIF}`, INDIGO);
+}
+
+// The names light their tree: it starts in the dark, comes up a little with each friend, and the
+// parol blooms on the last one.
+function everyone(ctx: Ctx, r: Recap, s: number, t: number) {
+  const MAX = 8;
+  const many = r.friends.length > MAX;
+  const shown = many ? r.friends.slice(0, MAX - 1) : r.friends;
+  const rows = shown.length + (many ? 1 : 0);
+  const LH = rows > 6 ? 88 : 100;
+  const px = rows > 6 ? 68 : 76;
+  const step = Math.min(0.3, 1.9 / rows);
+  const lit = clamp((s - 0.35) / (step * rows));
+  const lastAt = 0.35 + step * (rows - 1);
+  const bloom = s > lastAt ? Math.exp(-(s - lastAt) * 2.2) : 0;
+  if (r.tree) {
+    faded(ctx, 0.25 + 0.75 * lit, () => {
+      const b = drawHero(ctx, r.tree!, 660, 330);
+      parol(ctx, b.starX, b.starY, 60, t, 0.35 + 0.65 * lit + 1.4 * bloom);
+    });
+  }
+  const top = 900;
+  const h = rise(s, 0.05);
+  faded(ctx, h.a, () => line(ctx, "With love from", CX, top - 20 + h.dy, 42, { weight: 500, color: MUTE }));
+  shown.forEach((nm, i) => {
+    const p = rise(s, 0.35 + i * step, 0.7);
+    faded(ctx, p.a, () => line(ctx, clipTo(ctx, nm, px, 940), CX, top + 90 + i * LH + p.dy, px));
+  });
+  if (many) {
+    const p = rise(s, 0.35 + shown.length * step, 0.7);
+    faded(ctx, p.a, () => line(ctx, `and ${r.friends.length - shown.length} more`, CX, top + 90 + shown.length * LH + p.dy, px, { color: MUTE }));
+  }
+}
+
+function message(ctx: Ctx, r: Recap, s: number) {
   const n = r.friends.length;
   const who = n === 1 ? r.friends[0] : `${n} people`;
-  const line = `${who[0].toUpperCase()}${who.slice(1)} thought of you this Christmas.`;
-  ctx.font = `600 96px ${SERIF}`;
-  const lines = wrapLines(ctx, line, 900, 4);
-  ctx.globalAlpha = a * pop(0.35);
-  lines.forEach((ln, i) => text(ctx, ln, CX, 840 + i * 116 + 24 * (1 - pop(0.35)), `600 96px ${SERIF}`, INK, { tracking: -1 }));
-  ctx.globalAlpha = a * pop(0.9);
-  text(ctx, "Every letter is yours to keep.", CX, 860 + lines.length * 116 + 30, `500 42px ${SANS}`, SLATE);
-  ctx.restore();
+  const text = `${who[0].toUpperCase()}${who.slice(1)} thought of you this Christmas.`;
+  ctx.font = `600 100px ${SANS}`;
+  setTracking(ctx, -2.5);
+  const lines = wrapLines(ctx, text, 920, 4);
+  setTracking(ctx, 0);
+  const LH = 116;
+  const top = 1000 - (lines.length * LH) / 2;
+  // one phrase on each beat
+  const a = rise(s, 0.05);
+  faded(ctx, a.a, () => line(ctx, clipTo(ctx, `${r.first},`, 64, 900), CX, top - 20 + a.dy, 64, { weight: 500, color: MUTE }));
+  lines.forEach((ln, i) => {
+    const p = rise(s, (i + 1) * BEAT);
+    faded(ctx, p.a, () => line(ctx, ln, CX, top + 100 + i * LH + p.dy, 100));
+  });
 }
 
-function outro(ctx: Ctx, r: Recap, s: number, dur: number) {
-  const a = clamp(s / 0.4);
-  ctx.save();
-  ctx.globalAlpha = a;
-  const pop = (d: number) => back(clamp((s - d) / 0.55));
-  ctx.save();
-  ctx.translate(CX, 620);
-  const p1 = pop(0.05);
-  ctx.scale(0.8 + 0.2 * p1, 0.8 + 0.2 * p1);
-  ctx.globalAlpha = a * clamp(p1);
-  text(ctx, "Merry", 0, 0, `italic 500 170px ${SERIF}`, RUBY, { tracking: -3 });
-  text(ctx, "Christmas", 0, 170, `italic 500 170px ${SERIF}`, RUBY, { tracking: -3 });
-  ctx.restore();
-  ctx.globalAlpha = a * clamp(pop(0.45));
-  text(ctx, "from", CX, 930, `500 44px ${SANS}`, SLATE);
-  if (r.logo) {
-    ctx.save();
-    const p = pop(0.6);
-    ctx.globalAlpha = a * clamp(p);
-    ctx.translate(CX, 1100);
-    ctx.scale(0.85 + 0.15 * p, 0.85 + 0.15 * p);
-    ctx.translate(-CX, -1100);
-    logoWithHat(ctx, r.logo, CX, 980, 560);
-    ctx.restore();
-  } else {
-    text(ctx, "The RSVP Studio", CX, 1080, `600 96px ${SERIF}`, INK);
-  }
-  ctx.globalAlpha = a * clamp((s - 1.0) / 0.4);
-  capsule(ctx, CX, 1370, "thersvpstudio.com", { solid: true, size: 38 });
-  ctx.restore();
-  ctx.save();
-  confetti(ctx, CX, 560, s - 0.15, 400, 70);
-  confetti(ctx, 200, 1100, s - 0.5, 470, 30);
-  confetti(ctx, 880, 1100, s - 0.55, 530, 30);
-  ctx.restore();
+function outro(ctx: Ctx, r: Recap, s: number) {
+  const m = rise(s, 0.05, 1.0);
+  const sw = pass(s, BEAT * 3, 1.0);
+  faded(ctx, m.a, () => {
+    line(ctx, "Merry", CX, 700 + m.dy, 150, { grad: true, sweep: sw });
+    line(ctx, "Christmas.", CX, 855 + m.dy, 150, { grad: true, sweep: pass(s, BEAT * 3 + 0.12, 1.0) });
+  });
+  const l = rise(s, BEAT, 0.9);
+  faded(ctx, l.a, () => {
+    line(ctx, "from", CX, 1000 + l.dy, 44, { weight: 500, color: MUTE });
+    // the hat drops onto the R on the next beat, one small bounce
+    const hp = clamp((s - BEAT * 2) / 0.6);
+    const c1 = 1.3, c3 = c1 + 1;
+    const fall = hp <= 0 ? 0 : 1 + c3 * Math.pow(hp - 1, 3) + c1 * Math.pow(hp - 1, 2);
+    const h = r.logo ? logoWithHat(ctx, r.logo, CX, 1050 + l.dy, 520, true, 60 * (1 - fall), clamp(hp * 4)) : 0;
+    line(ctx, "thersvpstudio.com", CX, 1050 + h + 110 + l.dy, 42, { weight: 500, color: MUTE });
+  });
 }
+
+// ── Putting it together: every scene dissolves softly into the next ─────
 
 /** One frame of the video, `t` seconds in. */
 export function drawRecap(ctx: Ctx, r: Recap, t: number) {
+  ctx.drawImage(r.bg, 0, 0);
+  bokeh(ctx, t);
   const at = r.at;
-  paper(ctx);
-  snow(ctx, t, t > at[5] ? 56 : 40);
-  treeLayer(ctx, r, t);
-  if (t < at[1]) intro(ctx, r, t - at[0], at[1] - at[0]);
-  else if (t < at[2]) count(ctx, r, t - at[1], at[2] - at[1]);
+  type Draw = (s: number) => void;
+  let start = 0, end = 0, draw: Draw = () => undefined;
+  if (t < at[1]) [start, end, draw] = [at[0], at[1], (s) => intro(ctx, r, s, at[1] - at[0], t)];
+  else if (t < at[2]) [start, end, draw] = [at[1], at[2], (s) => count(ctx, r, s)];
   else if (t < at[3]) {
     const per = (at[3] - at[2]) / r.featured.length;
     const i = Math.min(r.featured.length - 1, Math.floor((t - at[2]) / per));
-    giftScene(ctx, r, r.featured[i], i, t - at[2] - i * per, per);
-  } else if (t < at[4]) everyone(ctx, r, t - at[3], at[4] - at[3]);
-  else if (t < at[5]) message(ctx, r, t - at[4], at[5] - at[4]);
-  else outro(ctx, r, t - at[5], at[6] - at[5]);
-  lights(ctx, t);
-  brandFooter(ctx, r.logo, t < at[5] ? clamp((t - 0.6) / 0.5) * clamp((at[5] - t) / 0.3) : 0);
+    [start, end, draw] = [at[2] + i * per, at[2] + (i + 1) * per, (s) => giftScene(ctx, r.featured[i], s, per)];
+  } else if (t < at[4]) [start, end, draw] = [at[3], at[4], (s) => everyone(ctx, r, s, t)];
+  else if (t < at[5]) [start, end, draw] = [at[4], at[5], (s) => message(ctx, r, s)];
+  else [start, end, draw] = [at[5], at[6], (s) => outro(ctx, r, s)];
+  // out to the night over the last 0.3 s of a scene (never the end card)
+  const out = t >= at[5] ? 1 : clamp((end - t) / 0.3);
+  faded(ctx, out, () => draw(t - start));
 }
 
 // ── The photo ───────────────────────────────────────────────────────────
 
-/** The recap as one story picture: the tree, the count, everyone's names, and the RSVP Studio sign-off. */
+/** The recap as one story picture: the title, the tree, the count, everyone's names, the sign-off. */
 export async function recapPhoto(r: Recap): Promise<Blob> {
   const c = document.createElement("canvas");
   c.width = RECAP_W;
   c.height = RECAP_H;
   const ctx = c.getContext("2d")!;
-  paper(ctx);
-  snow(ctx, 3.3);
-  lights(ctx, 1.2);
-  text(ctx, "Pamasko", CX, 320, `italic 500 50px ${SERIF}`, INDIGO);
-  const title = `${possessive(r.name)} Christmas`;
-  const { px, s: shownTitle } = fitClip(ctx, title, (p) => `600 ${p}px ${SERIF}`, 112, 56, 960);
-  text(ctx, shownTitle, CX, 440, `600 ${px}px ${SERIF}`, INK, { tracking: -1.5 });
-  if (r.tree) drawTree(ctx, r.tree, 520, 600);
-  const f = r.friends.length;
-  text(ctx, `${r.count} ${r.count === 1 ? "gift" : "gifts"} from ${f} ${f === 1 ? "friend" : "friends"}`, CX, 1230, `700 60px ${SANS}`, INK, { tracking: -1 });
-  // names, two rows at most
-  ctx.font = `600 38px ${SANS}`;
-  const H = 84, GAP = 14, W = 960;
-  const rows: string[][] = [[]];
-  let rw = 0;
-  let used = 0;
-  for (const name of r.friends) {
-    const n = clip(ctx, name, W - 64);
-    const w = ctx.measureText(n).width + 64;
-    if (rows[rows.length - 1].length && rw + GAP + w > W) {
-      if (rows.length === 2) break;
-      rows.push([]);
-      rw = 0;
-    }
-    rows[rows.length - 1].push(n);
-    rw += (rows[rows.length - 1].length > 1 ? GAP : 0) + w;
-    used++;
+  ctx.drawImage(r.bg, 0, 0);
+  bokeh(ctx, 6);
+  line(ctx, "Pamasko 2026", CX, 300, 38, { weight: 500, color: MUTE });
+  const name = possessive(r.name);
+  const px = Math.min(120, fitSize(ctx, `${name} Christmas.`, (p) => `600 ${p}px ${SANS}`, 120, 60, 980));
+  ctx.font = `600 ${px}px ${SANS}`;
+  setTracking(ctx, -px * 0.025);
+  const wName = ctx.measureText(`${name} `).width, wAll = ctx.measureText(`${name} Christmas.`).width;
+  setTracking(ctx, 0);
+  line(ctx, `${name} `, CX - wAll / 2, 430, px, { align: "left" });
+  line(ctx, "Christmas.", CX - wAll / 2 + wName, 430, px, { align: "left", grad: true });
+  if (r.tree) {
+    const b = drawHero(ctx, r.tree, 1150, 620);
+    parol(ctx, b.starX, b.starY, 74, BEAT0 + BEAT * 0.3);
   }
-  if (used < r.friends.length) {
-    const last = rows[rows.length - 1];
-    last[last.length - 1] = `+${r.friends.length - used + 1} more`;
-  }
-  rows.forEach((row, ri) => {
-    const ws = row.map((n) => ctx.measureText(n).width + 64);
-    let x = CX - (ws.reduce((p, q) => p + q, 0) + GAP * (ws.length - 1)) / 2;
-    row.forEach((n, ci) => {
-      const y = 1280 + ri * (H + GAP);
-      ctx.fillStyle = n.startsWith("+") ? "rgba(0,7,39,0.06)" : CHIP_TINTS[(ri * 5 + ci + 2) % CHIP_TINTS.length];
-      ctx.beginPath();
-      ctx.roundRect(x, y, ws[ci], H, H / 2);
-      ctx.fill();
-      ctx.font = `600 38px ${SANS}`;
-      ctx.fillStyle = n.startsWith("+") ? SLATE : INK;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(n, x + ws[ci] / 2, y + H / 2 + 2);
-      ctx.textBaseline = "alphabetic";
-      x += ws[ci] + GAP;
-    });
-  });
-  text(ctx, "Merry Christmas from", CX, 1530, `italic 500 50px ${SERIF}`, RUBY);
-  if (r.logo) logoWithHat(ctx, r.logo, CX, 1560, 300);
-  else text(ctx, "The RSVP Studio", CX, 1620, `600 60px ${SERIF}`, INK);
+  line(ctx, `${r.count} ${r.count === 1 ? "gift" : "gifts"} under my tree.`, CX, 1340, 64);
+  ctx.font = `500 40px ${SANS}`;
+  const names = wrapLines(ctx, `From ${r.friends.length > 1 ? `${r.friends.slice(0, -1).join(", ")} and ${r.friends[r.friends.length - 1]}` : r.friends[0] ?? ""}`, 900, 3);
+  names.forEach((ln, i) => line(ctx, ln, CX, 1420 + i * 56, 40, { weight: 500, color: MUTE }));
+  if (r.logo) logoWithHat(ctx, r.logo, CX, 1420 + names.length * 56 + 50, 240);
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("no picture"))), "image/png"));
 }
 
@@ -884,12 +845,15 @@ function adtsFrames(buf: ArrayBuffer): Uint8Array[] {
 
 const MUSIC = "/pamasko/recap.aac";
 
-async function pickCodec(): Promise<string | null> {
+async function pickCodec(): Promise<{ codec: string; bitrate: number } | null> {
   if (typeof VideoEncoder === "undefined") return null;
   for (const codec of ["avc1.640028", "avc1.4d0028", "avc1.42e028"]) {
     try {
-      const s = await VideoEncoder.isConfigSupported({ codec, width: RECAP_W, height: RECAP_H, bitrate: 4_500_000, framerate: FPS });
-      if (s.supported) return codec;
+      // 8 Mbps where the phone can: dark gradients band and block at less
+      for (const bitrate of [8_000_000, 6_000_000]) {
+        const s = await VideoEncoder.isConfigSupported({ codec, width: RECAP_W, height: RECAP_H, bitrate, framerate: FPS });
+        if (s.supported) return { codec, bitrate };
+      }
     } catch {
       // try the next
     }
@@ -901,8 +865,9 @@ export class Cancelled extends Error {}
 
 /** The 25-second MP4. `onProgress` gets 0..1; `cancel()` returning true stops it. */
 export async function recapVideo(r: Recap, onProgress: (p: number) => void, cancel: () => boolean = () => false): Promise<File> {
-  const codec = await pickCodec();
-  if (!codec) return recordRealtime(r, onProgress, cancel);
+  const picked = await pickCodec();
+  if (!picked) return recordRealtime(r, onProgress, cancel);
+  const { codec, bitrate } = picked;
   const canvas = document.createElement("canvas");
   canvas.width = RECAP_W;
   canvas.height = RECAP_H;
@@ -921,7 +886,7 @@ export async function recapVideo(r: Recap, onProgress: (p: number) => void, canc
     output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
     error: (e) => (failed = e),
   });
-  encoder.configure({ codec, width: RECAP_W, height: RECAP_H, bitrate: 4_500_000, framerate: FPS, avc: { format: "avc" } });
+  encoder.configure({ codec, width: RECAP_W, height: RECAP_H, bitrate, framerate: FPS, avc: { format: "avc" } });
   for (let i = 0; i < FRAMES; i++) {
     if (cancel()) {
       encoder.close();
@@ -930,7 +895,7 @@ export async function recapVideo(r: Recap, onProgress: (p: number) => void, canc
     if (failed) throw failed;
     drawRecap(ctx, r, i / FPS);
     const frame = new VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
-    encoder.encode(frame, { keyFrame: i % 60 === 0 });
+    encoder.encode(frame, { keyFrame: i % 90 === 0 });
     frame.close();
     while (encoder.encodeQueueSize > 4) await new Promise((res) => setTimeout(res, 2));
     if (i % 6 === 0) {
@@ -987,7 +952,7 @@ async function recordRealtime(r: Recap, onProgress: (p: number) => void, cancel:
   }
   // H.264 first, named exactly: a plain "video/mp4" in Chrome is VP9 in an .mp4, which iPhones and Instagram refuse
   const type = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1.42E01E", "video/mp4;codecs=avc1,opus", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m)) ?? "";
-  const rec = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), videoBitsPerSecond: 4_500_000 });
+  const rec = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), videoBitsPerSecond: 8_000_000 });
   const parts: Blob[] = [];
   rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
   const done = new Promise<void>((res) => (rec.onstop = () => res()));
