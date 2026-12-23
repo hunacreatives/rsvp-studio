@@ -16,6 +16,10 @@ only, text only, no presence in the Philippines). Goal: live by **Dec 25**, gift
 Night scene (navy → violet), tree of scalloped felt tiers, glowing **parol** topper, capiz ornaments,
 warm twinkling lights, gifts on a woven **banig**. Palette in `src/pages/tools/pamasko/looks.ts` (NIGHT).
 
+## Who does what (Dec 23)
+- **Windows PC: all 3D work** (Francis's call): `src/pages/tools/pamasko/scene/`, Blender renders, `public/pamasko/og.jpg` and `tree-still.png`. **Don't edit those on the Mac** — `git pull` to get them.
+- **MacBook: everything else** (pages, sheets, copy, server, testing, merging).
+
 ## Files
 - `supabase/pamasko.sql` — tables + RPCs. **Already run on LIVE (Dec 23) and checked: lookup works, tables and helpers locked.** Tested end to end on
   PGlite (sealed until open, per-tz opening, undo, claim, rate limits, grants).

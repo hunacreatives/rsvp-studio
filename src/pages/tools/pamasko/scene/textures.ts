@@ -226,61 +226,84 @@ export function wrapCanvas(wrap: Wrap) {
   });
 }
 
-/** The round banig: a diagonal pandan weave, a red-and-green woven band, a dark rim, and the
- *  tree's soft shadow at the centre. Mapped flat on the mat's circle. */
+/** The round banig: a fine diagonal pandan weave, a woven band of red diamonds with green
+ *  hearts between dark rules, a dark rim, and the tree's soft shadow at the centre. Mapped flat on
+ *  the mat's circle. */
 export function banigCanvas() {
   return paint("banig", 1024, 1024, (g, w, h) => {
     const cx = w / 2, cy = h / 2, R = w / 2;
     g.fillStyle = "#cfae74";
     g.fillRect(0, 0, w, h);
-    const cell = 26;
+    const cell = 12;
     const r = rng(42);
     g.save();
     g.translate(cx, cy);
     g.rotate(Math.PI / 4);
-    const n = Math.ceil((R * 1.5) / cell);
+    const n = Math.ceil((R * 1.45) / cell);
+    const frac = (x: number) => x - Math.floor(x);
     for (let i = -n; i < n; i++) for (let j = -n; j < n; j++) {
       const x = i * cell, y = j * cell;
-      // where this cell lands on the mat, as a fraction of the radius
+      // where this cell lands on the mat
       const wx = (x + cell / 2) * Math.SQRT1_2 - (y + cell / 2) * Math.SQRT1_2;
       const wy = (x + cell / 2) * Math.SQRT1_2 + (y + cell / 2) * Math.SQRT1_2;
       const d = Math.hypot(wx, wy) / R;
+      if (d > 1.01) continue;
       const over = (i + j) % 2 === 0;
-      let c = over ? "#dcbc82" : "#c49d61";
-      const band = d > 0.64 && d < 0.8;
-      if (band) {
-        const k = (((i - j) % 6) + 6) % 6;
-        const z = (((i + j) % 4) + 4) % 4;
-        c = k < 2 ? (over ? "#b4232f" : "#8f1824") : z === 0 ? (over ? "#2f6b4a" : "#21523a") : c;
-      }
-      if (d > 0.86 && d < 0.9) c = over ? "#7a5530" : "#6a4626";
+      const straw = r();
+      let c = over ? (straw < 0.5 ? "#dcbd84" : "#d6b47a") : straw < 0.5 ? "#c39b5f" : "#bd955a";
+      const ring = (a: number, b: number) => d > a && d < b;
+      if (ring(0.6, 0.62) || ring(0.8, 0.82)) c = over ? "#6e4a28" : "#5e3f22";
+      else if (ring(0.62, 0.8)) {
+        const t = (d - 0.62) / 0.18;
+        const f = frac((Math.atan2(wy, wx) / (Math.PI * 2)) * 22);
+        const dia = Math.abs(f - 0.5) * 2 * 0.95 + Math.abs(t - 0.5) * 2;
+        const gap = Math.abs(f) * 2 * 0.95 + Math.abs(t - 0.5) * 2;
+        if (dia < 0.78) c = dia < 0.34 ? (over ? "#f1d9a6" : "#e4c88f") : over ? "#b4232f" : "#951a26";
+        else if (Math.min(gap, Math.abs(1 - f) * 2 * 0.95 + Math.abs(t - 0.5) * 2) < 0.42) c = over ? "#2f6b4a" : "#24573c";
+      } else if (ring(0.9, 0.935)) c = over ? "#7a5530" : "#6a4626";
+      else if (ring(0.34, 0.36)) c = over ? "#a8202c" : "#8c1a25";
       g.fillStyle = c;
       g.fillRect(x, y, cell, cell);
-      // the strip's curve: lighter in the middle of each over-strip
       const lg = over ? g.createLinearGradient(x, y, x + cell, y) : g.createLinearGradient(x, y, x, y + cell);
-      lg.addColorStop(0, "rgba(0,0,0,0.16)");
-      lg.addColorStop(0.5, "rgba(255,240,210,0.14)");
-      lg.addColorStop(1, "rgba(0,0,0,0.16)");
+      lg.addColorStop(0, "rgba(0,0,0,0.2)");
+      lg.addColorStop(0.5, "rgba(255,244,215,0.16)");
+      lg.addColorStop(1, "rgba(0,0,0,0.2)");
       g.fillStyle = lg;
       g.fillRect(x, y, cell, cell);
-      g.strokeStyle = `rgba(70,45,20,${0.12 + r() * 0.08})`;
-      g.lineWidth = 1;
-      g.strokeRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
     }
     g.restore();
-    speckle(g, w, h, 5000, 9, "#fff2d0", "#4a2e12", 0.08, 5);
-    // the tree's shadow and a soft darkening towards the rim
-    const sh = g.createRadialGradient(cx, cy, 0, cx, cy, R * 0.6);
-    sh.addColorStop(0, "rgba(20,10,0,0.62)");
-    sh.addColorStop(0.55, "rgba(20,10,0,0.3)");
+    speckle(g, w, h, 7000, 9, "#fff2d0", "#4a2e12", 0.07, 4);
+    const sh = g.createRadialGradient(cx, cy, 0, cx, cy, R * 0.62);
+    sh.addColorStop(0, "rgba(20,10,0,0.66)");
+    sh.addColorStop(0.55, "rgba(20,10,0,0.32)");
     sh.addColorStop(1, "rgba(20,10,0,0)");
     g.fillStyle = sh;
     g.fillRect(0, 0, w, h);
     const rim = g.createRadialGradient(cx, cy, R * 0.85, cx, cy, R);
     rim.addColorStop(0, "rgba(40,20,0,0)");
-    rim.addColorStop(1, "rgba(40,20,0,0.35)");
+    rim.addColorStop(1, "rgba(40,20,0,0.32)");
     g.fillStyle = rim;
     g.fillRect(0, 0, w, h);
+  });
+}
+
+/** A capiz shell disc: pearly, with faint growth rings and a blush of pink and blue. */
+export function capizCanvas() {
+  return paint("capiz", 128, 128, (g, w) => {
+    const c = w / 2;
+    const grad = g.createRadialGradient(c * 0.8, c * 0.8, 2, c, c, c);
+    grad.addColorStop(0, "#fffaf2");
+    grad.addColorStop(0.6, "#f1e6d8");
+    grad.addColorStop(1, "#e3d3c0");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, w, w);
+    for (let i = 1; i < 9; i++) {
+      g.strokeStyle = i % 2 ? "rgba(255,190,205,0.25)" : "rgba(180,205,255,0.25)";
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(c, c * 1.3, i * 9, 0, Math.PI * 2);
+      g.stroke();
+    }
   });
 }
 

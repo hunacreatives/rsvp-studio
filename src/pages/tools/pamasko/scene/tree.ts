@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import type { Look } from "../looks";
 import { PAROL_COLORS } from "./palette";
-import { feltCanvas, glowCanvas, parolCanvas, rng } from "./textures";
+import { capizCanvas, feltCanvas, glowCanvas, parolCanvas, rng } from "./textures";
 import type { Kit } from "./kit";
 
 interface Tier { yb: number; h: number; rb: number; rt: number; k: number; d: number }
@@ -123,7 +123,7 @@ export function buildTree(kit: Kit, look: Look) {
       roughness: 0.95,
       sheen: 1,
       sheenRoughness: 0.45,
-      sheenColor: new THREE.Color("#ffffff").multiplyScalar(0.35),
+      sheenColor: new THREE.Color("#ffffff").multiplyScalar(0.22),
       side: THREE.DoubleSide,
     }),
   );
@@ -153,14 +153,18 @@ export function buildTree(kit: Kit, look: Look) {
     }
   });
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-  const capizMat = keep(new THREE.MeshPhysicalMaterial({ color: "#f6efe4", roughness: 0.22, iridescence: 1, iridescenceIOR: 1.3, iridescenceThicknessRange: [250, 650], transparent: true, opacity: 0.92, emissive: "#3b2a12", emissiveIntensity: 0.25 }));
-  const capizMesh = new THREE.InstancedMesh(keep(new THREE.CylinderGeometry(0.068, 0.068, 0.008, 28)), capizMat, capiz.length);
+  const capizMat = keep(new THREE.MeshPhysicalMaterial({ map: kit.tex(capizCanvas(), false), roughness: 0.25, iridescence: 1, iridescenceIOR: 1.3, iridescenceThicknessRange: [250, 650], transparent: true, opacity: 0.9, emissive: "#ffcf8a", emissiveIntensity: 0.08 }));
+  const capizMesh = new THREE.InstancedMesh(keep(new THREE.CylinderGeometry(0.06, 0.06, 0.007, 28)), capizMat, capiz.length);
+  const rimGeo = keep(new THREE.TorusGeometry(0.061, 0.0055, 6, 32));
+  rimGeo.rotateX(Math.PI / 2);
+  const rimMesh = new THREE.InstancedMesh(rimGeo, keep(new THREE.MeshStandardMaterial({ color: "#d9b25e", metalness: 0.9, roughness: 0.3 })), capiz.length);
   capiz.forEach((o, i) => {
     q.setFromUnitVectors(up, o.out);
     m4.compose(o.pos, q, sc.setScalar(o.s));
     capizMesh.setMatrixAt(i, m4);
+    rimMesh.setMatrixAt(i, m4);
   });
-  group.add(capizMesh);
+  group.add(capizMesh, rimMesh);
   const ballGeo = keep(new THREE.SphereGeometry(0.052, 20, 14));
   const capGeo = keep(new THREE.CylinderGeometry(0.014, 0.014, 0.022, 10));
   const capMat = keep(new THREE.MeshStandardMaterial({ color: "#d9b25e", metalness: 0.9, roughness: 0.3 }));
@@ -195,7 +199,7 @@ export function buildTree(kit: Kit, look: Look) {
   const wire = new THREE.Mesh(keep(new THREE.TubeGeometry(curve, 600, 0.0042, 4, false)), keep(new THREE.MeshStandardMaterial({ color: "#2a2217", roughness: 0.6, metalness: 0.3 })));
   group.add(wire);
   const bulbMat = keep(new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false }));
-  const bulbs = new THREE.InstancedMesh(keep(new THREE.SphereGeometry(0.019, 10, 8)), bulbMat, N);
+  const bulbs = new THREE.InstancedMesh(keep(new THREE.SphereGeometry(0.021, 10, 8)), bulbMat, N);
   lightPos.forEach((p, i) => {
     m4.compose(p, q.identity(), sc.setScalar(1));
     bulbs.setMatrixAt(i, m4);
@@ -207,7 +211,7 @@ export function buildTree(kit: Kit, look: Look) {
   const glowCol = new Float32Array(N * 4);
   glowGeo.setAttribute("color", new THREE.BufferAttribute(glowCol, 4));
   const glowTex = kit.tex(glowCanvas(), false);
-  const glows = new THREE.Points(glowGeo, keep(pointsGlowMaterial(glowTex, 0.2)));
+  const glows = new THREE.Points(glowGeo, keep(pointsGlowMaterial(glowTex, 0.27)));
   group.add(glows);
   const phase = Array.from({ length: N }, () => [r() * Math.PI * 2, 0.8 + r() * 1.8, 0.85 + r() * 0.3] as const);
   const bulbBase = new THREE.Color("#ffd98f");
@@ -221,7 +225,7 @@ export function buildTree(kit: Kit, look: Look) {
       glowCol[i * 4] = 1;
       glowCol[i * 4 + 1] = 0.74 * warm;
       glowCol[i * 4 + 2] = 0.4 * warm;
-      glowCol[i * 4 + 3] = 0.3 + 0.55 * b;
+      glowCol[i * 4 + 3] = 0.38 + 0.6 * b;
     }
     bulbs.instanceColor!.needsUpdate = true;
     (glowGeo.getAttribute("color") as THREE.BufferAttribute).needsUpdate = true;
@@ -249,7 +253,7 @@ export function buildTree(kit: Kit, look: Look) {
     const a = Math.PI / 2 + ((side < 0 ? 3 : 2) * 2 * Math.PI) / 5;
     const sx = Math.cos(a) * R * 0.95, sy = Math.sin(a) * R * 0.95;
     const tc = new THREE.CatmullRomCurve3([new THREE.Vector3(sx, sy, 0.005), new THREE.Vector3(sx + side * 0.02, sy - 0.1, 0.012), new THREE.Vector3(sx + side * 0.005, sy - 0.2, 0.004), new THREE.Vector3(sx + side * 0.03, sy - 0.29, 0)]);
-    parol.add(new THREE.Mesh(keep(new THREE.TubeGeometry(tc, 24, 0.008, 5, false)), tailMat));
+    parol.add(new THREE.Mesh(keep(new THREE.TubeGeometry(tc, 24, 0.011, 6, false)), tailMat));
     const puff = new THREE.Mesh(keep(new THREE.SphereGeometry(0.022, 10, 8)), tailMat);
     puff.position.copy(tc.getPoint(1));
     parol.add(puff);

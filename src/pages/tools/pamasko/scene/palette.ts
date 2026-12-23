@@ -8,7 +8,7 @@ export { NIGHT };
 
 /** Felt for each tree colour: the tier's lit top, its body, its shadowed edge, and the stitching. */
 export const FELT: Record<TreeColor, { light: string; base: string; dark: string; stitch: string }> = {
-  pine: { light: "#3f8a63", base: "#22634a", dark: "#103a2b", stitch: "#e3bf72" },
+  pine: { light: "#2f7a55", base: "#175a40", dark: "#0a3324", stitch: "#e8c477" },
   frost: { light: "#f4f7f2", base: "#d5e2da", dark: "#9db4a8", stitch: "#c9a35a" },
   champagne: { light: "#f3e2bf", base: "#d9bf8e", dark: "#a2814f", stitch: "#fff3d6" },
   midnight: { light: "#3a7d93", base: "#1f5266", dark: "#0c2a38", stitch: "#e6c67e" },

@@ -90,10 +90,11 @@ export function ribbonGeometry(shape: Shape): THREE.BufferGeometry {
   const loopR = Math.min(0.075, w * 0.22);
   for (const side of [-1, 1]) {
     // a loop standing up, leaning out to its side; the bow turned a little on the box
-    const loop = new THREE.TorusGeometry(loopR, 0.017, 8, 24);
-    loop.scale(1, 0.66, 0.6);
-    loop.rotateZ(-side * 0.38);
-    loop.translate(side * loopR * 0.86, 0, 0);
+    const loop = new THREE.TorusGeometry(loopR, 0.018, 8, 28);
+    loop.scale(1.05, 0.7, 0.5);
+    loop.rotateX(side * 0.45);
+    loop.rotateZ(-side * 0.42);
+    loop.translate(side * loopR * 1.02, 0, 0);
     loop.rotateY(0.5);
     loop.translate(0, top + loopR * 0.42, 0);
     push(loop);
