@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { usePortal } from "@/pages/account/portal/PortalContext";
 import { InvoicePill } from "@/pages/account/portal/components/blocks";
 import InvoiceActions, { invoiceSummary } from "./InvoiceActions";
-import { formatDate, formatMoney } from "@/pages/account/portal/format";
+import { formatDate, formatMoney, proofName, proofVersion } from "@/pages/account/portal/format";
 import type { PersonLite, Project, ProjectStatus } from "@/pages/account/portal/types";
 import { Cover, ErrorText, Field, Input, OutlineCard, PillButton, Select, Textarea } from "@/pages/account/portal/ui";
 import * as studio from "./studioApi";
@@ -779,7 +779,7 @@ function ProofsCard({ project }: { project: Project }) {
   return (
     <Card title="Design Proofs">
       <ul className="divide-y divide-[var(--line)]">
-        {mine.map((p) => {
+        {mine.map((p, i) => {
           const shown = !!p.shared_at;
           if (edit?.id === p.id) {
             return (
@@ -817,11 +817,14 @@ function ProofsCard({ project }: { project: Project }) {
           }
           return (
             <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-4">
-              {/* title + status · the note · date and link; buttons on the right (under, on a phone) */}
-              <span className="flex min-w-0 flex-1 basis-[260px] items-start">
+              {/* version badge · title + status · the note · date and link; buttons on the right (under, on a phone) */}
+              <span className="flex min-w-0 flex-1 basis-[260px] items-start gap-3">
+                <span className={`mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[13px] font-semibold ${shown ? "bg-[#ecfbcc] text-[#3d5a12]" : "bg-[var(--paper)] text-[var(--slate)]"}`}>
+                  {proofVersion(p.title, mine.length - i)}
+                </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="break-words text-[15px] font-semibold text-[var(--ink)]">{p.title}</span>
+                    <span className="break-words text-[15px] font-semibold text-[var(--ink)]">{proofName(p.title)}</span>
                     <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] ${shown ? "bg-[#ecfbcc] text-[#3d5a12]" : "bg-[#ececec] text-[#55556a]"}`}>
                       {shown ? "Client can see" : "Studio only"}
                     </span>

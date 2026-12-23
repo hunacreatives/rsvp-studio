@@ -114,3 +114,15 @@ export function defaultAvatar(seed: string | null | undefined) {
 const METHOD: Record<string, string> = { gcash: "GCash", paymaya: "Maya", maya: "Maya", card: "card", qrph: "QR Ph", grab_pay: "GrabPay", bank_transfer: "bank transfer", paypal: "PayPal", bdo: "BDO", bpi: "BPI", cash: "cash", other: "other" };
 /** How an invoice was paid, in words: "gcash" → "GCash". */
 export const paidByLabel = (m: string | null | undefined) => (m ? (METHOD[m.toLowerCase()] ?? m) : "");
+
+/** A design proof's version badge: "V1" from "Save the Date · Version 1" (or "v2", "Round 3");
+ *  no number in the title → its place among the project's proofs, oldest first. */
+export function proofVersion(title: string, fallback: number) {
+  const m = /\b(?:version|v|round)\s*\.?\s*(\d+)\b/i.exec(title);
+  return `V${m ? Number(m[1]) : fallback}`;
+}
+
+/** The title without its version, which the badge shows: "Save the Date · Version 1" → "Save the Date". */
+export function proofName(title: string) {
+  return title.replace(/\s*[·•|:\-–—]?\s*\b(?:version|v|round)\s*\.?\s*\d+\s*$/i, "").trim() || title;
+}
