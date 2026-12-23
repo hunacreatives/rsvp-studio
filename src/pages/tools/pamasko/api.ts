@@ -70,8 +70,11 @@ export function rememberKey(code: string, key: string) {
   keysNow.set(code, key);
   writeJson(KEYS, { ...readJson<Record<string, string>>(KEYS, {}), [code]: key });
 }
-/** Trees made in this browser, newest first. */
-export const localTrees = () => Object.keys(readJson<Record<string, string>>(KEYS, {})).reverse();
+/** Trees made in this browser, newest first (this visit's too, when storage is blocked). */
+export const localTrees = () => {
+  const saved = Object.keys(readJson<Record<string, string>>(KEYS, {}));
+  return [...new Set([...saved, ...keysNow.keys()])].reverse();
+};
 
 export interface Given {
   id: string;
@@ -164,8 +167,9 @@ function takeEmailKey(code: string): string | null {
 /** The email link's key (32 hex), as opposed to the ABCD-EFGH key shown to the owner. */
 export const isEmailKey = (k: string) => /^[0-9a-f]{32}$/i.test(k.trim());
 
-export async function loadTree(code: string): Promise<Tree | null> {
-  const emailKey = takeEmailKey(code);
+/** `fromLink: false` for a tree that isn't the one in the address (a list of this browser's trees). */
+export async function loadTree(code: string, { fromLink = true }: { fromLink?: boolean } = {}): Promise<Tree | null> {
+  const emailKey = fromLink ? takeEmailKey(code) : null;
   const asked = Date.now();
   let raw = await rpc<RawTree | null>("pamasko_tree", { p_code: code, p_key: keyFor(code) });
   if (!raw) return null;
@@ -193,6 +197,31 @@ export async function loadTree(code: string): Promise<Tree | null> {
     opened: raw.opened,
   };
 }
+
+export interface MyTree {
+  code: string;
+  name: string;
+  count: number;
+}
+/** The trees this person already has, still up: their account's (if signed in) and the ones made in this
+ * browser (this browser's first, each newest first). Shown on /pamasko and after leaving a gift, so they open their tree again
+ * instead of making another. */
+export async function ownTrees(signedIn: boolean): Promise<MyTree[]> {
+  const list = new Map<string, MyTree>();
+  if (signedIn) for (const t of await myTrees().catch(() => [])) list.set(t.code, { code: t.code, name: t.name, count: t.count });
+  const local = localTrees()
+    .filter((c) => !list.has(c))
+    .slice(0, 6);
+  const loaded = await Promise.all(local.map((c) => loadTree(c, { fromLink: false }).catch(() => null)));
+  const mine = local.flatMap((c, i) => {
+    const t = loaded[i];
+    return t?.owner ? [{ code: c, name: t.name, count: t.count }] : [];
+  });
+  return [...mine, ...list.values()];
+}
+const plainName = (n: string) => n.trim().replace(/\s+/g, " ").toLowerCase();
+/** The newest of `trees` made under this name ("Arvin" and "arvin " are the same). */
+export const treeNamed = (trees: MyTree[], name: string) => trees.find((t) => plainName(t.name) === plainName(name)) ?? null;
 
 export async function createTree(name: string, look: Look): Promise<{ code: string; key: string }> {
   const tz = (() => {
