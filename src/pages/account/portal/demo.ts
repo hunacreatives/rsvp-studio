@@ -106,9 +106,9 @@ function clientSnapshot(): PortalSnapshot {
       { id: "t4", event_id: NIKKI, title: "Send photo selection", due_date: dateIn(-6), done_at: ago(7 * day), sort: 2 },
     ],
     proofs: [
-      { id: "pf3", event_id: SOPHIA, title: "Monogram · Round 1", url: "https://thersvpstudio.com/", note: "Still with the studio.", created_at: ago(2 * 3600_000), shared_at: null },
-      { id: "pf2", event_id: SOPHIA, title: "Save the Date · Round 2", url: "https://thersvpstudio.com/", note: "The revisions you asked for: names larger, the date in Chinese.", created_at: ago(1 * day), shared_at: ago(1 * day) },
-      { id: "pf1", event_id: SOPHIA, title: "Save the Date · Round 1", url: "https://thersvpstudio.com/", note: "Two directions to choose from.", created_at: ago(6 * day), shared_at: ago(6 * day) },
+      { id: "pf3", event_id: SOPHIA, title: "Monogram · Version 1", url: "https://thersvpstudio.com/", note: "Still with the studio.", created_at: ago(2 * 3600_000), shared_at: null },
+      { id: "pf2", event_id: SOPHIA, title: "Save the Date · Version 2", url: "https://thersvpstudio.com/", note: "The revisions you asked for: names larger, the date in Chinese.", created_at: ago(1 * day), shared_at: ago(1 * day) },
+      { id: "pf1", event_id: SOPHIA, title: "Save the Date · Version 1", url: "https://thersvpstudio.com/", note: "Two directions to choose from.", created_at: ago(6 * day), shared_at: ago(6 * day) },
     ],
     activity: [
       { id: "a1", event_id: NIKKI, kind: "file", title: "Design draft uploaded", detail: "Nikki_Alan_Invites_v2.pdf", created_at: ago(2 * day) },

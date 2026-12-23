@@ -816,17 +816,27 @@ function ProofsCard({ project }: { project: Project }) {
             );
           }
           return (
-            <li key={p.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2">
-              <span className="min-w-0 flex-1 basis-[240px]">
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="break-words text-[15px] text-[var(--ink)] md:text-[14px]">{p.title}</span>
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] ${shown ? "bg-[#ecfbcc] text-[#3d5a12]" : "bg-[#ececec] text-[#55556a]"}`}>
-                    {shown ? "Client can see" : "Studio only"}
-                  </span>
+            <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-4">
+              {/* icon · title + status · the note · date and link; buttons on the right (under, on a phone) */}
+              <span className="flex min-w-0 flex-1 basis-[260px] items-start gap-3">
+                <span className={`mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[18px] ${shown ? "bg-[#ecfbcc] text-[#3d5a12]" : "bg-[var(--paper)] text-[var(--slate)]"}`}>
+                  <i className="ri-palette-line" />
                 </span>
-                <span className="block text-[13px] text-[var(--slate)] md:text-[12px]">
-                  {shown ? `Shown ${formatDate(p.shared_at)}` : `Added ${formatDate(p.created_at)}`}
-                  {p.note ? ` · ${p.note}` : ""}
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="break-words text-[15px] font-semibold text-[var(--ink)]">{p.title}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] ${shown ? "bg-[#ecfbcc] text-[#3d5a12]" : "bg-[#ececec] text-[#55556a]"}`}>
+                      {shown ? "Client can see" : "Studio only"}
+                    </span>
+                  </span>
+                  {p.note ? <span className="mt-0.5 block break-words text-[14px] text-[var(--ink)]/80">{p.note}</span> : null}
+                  <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[12px] text-[var(--slate)]">
+                    <span>{shown ? `Shown ${formatDate(p.shared_at)}` : `Added ${formatDate(p.created_at)}`}</span>
+                    <span aria-hidden>·</span>
+                    <a href={p.url} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate hover:text-[var(--ink)] hover:underline">
+                      {p.url.replace(/^https:\/\//, "")}
+                    </a>
+                  </span>
                 </span>
               </span>
               <span className="flex shrink-0 items-center">
