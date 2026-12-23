@@ -37,6 +37,27 @@ const RIM = Array.from({ length: 48 }, (_, i) => {
 });
 const FIT_POINTS = [...RIM, ...CORNERS.filter((c) => c.y > 1).map((c) => new THREE.Vector3(0, c.y, 0)), new THREE.Vector3(0.45, PAROL_Y, 0), new THREE.Vector3(-0.45, PAROL_Y, 0)];
 
+/** Waits, without blocking the page, for the shaders of everything in `scene` to finish compiling
+ *  (KHR_parallel_shader_compile where the GPU has it). The same as three's compileAsync, except that
+ *  it stops checking once `alive()` turns false: three's own check keeps polling after the scene is
+ *  disposed or the context is lost, then throws reading `isReady` of a material whose program is gone. */
+function compileInBackground(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, alive: () => boolean): Promise<void> {
+  const pending = renderer.compile(scene, camera);
+  return new Promise((resolve) => {
+    const check = () => {
+      if (!alive()) return resolve();
+      for (const material of pending) {
+        const program = (renderer.properties.get(material) as { currentProgram?: { isReady(): boolean } }).currentProgram;
+        if (!program || program.isReady()) pending.delete(material);
+      }
+      if (pending.size === 0) resolve();
+      else window.setTimeout(check, 10);
+    };
+    if (renderer.extensions.has("KHR_parallel_shader_compile")) check();
+    else window.setTimeout(check, 10);
+  });
+}
+
 /** Places the camera so the tree and banig fill the frame, `margin` (0…1 of the half-frame) free. */
 function fit(camera: THREE.PerspectiveCamera, aspect: number, margin: number) {
   camera.aspect = aspect;
@@ -295,7 +316,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: { look: Look; gifts
     started = true;
     if (needOnce) wake();
   };
-  renderer.compileAsync(scene, camera).then(start, start);
+  compileInBackground(renderer, scene, camera, () => alive).then(start, start);
   window.setTimeout(start, 1500); // never wait longer than that
 
   return {

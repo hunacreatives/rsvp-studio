@@ -1,8 +1,8 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { trackEvent } from "@/lib/analytics";
 import { useSignedIn } from "../seating/cloud";
-import { createTree, giftsText, loadTree, localTrees, myName, myTrees, niceError, possessive } from "./api";
+import { createTree, giftsText, myName, niceError, ownTrees, possessive, treeNamed, type MyTree } from "./api";
 import { DEFAULT_LOOK, SKY, RIBBONS, SHAPES, WRAPS, type SceneGift } from "./looks";
 import { PAMASKO_FAQ, PAMASKO_LEDE, PAMASKO_STEPS } from "../../../../api/_lib/pamasko-copy";
 import { Footer, Header } from "./TreePage";
@@ -13,7 +13,8 @@ const TreeCanvas = lazy(() => import("./scene/TreeCanvas"));
 
 // /pamasko: what it is in one line, the tree itself, and one field: your name. Making a tree is
 // one tap and needs no account. Then your trees (this browser's and your account's), how it works
-// and questions. Words: api/_lib/pamasko-copy.ts (the server puts the same text in the HTML).
+// and questions. Someone who types the name of a tree they already have gets that tree back, not a
+// new one ("Make a new one" if they really want another). Words: api/_lib/pamasko-copy.ts (the server puts the same text in the HTML).
 
 const SEASON_ENDS = new Date(2026, 11, 25).getTime(); // midnight on Christmas where the visitor is
 
@@ -34,7 +35,10 @@ export default function PamaskoPage() {
   const [name, setName] = useState(myName());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [mine, setMine] = useState<{ code: string; name: string; count: number }[]>([]);
+  // null until loaded
+  const [mine, setMine] = useState<MyTree[] | null>(null);
+  const [another, setAnother] = useState(false);
+  const making = useRef(false);
   const gifts = useMemo(demoGifts, []);
   const closed = Date.now() > SEASON_ENDS;
 
@@ -63,32 +67,38 @@ export default function PamaskoPage() {
   useEffect(() => {
     if (!ready) return;
     let live = true;
-    (async () => {
-      const list = new Map<string, { code: string; name: string; count: number }>();
-      if (userId) for (const t of await myTrees().catch(() => [])) list.set(t.code, t);
-      for (const code of localTrees().slice(0, 6)) {
-        if (list.has(code)) continue;
-        const t = await loadTree(code).catch(() => null);
-        if (t?.owner) list.set(code, { code, name: t.name, count: t.count });
-      }
-      if (live) setMine([...list.values()]);
-    })();
+    void ownTrees(!!userId)
+      .then((t) => live && setMine(t))
+      .catch(() => live && setMine([]));
     return () => {
       live = false;
     };
   }, [ready, userId]);
 
+  // a tree this person already made under the name in the field
+  const already = !another && mine ? treeNamed(mine, name) : null;
+
   const make = async () => {
     if (!name.trim()) return setError("Type your name first.");
+    if (making.current) return; // a second tap (or Enter) while the first is still on its way
+    making.current = true;
     setBusy(true);
     setError(null);
     try {
+      // the same name as a tree they already have: open that one (their list may still be loading)
+      const same = another ? null : treeNamed(mine ?? (await ownTrees(!!userId).catch(() => [])), name);
+      if (same) {
+        trackEvent("pamasko_reopen", { from: "landing" });
+        navigate(`/pamasko/${same.code}`);
+        return;
+      }
       const { code } = await createTree(name, DEFAULT_LOOK);
       trackEvent("pamasko_create", { from: "landing" });
       navigate(`/pamasko/${code}?new=1`);
     } catch (e) {
       setError(niceError(e));
       setBusy(false);
+      making.current = false;
     }
   };
 
@@ -122,19 +132,32 @@ export default function PamaskoPage() {
             <label className="pk-label" htmlFor="pk-name">
               Your name
             </label>
-            <input id="pk-name" className="pk-input" value={name} maxLength={40} placeholder="e.g. Arvin" autoComplete="given-name" autoCapitalize="words" enterKeyHint="go" onChange={(e) => setName(e.target.value)} />
-            {name.trim() && <p className="pk-small" style={{ margin: "8px 0 0" }}>Your tree will say “{possessive(name.trim())} tree”.</p>}
+            <input id="pk-name" className="pk-input" value={name} maxLength={40} placeholder="e.g. Arvin" autoComplete="given-name" autoCapitalize="words" enterKeyHint="go" onChange={(e) => {
+                setName(e.target.value);
+                setAnother(false);
+              }} />
+            {name.trim() &&
+              (already ? (
+                <p className="pk-small" style={{ margin: "8px 0 0" }}>
+                  You already made “{possessive(already.name)} tree”.{" "}
+                  <button type="button" className="pk-link" style={{ fontSize: "inherit", fontWeight: 500, padding: 0 }} onClick={() => setAnother(true)}>
+                    Make a new one
+                  </button>
+                </p>
+              ) : (
+                <p className="pk-small" style={{ margin: "8px 0 0" }}>Your tree will say “{possessive(name.trim())} tree”.</p>
+              ))}
             {error && <p className="pk-err" role="alert">{error}</p>}
             <div className="pk-actions">
               <button className="pk-btn pk-btn-gold pk-btn-wide" type="submit" disabled={busy}>
-                {busy ? "Making your tree…" : "Make my tree"}
+                {busy ? (already ? "Opening your tree…" : "Making your tree…") : already ? "Open my tree" : "Make my tree"}
               </button>
             </div>
             <p className="pk-small" style={{ margin: 0 }}>Free. No account needed. Post it on your story in one tap.</p>
           </form>
         )}
 
-        {mine.length > 0 && (
+        {!!mine?.length && (
           <div className="pk-mine">
             <span className="pk-label">Your trees</span>
             {mine.map((t) => (
