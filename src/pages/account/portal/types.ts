@@ -91,6 +91,18 @@ export type Task = {
   sort: number;
 };
 
+/** A link to a draft for the client to look at (supabase/design-proofs.sql), e.g. a save the date review page. */
+export type Proof = {
+  id: string;
+  event_id: string;
+  title: string;
+  url: string;
+  note: string | null;
+  created_at: string;
+  /** When the studio showed it to the client; null = Studio only (clients can't read it). */
+  shared_at: string | null;
+};
+
 export type ActivityKind = "update" | "file" | "invoice" | "payment" | "task" | "rsvp" | "status";
 
 export type Activity = {

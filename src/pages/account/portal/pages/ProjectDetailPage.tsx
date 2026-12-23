@@ -22,6 +22,7 @@ import MoreMenu from "../components/MoreMenu";
 import DomainCard from "../components/DomainCard";
 import EventPeople from "../components/EventPeople";
 import SaveTheDateCard from "../components/SaveTheDateCard";
+import DesignProofs from "../components/DesignProofs";
 import BunotLink from "../components/BunotLink";
 import { ActivityList, CopyLink, DiySiteSummary, InvoiceTable, ProjectStatusPill, TaskList, isDiy, useProjectCover, nextStepLabel } from "../components/blocks";
 import { countdown, formatDate, formatLongDate, servicesLabel } from "../format";
@@ -200,6 +201,7 @@ export default function ProjectDetailPage() {
         </div>
       ) : tab === "overview" ? (
         <div className="space-y-12">
+          <DesignProofs project={project} />
           <div className={`grid gap-10 xl:gap-6 ${!diy || projectTasks.length ? "xl:grid-cols-2" : ""}`}>
             {!diy || projectTasks.length ? (
               <section className="min-w-0">

@@ -49,6 +49,28 @@ export async function addTask(eventId: string, title: string, due: string | null
   notify({ kind: "project_update", eventId, title: `New task: ${title}`, detail: dueWords ? `Due ${dueWords}` : null });
 }
 
+/** Add a design proof (supabase/design-proofs.sql). It starts Studio only: the client can't see it
+ *  until showProof, and hears about it only with tellProof. */
+export async function addProof(eventId: string, title: string, url: string, note: string | null) {
+  must(await supabase.from("project_proofs").insert({ event_id: eventId, title, url, note }));
+}
+
+/** Put a proof on the client's project (or take it back to Studio only). No email. */
+export async function showProof(id: string, show: boolean) {
+  must(await supabase.from("project_proofs").update({ shared_at: show ? new Date().toISOString() : null }).eq("id", id));
+}
+
+/** Let the client know about a proof they can see: Recent Activity + the project-update email. */
+export async function tellProof(p: { event_id: string; title: string; note: string | null }) {
+  must(await supabase.from("project_activity").insert({ event_id: p.event_id, kind: "file", title: "New design proof", detail: p.title }));
+  must(await supabase.from("events").update({ updated_at: new Date().toISOString() }).eq("id", p.event_id));
+  notify({ kind: "project_update", eventId: p.event_id, title: `New design proof: ${p.title}`, detail: p.note ?? "Open your event to see it." });
+}
+
+export async function deleteProof(id: string) {
+  must(await supabase.from("project_proofs").delete().eq("id", id));
+}
+
 export async function setTask(id: string, patch: { done_at?: string | null; title?: string; due_date?: string | null }) {
   must(await supabase.from("project_tasks").update(patch).eq("id", id));
 }

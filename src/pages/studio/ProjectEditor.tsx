@@ -176,6 +176,7 @@ export default function ProjectEditor({
       <ProgressCard project={project} />
       {std ? <SaveTheDateEditor project={project} /> : null}
       <ClientCard project={project} owner={owner} members={members} onOpenInbox={onOpenInbox} />
+      <ProofsCard project={project} />
       <UpdateCard project={project} />
       <TasksCard project={project} />
       <InvoicesCard project={project} />
@@ -759,6 +760,118 @@ function UpdateCard({ project }: { project: Project }) {
         }}
       >
         Post to Recent Activity
+      </PillButton>
+    </Card>
+  );
+}
+
+/** Drafts for the client to look at (supabase/design-proofs.sql): a link per round, newest first.
+ *  A new proof is Studio only; "Show to client" puts it on their project, then the bell emails them. */
+function ProofsCard({ project }: { project: Project }) {
+  const { proofs } = usePortal();
+  const mine = proofs.filter((p) => p.event_id === project.id);
+  const [title, setTitle] = useState("");
+  const [url, setUrl] = useState("");
+  const [note, setNote] = useState("");
+  const { busy, error, run } = useAction();
+  const link = url.trim();
+  const linkOk = /^https:\/\/\S+$/.test(link);
+  const icon = "grid h-11 w-11 shrink-0 place-items-center rounded-full text-[18px] text-[var(--slate)] hover:bg-black/5 hover:text-[var(--ink)]";
+  return (
+    <Card title="Design proofs">
+      <ul className="divide-y divide-[var(--line)]">
+        {mine.map((p) => {
+          const shown = !!p.shared_at;
+          return (
+            <li key={p.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2">
+              <span className="min-w-0 flex-1 basis-[60%]">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="break-words text-[15px] text-[var(--ink)] md:text-[14px]">{p.title}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] ${shown ? "bg-[#ecfbcc] text-[#3d5a12]" : "bg-[#ececec] text-[#55556a]"}`}>
+                    {shown ? "Client can see" : "Studio only"}
+                  </span>
+                </span>
+                <span className="block text-[13px] text-[var(--slate)] md:text-[12px]">
+                  {shown ? `Shown ${formatDate(p.shared_at)}` : `Added ${formatDate(p.created_at)}`}
+                  {p.note ? ` · ${p.note}` : ""}
+                </span>
+              </span>
+              <span className="flex shrink-0 items-center">
+                <a href={p.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${p.title}`} title="Open" className={icon}>
+                  <i className="ri-external-link-line" />
+                </a>
+                {shown ? (
+                  <>
+                    {/* Tell them: Recent Activity + the project-update email. */}
+                    <button
+                      onClick={() => window.confirm(`Email the client about “${p.title}” now?\n\nIt also goes in their Recent Activity.`) && run(() => studio.tellProof(p))}
+                      aria-label={`Email the client about ${p.title}`}
+                      title="Email the client about it"
+                      className={icon}
+                    >
+                      <i className="ri-notification-3-line" />
+                    </button>
+                    <PillButton
+                      className="ml-1"
+                      disabled={busy}
+                      onClick={() => window.confirm(`Hide “${p.title}” from the client?\n\nIt goes back to Studio only.`) && run(() => studio.showProof(p.id, false))}
+                    >
+                      Hide
+                    </PillButton>
+                  </>
+                ) : (
+                  <PillButton
+                    tone="dark"
+                    className="ml-1"
+                    disabled={busy}
+                    onClick={() => window.confirm(`Show “${p.title}” to the client?\n\nIt appears on their project. No email yet: use the bell when you want to tell them.`) && run(() => studio.showProof(p.id, true))}
+                  >
+                    Show to client
+                  </PillButton>
+                )}
+                <button
+                  onClick={() => window.confirm(`Delete the proof “${p.title}”?`) && run(() => studio.deleteProof(p.id))}
+                  aria-label={`Delete ${p.title}`}
+                  title="Delete"
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-[18px] text-[var(--slate)] hover:bg-black/5 hover:text-[#c2412d]"
+                >
+                  <i className="ri-delete-bin-line" />
+                </button>
+              </span>
+            </li>
+          );
+        })}
+        {!mine.length ? <li className="py-2 text-[14px] text-[var(--slate)]">No proofs yet.</li> : null}
+      </ul>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        <Field label="Title" hint="e.g. Save the Date · Round 1">
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Save the Date · Round 1" maxLength={120} />
+        </Field>
+        <Field label="Link" hint={!link || linkOk ? "The review page, starting with https://" : "Use a link that starts with https:// (not a localhost preview)"}>
+          <Input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" />
+        </Field>
+      </div>
+      <div className="mt-3">
+        <Field label="Note (optional)" hint="Shown under the title">
+          <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Two directions to choose from" maxLength={500} />
+        </Field>
+      </div>
+      <p className="mt-3 text-[13px] text-[var(--slate)]">It’s added as Studio only. The client sees nothing until you press “Show to client”.</p>
+      <ErrorText>{error}</ErrorText>
+      <PillButton
+        tone="primary"
+        className="mt-4"
+        disabled={busy || !title.trim() || !linkOk}
+        onClick={async () => {
+          const ok = await run(() => studio.addProof(project.id, title.trim(), link, note.trim() || null));
+          if (ok) {
+            setTitle("");
+            setUrl("");
+            setNote("");
+          }
+        }}
+      >
+        Add proof
       </PillButton>
     </Card>
   );

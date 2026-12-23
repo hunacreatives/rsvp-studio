@@ -1,6 +1,6 @@
 import type { SaveTheDate } from "@/pages/wedding-sites/content/saveTheDate";
 import { supabase } from "@/lib/supabase";
-import type { Activity, Attachment, EventAccess, Invoice, Message, PersonLite, Profile, Project, Task, Thread, ThreadKind, ThreadSummary, SupportCategory, SupportStatus } from "./types";
+import type { Activity, Attachment, EventAccess, Invoice, Message, PersonLite, Profile, Project, Proof, Task, Thread, ThreadKind, ThreadSummary, SupportCategory, SupportStatus } from "./types";
 import { isUnclaimed } from "./types";
 
 export type SiteInfo = {
@@ -26,6 +26,8 @@ export type PortalSnapshot = {
   profile: Profile;
   projects: Project[];
   tasks: Task[];
+  /** Design proofs, newest first (empty until supabase/design-proofs.sql is on the database). */
+  proofs: Proof[];
   activity: Activity[];
   invoices: Invoice[];
   threads: ThreadSummary[];
@@ -221,8 +223,9 @@ export async function loadSnapshot(userId: string): Promise<PortalSnapshot | nul
   const ids = projects.map((p) => p.id);
 
   const none = { data: [] as never[] };
-  const [tasks, activity, invoices, staffPeople, sites, lifecycle] = await Promise.all([
+  const [tasks, proofs, activity, invoices, staffPeople, sites, lifecycle] = await Promise.all([
     ids.length ? supabase.from("project_tasks").select("*").in("event_id", ids).order("due_date", { ascending: true, nullsFirst: false }) : none,
+    ids.length ? supabase.from("project_proofs").select("*").in("event_id", ids).order("created_at", { ascending: false }) : none,
     ids.length ? supabase.from("project_activity").select("*").in("event_id", ids).order("created_at", { ascending: false }).limit(60) : none,
     ids.length ? supabase.from("invoices").select("*").in("event_id", ids).order("issued_at", { ascending: false }) : none,
     supabase.from("profiles").select("id, full_name, avatar_url, is_staff, email").eq("is_staff", true),
@@ -248,6 +251,7 @@ export async function loadSnapshot(userId: string): Promise<PortalSnapshot | nul
     profile: profile as Profile,
     projects,
     tasks: (tasks.data ?? []) as Task[],
+    proofs: (proofs.data ?? []) as Proof[],
     activity: (activity.data ?? []) as Activity[],
     invoices: ((invoices.data ?? []) as Invoice[]).map((i) => ({ ...i, amount: Number(i.amount) })),
     threads,
