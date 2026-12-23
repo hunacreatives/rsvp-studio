@@ -50,10 +50,10 @@ export async function pamaskoPage(db: SupabaseClient, req: VercelRequest, res: V
     const title = t.open ? `${possessive(t.name)} Pamasko tree` : `Leave ${t.name} a gift under the tree 🎁`;
     const n = t.count === 1 ? "1 gift is" : `${t.count} gifts are`;
     const description = t.open
-      ? `${t.name} opened their gifts on New Year's. Make your own Pamasko tree next Christmas.`
+      ? `${t.name} opened their gifts on Christmas Day. Make your own Pamasko tree next Christmas.`
       : t.count
-        ? `${n} already under ${possessive(t.name)} tree. Add yours: they all open at midnight on New Year's.`
-        : `Be the first to leave a gift under ${possessive(t.name)} tree. It opens at midnight on New Year's.`;
+        ? `${n} already under ${possessive(t.name)} tree. Add yours: they all open at midnight on Christmas.`
+        : `Be the first to leave a gift under ${possessive(t.name)} tree. It opens at midnight on Christmas.`;
     const tags = [
       `<title>${esc(title)}</title>`,
       `<meta name="description" content="${esc(description)}" />`,

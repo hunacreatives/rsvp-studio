@@ -10,9 +10,9 @@
 -- NO policies on either table: everything goes through the functions below (security definer),
 -- which enforce the opening time with the database's own clock, never the browser's.
 --
--- Every tree opens at midnight on New Year's (Jan 1 2027) in the owner's own time zone (Manila
--- unless their phone says otherwise: Filipinos abroad open at their own midnight). Gifts close
--- at that moment.
+-- Every tree opens at midnight on Christmas (00:00 Dec 25 2026) in the owner's own time zone (Manila
+-- unless their phone says otherwise: Filipinos abroad open at their own midnight). Gifts close at
+-- that moment. (Was midnight on New Year's until Dec 23: supabase/pamasko-christmas.sql.)
 --
 -- Rate limits: per device (a random id the browser keeps) and, more loosely, per network
 -- (Philippine mobile networks put many people behind one address).
@@ -75,7 +75,7 @@ revoke all on pamasko_gifts from anon, authenticated;
 
 -- When this season's trees open, in a time zone.
 create or replace function pamasko_opens(p_tz text) returns timestamptz
-language sql stable as $$ select ('2027-01-01 00:00:00'::timestamp at time zone p_tz) $$;
+language sql stable as $$ select ('2026-12-25 00:00:00'::timestamp at time zone p_tz) $$;
 
 -- The caller's network, hashed (PostgREST hands us the request's headers).
 create or replace function pamasko_ip() returns text

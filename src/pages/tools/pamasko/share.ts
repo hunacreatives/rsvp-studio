@@ -85,3 +85,29 @@ export function download(blob: Blob, name: string) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
+
+/** Phones with 4 cores or fewer get lighter glass (no live blur over the moving tree). */
+export const LITE = typeof navigator !== "undefined" && (navigator.hardwareConcurrency ?? 8) <= 4;
+
+/** While the page scrolls, sets --pk-p (0 → 1 over half a screen) for the tree easing back under
+ *  the panel. One write per frame, and nothing at all for reduced motion. */
+export function watchBackdrop(): () => void {
+  if (typeof window === "undefined" || matchMedia("(prefers-reduced-motion: reduce)").matches) return () => undefined;
+  const root = document.documentElement;
+  let raf = 0;
+  const onScroll = () => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      const p = Math.min(1, Math.max(0, window.scrollY / (window.innerHeight * 0.5)));
+      root.style.setProperty("--pk-p", p.toFixed(3));
+    });
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+  return () => {
+    window.removeEventListener("scroll", onScroll);
+    if (raf) cancelAnimationFrame(raf);
+    root.style.removeProperty("--pk-p");
+  };
+}

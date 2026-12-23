@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Gift, X } from "lucide-react";
+import { Gift } from "lucide-react";
+import Sheet from "./Sheet";
 import { trackEvent } from "@/lib/analytics";
 import { createTree, giveGift, myName, niceError, possessive, type Tree } from "./api";
 import { DEFAULT_LOOK, RIBBONS, RIBBON_LABEL, SHAPES, SHAPE_LABEL, WRAPS, WRAP_LABEL, type Ribbon, type SceneGift, type Shape, type Wrap } from "./looks";
 import { createGiftPreview } from "./scene";
 
-// Leaving a gift: pick the box (it spins while you choose), sign it, write the message, and it goes
-// under the tree. Then the big ask, because this person just saw how it works: make your own
+// Leaving a gift, on one screen (most people arrive from an Instagram story and should be done in
+// seconds without leaving the app): the box is already wrapped at random and spins at the top
+// ("Change the wrapping" opens the choices), then their name, the message, and it goes under the tree. Then the big ask, because this person just saw how it works: make your own
 // (their name is already in, one tap).
 
 export const WRAP_SWATCH: Record<Wrap, string> = {
@@ -27,10 +29,11 @@ function pick<T>(list: readonly T[]) {
 }
 
 export default function GiveSheet({ tree, onClose, onGiven }: { tree: Tree; onClose: () => void; onGiven: (g: SceneGift, count: number) => void }) {
-  const [step, setStep] = useState<"box" | "write" | "done">("box");
+  const [step, setStep] = useState<"write" | "done">("write");
+  const [styling, setStyling] = useState(false);
   const [shape, setShape] = useState<Shape>(() => pick(SHAPES));
   const [wrap, setWrap] = useState<Wrap>(() => pick(WRAPS));
-  const [ribbon, setRibbon] = useState<Ribbon>("gold");
+  const [ribbon, setRibbon] = useState<Ribbon>(() => pick(RIBBONS));
   const [from, setFrom] = useState(myName());
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -73,73 +76,65 @@ export default function GiveSheet({ tree, onClose, onGiven }: { tree: Tree; onCl
   };
 
   return (
-    <div className="pk-scrim" onClick={step === "done" ? onClose : undefined} role="presentation">
-      <div className="pk-sheet" role="dialog" aria-modal="true" aria-label={`Leave a gift for ${tree.name}`} onClick={(e) => e.stopPropagation()}>
-        <button className="pk-iconbtn pk-sheet-x" onClick={onClose} aria-label="Close">
-          <X size={22} />
-        </button>
-
-        {step === "box" && (
-          <>
-            <h2>Wrap your gift</h2>
-            <p className="pk-small" style={{ margin: 0 }}>It'll sit under {owner} tree until New Year's.</p>
-            <div className="pk-giftview">
-              <canvas ref={canvas} aria-label={`A ${SHAPE_LABEL[shape].toLowerCase()} gift in ${WRAP_LABEL[wrap].toLowerCase()} paper`} />
-            </div>
-            <span className="pk-label">Box</span>
-            <div className="pk-chips">
-              {SHAPES.map((s) => (
-                <button key={s} className="pk-chip pk-chip-text" aria-pressed={shape === s} onClick={() => setShape(s)}>
-                  {SHAPE_LABEL[s]}
-                </button>
-              ))}
-            </div>
-            <span className="pk-label">Paper</span>
-            <div className="pk-chips">
-              {WRAPS.map((w) => (
-                <button key={w} className="pk-chip" aria-pressed={wrap === w} onClick={() => setWrap(w)}>
-                  <i style={{ background: WRAP_SWATCH[w] }} />
-                  {WRAP_LABEL[w]}
-                </button>
-              ))}
-            </div>
-            <span className="pk-label">Ribbon</span>
-            <div className="pk-chips">
-              {RIBBONS.map((r) => (
-                <button key={r} className="pk-chip" aria-pressed={ribbon === r} onClick={() => setRibbon(r)}>
-                  <i style={{ background: RIBBON_SWATCH[r] }} />
-                  {RIBBON_LABEL[r]}
-                </button>
-              ))}
-            </div>
-            <div className="pk-actions">
-              <button className="pk-btn pk-btn-gold pk-btn-wide" onClick={() => setStep("write")}>
-                Next: write your message
-              </button>
-            </div>
-          </>
-        )}
+    <Sheet label={`Leave a gift for ${tree.name}`} onClose={onClose} dismissable={step === "done" || !message.trim()}>
 
         {step === "write" && (
           <>
-            <button className="pk-link" style={{ padding: "4px 0", display: "inline-flex", alignItems: "center", gap: 6, textDecoration: "none" }} onClick={() => setStep("box")}>
-              <ArrowLeft size={16} /> Box
-            </button>
-            <h2>Write your message</h2>
+            <h2>Leave {tree.name} a gift</h2>
             <p className="pk-small" style={{ margin: 0 }}>
-              Only {tree.name} can read it, at midnight on New Year's.
+              Only {tree.name} can read it, at midnight on Christmas.
             </p>
+            <div className="pk-giftview pk-giftview-sm">
+              <canvas ref={canvas} aria-label={`A ${SHAPE_LABEL[shape].toLowerCase()} gift in ${WRAP_LABEL[wrap].toLowerCase()} paper`} />
+            </div>
+            <p style={{ textAlign: "center", margin: "-4px 0 0" }}>
+              <button className="pk-btn pk-btn-line pk-btn-sm" onClick={() => setStyling((v) => !v)} aria-expanded={styling}>
+                {styling ? "Done" : "Change the wrapping"}
+              </button>
+            </p>
+            {styling && (
+              <>
+                <span className="pk-label">Shape</span>
+                <div className="pk-seg" role="group" aria-label="Shape">
+                  {SHAPES.map((sh) => (
+                    <button key={sh} className="pk-chip pk-chip-text" aria-pressed={shape === sh} onClick={() => setShape(sh)}>
+                      {SHAPE_LABEL[sh]}
+                    </button>
+                  ))}
+                </div>
+                <span className="pk-label">Paper</span>
+                <div className="pk-chips pk-swatches">
+                  {WRAPS.map((w) => (
+                    <button key={w} className="pk-chip" aria-pressed={wrap === w} onClick={() => setWrap(w)}>
+                      <i style={{ background: WRAP_SWATCH[w] }} />
+                      {WRAP_LABEL[w]}
+                    </button>
+                  ))}
+                </div>
+                <span className="pk-label">Ribbon</span>
+                <div className="pk-chips pk-swatches">
+                  {RIBBONS.map((r) => (
+                    <button key={r} className="pk-chip" aria-pressed={ribbon === r} onClick={() => setRibbon(r)}>
+                      <i style={{ background: RIBBON_SWATCH[r] }} />
+                      {RIBBON_LABEL[r]}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            <label className="pk-label" htmlFor="pk-msg">
+              Your message
+            </label>
+            <textarea id="pk-msg" className="pk-textarea" value={message} maxLength={600} placeholder={`Merry Christmas, ${tree.name}! …`} onChange={(e) => setMessage(e.target.value)} />
+            {message.length > 450 && (
+              <div className="pk-small" style={{ textAlign: "right", marginTop: 4 }}>
+                {message.length}/600
+              </div>
+            )}
             <label className="pk-label" htmlFor="pk-from">
               From
             </label>
-            <input id="pk-from" className="pk-input" value={from} maxLength={40} placeholder="Your name" autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" onChange={(e) => setFrom(e.target.value)} />
-            <label className="pk-label" htmlFor="pk-msg">
-              Message
-            </label>
-            <textarea id="pk-msg" className="pk-textarea" value={message} maxLength={600} placeholder={`Merry Christmas, ${tree.name}! …`} onChange={(e) => setMessage(e.target.value)} />
-            <div className="pk-small" style={{ textAlign: "right", marginTop: 4 }}>
-              {message.length}/600
-            </div>
+            <input id="pk-from" className="pk-input" value={from} maxLength={40} placeholder="Your name" autoComplete="given-name" autoCapitalize="words" enterKeyHint="send" onChange={(e) => setFrom(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void send()} />
             {error && <p className="pk-err" role="alert">{error}</p>}
             <div className="pk-actions">
               <button className="pk-btn pk-btn-gold pk-btn-wide" onClick={() => void send()} disabled={busy}>
@@ -150,8 +145,7 @@ export default function GiveSheet({ tree, onClose, onGiven }: { tree: Tree; onCl
         )}
 
         {step === "done" && <Done tree={tree} from={from} onClose={onClose} />}
-      </div>
-    </div>
+    </Sheet>
   );
 }
 
@@ -163,7 +157,7 @@ function Done({ tree, from, onClose }: { tree: Tree; from: string; onClose: () =
       </div>
       <h2>It's under the tree!</h2>
       <p className="pk-small" style={{ margin: "0 0 4px" }}>
-        {tree.name} opens it at midnight on New Year's.
+        {tree.name} opens it at midnight on Christmas.
       </p>
       <MakeYours name={from} onSkip={onClose} />
     </div>
@@ -193,7 +187,7 @@ export function MakeYours({ name: initial, onSkip, title }: { name: string; onSk
   return (
     <div className="pk-make" style={{ textAlign: "left" }}>
       <h3>{title ?? (first ? `Your turn, ${first}!` : "Your turn!")}</h3>
-      <p>Make your own tree and post it on your story. Friends leave you gifts, and you open them all on New Year's. Free, 10 seconds.</p>
+      <p>Make your own tree and post it on your story. Friends leave you gifts, and you open them all on Christmas Day. Free, 10 seconds.</p>
       <input className="pk-input" value={name} maxLength={40} placeholder="Your name" aria-label="Your name" autoCapitalize="words" onChange={(e) => setName(e.target.value)} />
       {error && <p className="pk-err" role="alert">{error}</p>}
       <div className="pk-actions" style={{ marginBottom: 0 }}>

@@ -17,11 +17,15 @@ export interface PamaskoScene {
   setLook(look: Look): void;
   setGifts(gifts: SceneGift[]): void;
   dropGift(gift: SceneGift): void;
-  renderStill(width: number, height: number, framing: "story" | "square" | "wide"): HTMLCanvasElement;
+  /** padTop: extra sky above the framed area (px) so the parol's glow fades out instead of being cut;
+   *  the canvas is then height + padTop tall, and carries data-pad-top. */
+  renderStill(width: number, height: number, framing: "story" | "square" | "wide", padTop?: number, padBottom?: number): HTMLCanvasElement;
   dispose(): void;
 }
 
 const FOV = 30;
+/** The share of the live canvas's height kept as sky above the framed tree. */
+const TOP_SKY = 0.16;
 const ELEVATION = THREE.MathUtils.degToRad(15);
 /** What the camera keeps in frame: the banig and everything on it, up to the parol's tails. */
 const CONTENT = new THREE.Box3(new THREE.Vector3(-MAT_RADIUS, -0.02, -MAT_RADIUS), new THREE.Vector3(MAT_RADIUS, PAROL_Y + PAROL_REACH, MAT_RADIUS));
@@ -132,8 +136,8 @@ export function createScene(canvas: HTMLCanvasElement, opts: { look: Look; gifts
   const edgeMat = new THREE.MeshStandardMaterial({ color: "#8a6236", roughness: 0.9 });
   const edge = new THREE.Mesh(edgeGeo, edgeMat);
   const floorTex = kit.tex(blobCanvas(), false);
-  const floorMat = new THREE.MeshBasicMaterial({ map: floorTex, transparent: true, depthWrite: false, opacity: 0.55, color: "#000000" });
-  const floorGeo = new THREE.PlaneGeometry(MAT_RADIUS * 3.1, MAT_RADIUS * 3.1).rotateX(-Math.PI / 2);
+  const floorMat = new THREE.MeshBasicMaterial({ map: floorTex, transparent: true, depthWrite: false, opacity: transparent ? 0.2 : 0.55, color: "#2a2416" });
+  const floorGeo = new THREE.PlaneGeometry(MAT_RADIUS * (transparent ? 2.5 : 3.1), MAT_RADIUS * (transparent ? 2.5 : 3.1)).rotateX(-Math.PI / 2);
   const floor = new THREE.Mesh(floorGeo, floorMat);
   floor.position.y = -0.01;
   floor.renderOrder = -1;
@@ -224,7 +228,12 @@ export function createScene(canvas: HTMLCanvasElement, opts: { look: Look; gifts
     w = cw;
     h = ch;
     renderer.setSize(w, h, false);
-    fit(camera, w / h, 0.05);
+    // frame the tree in the lower part and keep empty sky above it, so the parol's glow fades out
+    // well inside the canvas instead of being cut off by its top edge
+    const pad = Math.round(h * TOP_SKY);
+    camera.clearViewOffset();
+    fit(camera, w / (h - pad), 0.05);
+    if (pad) camera.setViewOffset(w, h - pad, 0, -pad, w, h);
     wake();
   };
 
@@ -292,12 +301,15 @@ export function createScene(canvas: HTMLCanvasElement, opts: { look: Look; gifts
       gifts.drop(gift, now());
       wake();
     },
-    renderStill(width, height, framing) {
+    renderStill(width, height, framing, padTop = 0, padBottom = 0) {
       const prevRatio = renderer.getPixelRatio();
       const t = now();
+      const fullH = height + padTop + padBottom;
       renderer.setPixelRatio(1);
-      renderer.setSize(width, height, false);
+      renderer.setSize(width, fullH, false);
+      camera.clearViewOffset();
       fit(camera, width / height, framing === "story" ? 0.03 : 0.07);
+      if (padTop || padBottom) camera.setViewOffset(width, height, 0, -padTop, width, fullH);
       const yaw = turn.rotation.y;
       pose(t);
       // a still faces the front, a touch turned so the boxes read
@@ -306,10 +318,13 @@ export function createScene(canvas: HTMLCanvasElement, opts: { look: Look; gifts
       const clear = renderer.getClearAlpha();
       renderer.setClearColor(0x000000, 0);
       renderer.render(scene, camera);
+      if (padTop || padBottom) camera.clearViewOffset();
       const out = document.createElement("canvas");
       out.width = width;
-      out.height = height;
-      out.getContext("2d")!.drawImage(canvas, 0, 0, width, height);
+      out.height = fullH;
+      out.dataset.padTop = String(padTop);
+      out.dataset.padBottom = String(padBottom);
+      out.getContext("2d")!.drawImage(canvas, 0, 0, width, fullH);
       renderer.setClearColor(transparent ? 0x000000 : "#141a3a", transparent ? 0 : clear);
       turn.rotation.y = yaw;
       renderer.setPixelRatio(prevRatio);

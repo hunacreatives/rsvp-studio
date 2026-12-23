@@ -256,9 +256,16 @@
     {
       "path": "/api/support-cron",
       "schedule": "0 1 * * *"
+    },
+    {
+      "path": "/api/pamasko-midnight",
+      "schedule": "* * 24,25 12 *"
     }
   ],
   "functions": {
+    "api/pamasko-midnight.ts": {
+      "maxDuration": 60
+    },
     "api/template-ai.ts": {
       "maxDuration": 60
     },

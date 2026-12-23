@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
-import { keyFor, rememberKey } from "./api";
+import { keyFor, niceError, rememberKey, setEmail } from "./api";
 import { copyText, inAppBrowser } from "./share";
 
 const AuthModal = lazy(() => import("@/pages/home/components/AuthModal"));
@@ -22,7 +22,7 @@ export function KeyCard({ code }: { code: string }) {
       <p>
         {inApp
           ? `You're in ${inApp === "instagram" ? "Instagram's" : inApp === "facebook" ? "Facebook's" : "an app's"} browser, so only this browser knows the tree is yours. Save it to open your gifts on any phone.`
-          : "Save it to open your gifts on New Year's on any phone. Or keep this key:"}
+          : "Save it to open your gifts on Christmas Day on any phone. Or keep this key:"}
       </p>
       <code>{key}</code>
       <div className="pk-actions" style={{ flexWrap: "wrap", marginBottom: 0 }}>
@@ -98,5 +98,49 @@ export function EnterKey({ code, onDone }: { code: string; onDone: () => void })
         </Suspense>
       )}
     </div>
+  );
+}
+
+/** "Email me at midnight": one field, no account. Saved trees already get it at the account's email. */
+export function NotifyCard({ code, notify, onSet }: { code: string; notify: boolean; onSet: () => void }) {
+  const [email, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  if (notify || done) {
+    return (
+      <p className="pk-notify-on">
+        <Check size={16} strokeWidth={3} /> We'll email you at midnight when your gifts open.
+      </p>
+    );
+  }
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim() || busy) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      await setEmail(code, email);
+      trackEvent("pamasko_notify_set", {});
+      setDone(true);
+      onSet();
+    } catch (x) {
+      setErr(niceError(x));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form className="pk-notify" onSubmit={(e) => void submit(e)}>
+      <h3>Get an email at midnight 🎁</h3>
+      <p>We'll tell you the second your gifts open on Christmas.</p>
+      <div className="pk-notify-row">
+        <input className="pk-input" type="email" inputMode="email" autoComplete="email" placeholder="you@email.com" value={email} onChange={(e) => setValue(e.target.value)} aria-label="Your email" />
+        <button className="pk-btn pk-btn-gold" type="submit" disabled={busy || !email.trim()}>
+          {busy ? "…" : "Notify me"}
+        </button>
+      </div>
+      {err && <p className="pk-err" style={{ margin: "8px 0 0" }}>{err}</p>}
+    </form>
   );
 }

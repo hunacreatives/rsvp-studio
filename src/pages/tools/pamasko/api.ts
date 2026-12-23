@@ -2,7 +2,7 @@ import { supabase } from "@/lib/supabase";
 import { asLook, type Look, type Ribbon, type SceneGift, type Shape, type Wrap } from "./looks";
 
 // Pamasko's data (supabase/pamasko.sql). The database holds the opening time and the messages;
-// before midnight on New Year's it only ever hands out each gift's box.
+// before midnight on Christmas it only ever hands out each gift's box.
 //
 // This browser keeps: the owner keys of trees made here (KEYS), the gifts left from here with their
 // undo tokens (GIVEN), and a random device id the database rate-limits by.
@@ -24,6 +24,8 @@ export interface Tree {
   gifts: SceneGift[];
   owner: boolean;
   saved: boolean;
+  /** owner only: the midnight email will reach them (an email on the tree, or a saved account) */
+  notify: boolean;
   opened: number | null;
 }
 
@@ -106,8 +108,9 @@ const ERRORS: Record<string, string> = {
   PAMASKO_MESSAGE: "Write a message to go inside the gift.",
   PAMASKO_FULL: "This tree is full! 500 gifts is as many as one tree takes.",
   PAMASKO_NOT_OWNER: "Only the tree's owner can do that.",
-  PAMASKO_NOT_YET: "Not yet! The gifts open at midnight on New Year's.",
+  PAMASKO_NOT_YET: "Not yet! The gifts open at midnight on Christmas.",
   PAMASKO_SIGN_IN: "Sign in first.",
+  PAMASKO_EMAIL: "That email doesn't look right. Check it and try again.",
 };
 export function niceError(e: unknown): string {
   const msg = e instanceof Error ? e.message : typeof e === "object" && e && "message" in e ? String((e as { message: unknown }).message) : String(e ?? "");
@@ -134,10 +137,26 @@ type RawTree = {
   gifts: SceneGift[];
   owner: boolean;
   saved: boolean;
+  notify?: boolean | null;
   opened: number | null;
 };
 
+/** The link in the midnight email carries the tree's email key (?k=): it makes this browser the owner. */
+function takeEmailKey(code: string) {
+  try {
+    const u = new URL(location.href);
+    const k = u.searchParams.get("k");
+    if (!k) return;
+    if (!keyFor(code)) rememberKey(code, k);
+    u.searchParams.delete("k");
+    history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+  } catch {
+    // no URL / history: the key just isn't kept
+  }
+}
+
 export async function loadTree(code: string): Promise<Tree | null> {
+  takeEmailKey(code);
   const asked = Date.now();
   const raw = await rpc<RawTree | null>("pamasko_tree", { p_code: code, p_key: keyFor(code) });
   if (!raw) return null;
@@ -153,6 +172,7 @@ export async function loadTree(code: string): Promise<Tree | null> {
     gifts: raw.gifts ?? [],
     owner: raw.owner,
     saved: raw.saved,
+    notify: !!raw.notify,
     opened: raw.opened,
   };
 }
@@ -200,6 +220,7 @@ export async function loadLetters(code: string): Promise<Letter[]> {
 
 export const markOpened = (code: string, id: string) => rpc<void>("pamasko_mark_open", { p_code: code, p_key: keyFor(code), p_id: id });
 export const hideGift = (code: string, id: string) => rpc<void>("pamasko_hide_gift", { p_code: code, p_key: keyFor(code), p_id: id });
+export const setEmail = (code: string, email: string) => rpc<boolean>("pamasko_set_email", { p_code: code, p_key: keyFor(code), p_email: email });
 export const setLook = (code: string, look: Look) => rpc<void>("pamasko_set_look", { p_code: code, p_key: keyFor(code), p_look: look });
 export async function claimTree(code: string) {
   const key = keyFor(code);

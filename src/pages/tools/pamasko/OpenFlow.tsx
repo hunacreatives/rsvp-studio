@@ -1,19 +1,21 @@
 import { useEffect, useState } from "react";
-import { Share2, X } from "lucide-react";
+import { Share2 } from "lucide-react";
+import Sheet from "./Sheet";
+import RecapPanel from "./RecapPanel";
 import { trackEvent } from "@/lib/analytics";
 import { hideGift, loadLetters, markOpened, niceError, type Letter, type Tree } from "./api";
 import { WRAP_SWATCH } from "./GiveSheet";
 import { letterStory, type Palette } from "./story";
 import { copyText, download, shareImage } from "./share";
 
-// New Year's: the owner opens the gifts one at a time (tap the box, the letter comes out), and any
+// Midnight on Christmas: the owner opens the gifts one at a time (tap the box, the letter comes out), and any
 // letter can go on their story as a card (the name on it only if they want).
 
 function long(iso: string) {
   return new Date(iso).toLocaleDateString("en-PH", { month: "long", day: "numeric" });
 }
 
-export default function OpenFlow({ tree, getStill, palette, onClose }: { tree: Tree; getStill: () => HTMLCanvasElement | null; palette: Palette; onClose: () => void }) {
+export default function OpenFlow({ tree, getStill, palette, onClose, recap = false }: { tree: Tree; getStill: () => HTMLCanvasElement | null; palette: Palette; onClose: () => void; recap?: boolean }) {
   const [letters, setLetters] = useState<Letter[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [at, setAt] = useState(0);
@@ -28,11 +30,13 @@ export default function OpenFlow({ tree, getStill, palette, onClose }: { tree: T
         setLetters(ls);
         // start at the first one not opened yet
         const first = ls.findIndex((l) => !l.openedAt);
+        // "My Christmas recap" goes straight to the end
+        if (recap && ls.length) return setAt(ls.length);
         setAt(first < 0 ? 0 : first);
         setUnwrapped(first < 0 && ls.length > 0);
       })
       .catch((e) => setError(niceError(e)));
-  }, [tree.code]);
+  }, [tree.code, recap]);
 
   const l = letters?.[at];
   const unwrap = () => {
@@ -81,11 +85,7 @@ export default function OpenFlow({ tree, getStill, palette, onClose }: { tree: T
   };
 
   return (
-    <div className="pk-scrim" role="presentation">
-      <div className="pk-sheet" role="dialog" aria-modal="true" aria-label="Open your gifts" style={{ maxWidth: 560 }}>
-        <button className="pk-iconbtn pk-sheet-x" onClick={onClose} aria-label="Close">
-          <X size={22} />
-        </button>
+    <Sheet label="Open your gifts" onClose={onClose} dismissable={false} maxWidth={560}>
         {error && <p className="pk-err">{error}</p>}
         {!letters && !error && <p className="pk-small">Getting your gifts…</p>}
         {letters && letters.length === 0 && (
@@ -150,16 +150,14 @@ export default function OpenFlow({ tree, getStill, palette, onClose }: { tree: T
         )}
         {letters && letters.length > 0 && at >= letters.length && (
           <>
-            <h2>All {letters.length} opened ✨</h2>
-            <p className="pk-small">Happy New Year! Your letters stay here whenever you want to read them again.</p>
-            <div className="pk-actions">
+            <RecapPanel name={tree.name} letters={letters} getStill={getStill} />
+            <div className="pk-actions" style={{ marginBottom: 0 }}>
               <button className="pk-btn pk-btn-line pk-btn-wide" onClick={() => (setAt(0), setUnwrapped(true))}>
-                Read them again
+                Read the letters again
               </button>
             </div>
           </>
         )}
-      </div>
-    </div>
+    </Sheet>
   );
 }

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, Download, MessageCircle, X } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Check, Copy, Download, MessageCircle } from "lucide-react";
+import Sheet from "./Sheet";
 import { trackEvent } from "@/lib/analytics";
 import { possessive, shortUrl, treeUrl } from "./api";
-import { treeStory, type Palette, type StoryTree } from "./story";
+import { STORY_TREE_H, STORY_TREE_PAD, STORY_TREE_PAD_BOTTOM, treeStory, type Palette, type StoryTree } from "./story";
 import { canShareFile, copyText, download, inAppBrowser, isPhone, shareImage, shareLink } from "./share";
 
 // "Share to your story": the story picture of their own tree, made as the sheet opens so the tap
@@ -45,6 +47,11 @@ export default function ShareSheet({
   const [failed, setFailed] = useState(false);
   const [copied, setCopied] = useState(false);
   const [where, setWhere] = useState<Where>("instagram");
+  // after a story tap: which tile was tapped and whether the link made it to the clipboard
+  const [tapped, setTapped] = useState<{ where: Where; ok: boolean } | null>(null);
+  const [banner, setBanner] = useState(false);
+  const bannerTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(bannerTimer.current), []);
   const inApp = inAppBrowser();
   const blobRef = useRef<Blob | null>(null);
 
@@ -80,15 +87,21 @@ export default function ShareSheet({
   };
 
   const toStory = async (where: Where) => {
-    // the link first (no await: the share sheet must open within the tap)
-    void copyText(url).then((ok) => ok && setCopied(true));
+    // the link first (no await: the share sheet must open within the tap). The banner sits at the
+    // top of the screen, so it still shows above the phone's share sheet.
+    void copyText(url).then((ok) => {
+      setTapped({ where, ok });
+      setBanner(true);
+      window.clearTimeout(bannerTimer.current);
+      bannerTimer.current = window.setTimeout(() => setBanner(false), 7000);
+    });
     trackEvent("pamasko_story", { where, in_app: inApp ?? "no" });
     setWhere(where);
     if (file) await shareImage(file);
   };
 
   const toChat = async () => {
-    const text = `Leave me a gift under my Pamasko tree 🎄 It opens on New Year's!`;
+    const text = `Leave me a gift under my Pamasko tree 🎄 It opens at midnight on Christmas!`;
     trackEvent("pamasko_send_chat", {});
     const r = await shareLink(url, text);
     if (r === "unsupported") {
@@ -103,14 +116,20 @@ export default function ShareSheet({
   };
 
   return (
-    <div className="pk-scrim" onClick={onClose} role="presentation">
-      <div className="pk-sheet" role="dialog" aria-modal="true" aria-label="Share your tree" onClick={(e) => e.stopPropagation()}>
-        <button className="pk-iconbtn pk-sheet-x" onClick={onClose} aria-label="Close">
-          <X size={22} />
-        </button>
+    <Sheet label="Share your tree" onClose={onClose}>
+        {banner && tapped && createPortal(
+          <div className={`pk-banner${tapped.ok ? "" : " is-warn"}`} role="status" onClick={() => setBanner(false)}>
+            <span className="pk-banner-icon">{tapped.ok ? <Check size={18} strokeWidth={3} /> : <Copy size={16} />}</span>
+            <span>
+              <b>{tapped.ok ? "Your link is copied" : "Copy your link first"}</b>
+              {tapped.ok ? <>Paste it in a <span className="pk-sticker">🔗 Link</span> sticker</> : <>Tap Copy link below, then paste it in a Link sticker</>}
+            </span>
+          </div>,
+          document.body,
+        )}
         <h2>Share your tree</h2>
         <p className="pk-small" style={{ margin: "0 0 4px" }}>
-          Post it on your story so friends can leave you gifts. They open on New Year's.
+          Post it on your story so friends can leave you gifts. They open at midnight on Christmas.
         </p>
 
         <div className="pk-story">
@@ -127,17 +146,19 @@ export default function ShareSheet({
         )}
 
         <div className="pk-share-grid">
-          <button className="pk-share pk-share-ig" onClick={() => void toStory("instagram")} disabled={!preview && !failed}>
-            <IgIcon />
+          <button className={`pk-share${tapped?.where === "instagram" && tapped.ok ? " is-done" : ""}`} onClick={() => void toStory("instagram")} disabled={!preview && !failed}>
+            <span className="pk-app pk-app-ig"><IgIcon />{tapped?.where === "instagram" && tapped.ok && <i className="pk-app-check"><Check size={12} strokeWidth={3.5} /></i>}</span>
             Instagram story
+            <small>Copies your link</small>
           </button>
-          <button className="pk-share pk-share-fb" onClick={() => void toStory("facebook")} disabled={!preview && !failed}>
-            <FbIcon />
+          <button className={`pk-share${tapped?.where === "facebook" && tapped.ok ? " is-done" : ""}`} onClick={() => void toStory("facebook")} disabled={!preview && !failed}>
+            <span className="pk-app pk-app-fb"><FbIcon />{tapped?.where === "facebook" && tapped.ok && <i className="pk-app-check"><Check size={12} strokeWidth={3.5} /></i>}</span>
             Facebook story
+            <small>Copies your link</small>
           </button>
         </div>
 
-        <Steps where={where} sheet={!!file && !inApp && canShareFile(file)} inApp={!!inApp} onSave={save} copied={copied} />
+        <Steps where={where} sheet={!!file && !inApp && canShareFile(file)} inApp={!!inApp} onSave={save} copied={!!tapped?.ok} />
 
         <div style={{ marginTop: 14 }}>
           <button className={`pk-copy${copied ? " is-done" : ""}`} onClick={() => void copy()} aria-label="Copy your tree's link">
@@ -153,8 +174,7 @@ export default function ShareSheet({
             <Download size={18} />
           </button>
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 }
 
@@ -163,25 +183,25 @@ function Steps({ where, sheet, inApp, onSave, copied }: { where: Where; sheet: b
   const app = ig ? "Instagram" : "Facebook";
   return (
     <ol className="pk-steps" aria-live="polite">
-      <li>
+      <li className={copied ? "is-done" : ""}>
         {copied ? (
           <>
-            <b>Your link is copied.</b> ✓
+            <b>Link copied.</b> Nothing to type.
           </>
         ) : (
           <>
-            Tap <b>{app} story</b>. Your link is copied for you.
+            Tap <b>{app} story</b>. We copy your link.
           </>
         )}
       </li>
       <li>
         {sheet ? (
           <>
-            Pick <b>{app}</b>, then <b>{ig ? "Story" : "Your story"}</b>.
+            Choose <b>{app}</b>, then <b>{ig ? "Story" : "Your story"}</b>. Your picture is already in.
           </>
         ) : inApp ? (
           <>
-            Press and hold the picture and <b>save</b> it. Then open {app} and add it to your story.
+            Press and hold the picture to <b>save</b> it, then add it to your {app} story.
           </>
         ) : (
           <>
@@ -193,9 +213,8 @@ function Steps({ where, sheet, inApp, onSave, copied }: { where: Where; sheet: b
         )}
       </li>
       <li>
-        Tap the sticker icon, choose <span className="pk-sticker">🔗 Link</span>, and <b>paste</b>.
+        Add a <span className="pk-sticker">🔗 Link</span> sticker and <b>paste</b>. Done!
       </li>
-      <li>Put the sticker in the space under your name. Done!</li>
     </ol>
   );
 }
@@ -209,5 +228,10 @@ async function fallbackStill(): Promise<HTMLCanvasElement> {
   cv.width = img.naturalWidth;
   cv.height = img.naturalHeight;
   cv.getContext("2d")!.drawImage(img, 0, 0);
+  // the file is rendered like the live still: STORY_TREE_W × STORY_TREE_H plus the faded space above and below
+  if (img.naturalHeight === STORY_TREE_H + STORY_TREE_PAD + STORY_TREE_PAD_BOTTOM) {
+    cv.dataset.padTop = String(STORY_TREE_PAD);
+    cv.dataset.padBottom = String(STORY_TREE_PAD_BOTTOM);
+  }
   return cv;
 }

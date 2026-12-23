@@ -3,9 +3,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { trackEvent } from "@/lib/analytics";
 import { useSignedIn } from "../seating/cloud";
 import { createTree, giftsText, loadTree, localTrees, myName, myTrees, niceError, possessive } from "./api";
-import { DEFAULT_LOOK, NIGHT, RIBBONS, SHAPES, WRAPS, type SceneGift } from "./looks";
+import { DEFAULT_LOOK, SKY, RIBBONS, SHAPES, WRAPS, type SceneGift } from "./looks";
 import { PAMASKO_FAQ, PAMASKO_LEDE, PAMASKO_STEPS } from "../../../../api/_lib/pamasko-copy";
 import { Footer, Header } from "./TreePage";
+import { LITE, watchBackdrop } from "./share";
 import "./pamasko.css";
 
 const TreeCanvas = lazy(() => import("./scene/TreeCanvas"));
@@ -14,7 +15,7 @@ const TreeCanvas = lazy(() => import("./scene/TreeCanvas"));
 // one tap and needs no account. Then your trees (this browser's and your account's), how it works
 // and questions. Words: api/_lib/pamasko-copy.ts (the server puts the same text in the HTML).
 
-const SEASON_ENDS = Date.parse("2027-01-01T00:00:00+14:00"); // the first midnight anywhere
+const SEASON_ENDS = Date.parse("2026-12-25T00:00:00+14:00"); // the first midnight of Christmas anywhere
 
 function demoGifts(): SceneGift[] {
   let s = 11;
@@ -38,11 +39,13 @@ export default function PamaskoPage() {
   const closed = Date.now() > SEASON_ENDS;
 
   useEffect(() => {
-    document.title = "Pamasko: Your Christmas tree, friends leave gifts, open on New Year's — The RSVP Studio";
+    document.title = "Pamasko: Your Christmas tree, friends leave gifts, open on Christmas Day — The RSVP Studio";
     const prev = document.body.style.background;
-    document.body.style.background = NIGHT.bottom;
+    document.body.style.background = SKY.bottom;
+    const stop = watchBackdrop();
     return () => {
       document.body.style.background = prev;
+      stop();
     };
   }, []);
 
@@ -80,21 +83,23 @@ export default function PamaskoPage() {
   };
 
   return (
-    <div className="pk">
+    <div className={`pk${LITE ? " pk-lite" : ""}`}>
+      <div className="pk-backdrop">
+        <Suspense fallback={null}>
+          <TreeCanvas className="pk-canvas" look={DEFAULT_LOOK} gifts={gifts} />
+        </Suspense>
+      </div>
+      <Header />
       <div className="pk-wrap">
-        <Header />
-        <div className="pk-stage" style={{ height: "min(50svh, 460px)" }}>
-          <Suspense fallback={null}>
-            <TreeCanvas className="pk-canvas" look={DEFAULT_LOOK} gifts={gifts} />
-          </Suspense>
-        </div>
+        <div className="pk-spacer" />
+        <section className="pk-panel">
         <h1 className="pk-hero-h1">Pamasko</h1>
         <p className="pk-lede">{PAMASKO_LEDE}</p>
 
         {closed ? (
           <div className="pk-make">
             <h3>This year's trees have opened</h3>
-            <p>Happy New Year! Pamasko is back next Christmas.</p>
+            <p>Merry Christmas! Pamasko is back next year.</p>
           </div>
         ) : (
           <form
@@ -148,6 +153,7 @@ export default function PamaskoPage() {
           ))}
         </section>
         <Footer />
+        </section>
       </div>
     </div>
   );

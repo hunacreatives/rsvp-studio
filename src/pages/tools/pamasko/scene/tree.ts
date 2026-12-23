@@ -277,7 +277,7 @@ export function buildTree(kit: Kit, look: Look) {
     tailGeo.computeVertexNormals();
   }
   for (const side of [-1, 1]) {
-    const pt = Math.PI / 2 + ((side < 0 ? 3 : 4) * 2 * Math.PI) / 5; // 234° and 306°
+    const pt = Math.PI / 2 + ((side < 0 ? 2 : 3) * 2 * Math.PI) / 5; // the two bottom points: 234° and 306°
     for (const k of [0, 1]) {
       const tail = new THREE.Mesh(tailGeo, tailMat);
       tail.position.set(Math.cos(pt) * R * 0.92 + side * k * 0.022, Math.sin(pt) * R * 0.92 + 0.01, 0.024 + k * 0.004);

@@ -98,3 +98,50 @@ export function createGiftPreview(canvas: HTMLCanvasElement, gift: Box) {
     },
   };
 }
+
+/** Each gift as a still picture (transparent, size × size), for the Christmas recap video. One renderer for all. */
+export function giftStills(gifts: Box[], size = 720): HTMLCanvasElement[] {
+  const gl = document.createElement("canvas");
+  gl.width = gl.height = size;
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(size, size, false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.setClearColor(0x000000, 0);
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+  scene.environment = envRT.texture;
+  scene.environmentIntensity = 0.75;
+  pmrem.dispose();
+  scene.add(new THREE.HemisphereLight("#fff6e8", "#b9a58a", 0.9));
+  const key = new THREE.DirectionalLight("#fff0d8", 2.4);
+  key.position.set(1.5, 3, 2.5);
+  scene.add(key);
+  const kit = makeKit(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+  const camera = new THREE.PerspectiveCamera(28, 1, 0.05, 20);
+  const out = gifts.map((g) => {
+    const box = new THREE.Mesh(kit.boxGeo[g.shape], kit.wrapMats[g.wrap]);
+    const rib = new THREE.Mesh(kit.ribbonGeo[g.shape], kit.ribbonMats[g.ribbon]);
+    const spin = new THREE.Group();
+    spin.add(box, rib);
+    spin.rotation.y = 0.62;
+    scene.add(spin);
+    const [w, h, d] = DIMS[g.shape];
+    const sz = Math.max(w, h * 1.25, d);
+    camera.position.set(0, h * 0.5 + sz * 0.9, sz * 2.6);
+    camera.lookAt(0, h * 0.5, 0);
+    renderer.render(scene, camera);
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    c.getContext("2d")!.drawImage(gl, 0, 0);
+    scene.remove(spin);
+    return c;
+  });
+  kit.dispose();
+  envRT.dispose();
+  renderer.dispose();
+  renderer.forceContextLoss();
+  return out;
+}

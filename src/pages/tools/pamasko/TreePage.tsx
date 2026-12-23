@@ -1,14 +1,15 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { Check, Copy, Gift, Share2 } from "lucide-react";
+import { Check, Copy, Film, Gift, Share2 } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
 import { useSignedIn } from "../seating/cloud";
 import { claimTree, givenOn, giftsText, loadTree, myName, niceError, possessive, setLook, shortUrl, takeBack, treeUrl, untilText, type Given, type Tree } from "./api";
-import { NIGHT, PAROLS, PAROL_LABEL, TREE_COLORS, TREE_LABEL, type Look, type SceneGift } from "./looks";
+import { SKY, PAROLS, PAROL_LABEL, TREE_COLORS, TREE_LABEL, type Look, type SceneGift } from "./looks";
 import type { PamaskoScene } from "./scene";
 import { MakeYours } from "./GiveSheet";
-import { EnterKey, KeyCard } from "./KeyCard";
-import { copyText } from "./share";
+import { EnterKey, KeyCard, NotifyCard } from "./KeyCard";
+import { copyText, LITE, watchBackdrop } from "./share";
+import { STORY_TREE_H, STORY_TREE_PAD, STORY_TREE_PAD_BOTTOM, STORY_TREE_W } from "./story";
 import "./pamasko.css";
 
 const TreeCanvas = lazy(() => import("./scene/TreeCanvas"));
@@ -18,7 +19,7 @@ const OpenFlow = lazy(() => import("./OpenFlow"));
 
 // /pamasko/<code>: someone's tree. Everyone sees the tree, the gifts under it and the countdown.
 // Visitors leave a gift (then: make your own). The owner shares it to their story, keeps it safe,
-// and at midnight on New Year's opens the gifts.
+// and at midnight on Christmas opens the gifts.
 
 const TREE_SWATCH: Record<Look["tree"], string> = { pine: "#1f4d3a", frost: "#dfe8e3", champagne: "#d9c39a", midnight: "#16324a" };
 const PAROL_SWATCH: Record<Look["parol"], string> = { gold: "#e8c27a", ruby: "#c0392b", capiz: "#f3efe6" };
@@ -29,7 +30,7 @@ export default function TreePage() {
   const { userId, ready } = useSignedIn();
   const [tree, setTree] = useState<Tree | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<"give" | "share" | "open" | null>(null);
+  const [sheet, setSheet] = useState<"give" | "share" | "open" | "recap" | null>(null);
   const [given, setGiven] = useState<Given[]>(() => givenOn(code));
   const [now, setNow] = useState(Date.now());
   const [copied, setCopied] = useState(false);
@@ -53,12 +54,15 @@ export default function TreePage() {
     void load();
   }, [load, userId]);
 
-  // the page is night all the way down (no white when a phone over-scrolls)
+  // the page's paper all the way down (no other colour when a phone over-scrolls), and the tree
+  // easing back as the panel slides over it
   useEffect(() => {
     const prev = document.body.style.background;
-    document.body.style.background = NIGHT.bottom;
+    document.body.style.background = SKY.bottom;
+    const stop = watchBackdrop();
     return () => {
       document.body.style.background = prev;
+      stop();
     };
   }, []);
 
@@ -135,7 +139,7 @@ export default function TreePage() {
   const storyTree = { code: tree.code, name: tree.name, count: tree.count, opensAt: tree.opensAt, skew: tree.skew };
   const getStill = () => {
     try {
-      return scene.current?.renderStill(1080, 1080 * (800 / 1080) * 1.35, "story") ?? null;
+      return scene.current?.renderStill(STORY_TREE_W, STORY_TREE_H, "story", STORY_TREE_PAD, STORY_TREE_PAD_BOTTOM) ?? null;
     } catch {
       return null;
     }
@@ -160,25 +164,32 @@ export default function TreePage() {
   };
 
   return (
-    <div className="pk">
+    <div className={`pk${LITE ? " pk-lite" : ""}`}>
+      {/* the tree stays put; the glass panel scrolls up over it */}
+      <div className="pk-backdrop">
+        <Suspense fallback={null}>
+          <TreeCanvas className="pk-canvas" look={tree.look} gifts={tree.gifts} onReady={(s) => (scene.current = s)} />
+        </Suspense>
+      </div>
+      <Header />
       <div className="pk-wrap">
-        <Header />
-        <div className="pk-stage">
-          <Suspense fallback={null}>
-            <TreeCanvas className="pk-canvas" look={tree.look} gifts={tree.gifts} onReady={(s) => (scene.current = s)} />
-          </Suspense>
-        </div>
-
+        <div className="pk-spacer" />
+        <section className="pk-panel">
         <h1 className="pk-title">{possessive(tree.name)} tree</h1>
-        <p className="pk-sub">{open ? "Opened on New Year's" : `Opens at midnight on New Year's`}</p>
-        <hr className="pk-rule" />
-        <p className="pk-stat">{tree.count === 0 ? "No gifts yet" : `${giftsText(tree.count)} under the tree`}</p>
+        <p className="pk-sub">{open ? "Opened on Christmas Day" : "Opens at midnight on Christmas"}</p>
         {!open ? (
-          <p className="pk-count">
-            <b>{untilText(left)}</b> left to leave a gift before it's opened.
-          </p>
+          <div className="pk-facts">
+            <div>
+              <b>{tree.count === 0 ? "None yet" : giftsText(tree.count)}</b>
+              <span>under the tree</span>
+            </div>
+            <div>
+              <b>{untilText(left)}</b>
+              <span>left to leave one</span>
+            </div>
+          </div>
         ) : (
-          <p className="pk-count">{tree.owner ? (tree.opened ? `You've opened ${tree.opened} of ${tree.count}.` : "Happy New Year! Your gifts are ready.") : `${tree.name} has opened the gifts. Happy New Year!`}</p>
+          <p className="pk-count">{tree.owner ? (tree.opened ? `You've opened ${tree.opened} of ${tree.count}.` : "Merry Christmas! Your gifts are ready.") : `${tree.name} has opened the gifts. Merry Christmas!`}</p>
         )}
 
         {/* the owner */}
@@ -193,11 +204,12 @@ export default function TreePage() {
               <span>{shortUrl(tree.code)}</span>
               <em>{copied ? <><Check size={16} /> Copied</> : <><Copy size={16} /> Copy link</>}</em>
             </button>
+            <NotifyCard code={tree.code} notify={tree.notify} onSet={() => setTree((t) => (t ? { ...t, notify: true } : t))} />
             {!tree.saved && <KeyCard code={tree.code} />}
             <span className="pk-label" style={{ marginTop: 26 }}>
               Your tree
             </span>
-            <div className="pk-chips">
+            <div className="pk-chips pk-swatches">
               {TREE_COLORS.map((c) => (
                 <button key={c} className="pk-chip" aria-pressed={tree.look.tree === c} onClick={() => changeLook({ ...tree.look, tree: c })}>
                   <i style={{ background: TREE_SWATCH[c] }} />
@@ -206,7 +218,7 @@ export default function TreePage() {
               ))}
             </div>
             <span className="pk-label">Your parol</span>
-            <div className="pk-chips">
+            <div className="pk-chips pk-swatches">
               {PAROLS.map((p) => (
                 <button key={p} className="pk-chip" aria-pressed={tree.look.parol === p} onClick={() => changeLook({ ...tree.look, parol: p })}>
                   <i style={{ background: PAROL_SWATCH[p] }} />
@@ -219,10 +231,30 @@ export default function TreePage() {
         {tree.owner && open && (
           <>
             <div className="pk-actions">
-              <button className="pk-btn pk-btn-gold pk-btn-wide" onClick={() => setSheet("open")} disabled={tree.count === 0}>
-                <Gift size={20} /> {tree.opened ? "Read your letters" : "Open your gifts"}
-              </button>
+              {/* once every gift is open, the recap leads: it's what gets posted */}
+              {tree.count > 0 && tree.opened === tree.count ? (
+                <button className="pk-btn pk-btn-gold pk-btn-wide" onClick={() => setSheet("recap")}>
+                  <Film size={20} /> My Christmas recap
+                </button>
+              ) : (
+                <button className="pk-btn pk-btn-gold pk-btn-wide" onClick={() => setSheet("open")} disabled={tree.count === 0}>
+                  <Gift size={20} /> {tree.opened ? "Open the rest" : "Open your gifts"}
+                </button>
+              )}
             </div>
+            {!!tree.opened && tree.count > 0 && (
+              <div className="pk-actions">
+                {tree.opened === tree.count ? (
+                  <button className="pk-btn pk-btn-line pk-btn-wide" onClick={() => setSheet("open")}>
+                    <Gift size={18} /> Read your letters
+                  </button>
+                ) : (
+                  <button className="pk-btn pk-btn-line pk-btn-wide" onClick={() => setSheet("recap")}>
+                    <Film size={18} /> My Christmas recap
+                  </button>
+                )}
+              </div>
+            )}
             {!tree.saved && <KeyCard code={tree.code} />}
           </>
         )}
@@ -269,7 +301,7 @@ export default function TreePage() {
         {!tree.owner && open && (
           <div className="pk-make">
             <h3>Pamasko is back next Christmas</h3>
-            <p>Make your own tree then, and open your friends' gifts on New Year's.</p>
+            <p>Make your own tree then, and open your friends' gifts on Christmas Day.</p>
           </div>
         )}
 
@@ -286,16 +318,18 @@ export default function TreePage() {
         )}
 
         <Footer />
+        </section>
       </div>
 
       <Suspense fallback={null}>
         {sheet === "give" && <GiveSheet tree={tree} onClose={() => setSheet(null)} onGiven={onGiven} />}
-        {sheet === "share" && <ShareSheet tree={storyTree} getStill={getStill} palette={NIGHT} onClose={() => setSheet(null)} />}
-        {sheet === "open" && (
+        {sheet === "share" && <ShareSheet tree={storyTree} getStill={getStill} palette={SKY} onClose={() => setSheet(null)} />}
+        {(sheet === "open" || sheet === "recap") && (
           <OpenFlow
             tree={tree}
+            recap={sheet === "recap"}
             getStill={getStill}
-            palette={NIGHT}
+            palette={SKY}
             onClose={() => {
               setSheet(null);
               void load();

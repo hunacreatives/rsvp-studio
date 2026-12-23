@@ -1,10 +1,10 @@
 // Pamasko's colours, with no three.js in this file: the page CSS, the story composer and the
 // fallback drawing import these without pulling the 3D code into their chunk.
 import type { Parol, Ribbon, TreeColor, Wrap } from "../looks";
-import { NIGHT } from "../looks";
+import { SKY } from "../looks";
 
 /** The night sky behind the tree: one definition, in ../looks. */
-export { NIGHT };
+export { SKY };
 
 /** Felt for each tree colour: the tier's lit top, its body, its shadowed edge, and the stitching. */
 export const FELT: Record<TreeColor, { light: string; base: string; dark: string; stitch: string }> = {

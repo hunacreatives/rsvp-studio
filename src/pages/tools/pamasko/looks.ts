@@ -1,5 +1,5 @@
 // Pamasko (Dec 2026): a Christmas tree page friends leave sealed gifts under, opened together at
-// midnight on New Year's. This file is the one list of looks the page, the 3D scene (./scene) and
+// midnight on Christmas. This file is the one list of looks the page, the 3D scene (./scene) and
 // the database (supabase/pamasko.sql checks the same ids) share.
 //
 // Our own look, not anyone else's: a night scene, a tree of scalloped felt tiers, a glowing parol
@@ -54,4 +54,4 @@ export const isLook = (x: unknown): x is Look =>
 export const asLook = (x: unknown): Look => (isLook(x) ? x : DEFAULT_LOOK);
 
 /** The night the page, the scene and the stories share. */
-export const NIGHT = { top: "#0e1430", bottom: "#23204a", glow: "rgba(232, 194, 122, 0.22)" };
+export const SKY = { top: "#ffffff", bottom: "#f7f5f0", glow: "rgba(255, 206, 110, 0.16)" };
