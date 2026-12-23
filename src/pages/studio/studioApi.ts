@@ -54,6 +54,11 @@ export async function showProof(id: string, show: boolean) {
   must(await supabase.from("project_proofs").update({ shared_at: show ? new Date().toISOString() : null }).eq("id", id));
 }
 
+/** Fix a proof's title, link or note (where it is, Studio only or shown, doesn't change). */
+export async function updateProof(id: string, patch: { title: string; url: string; note: string | null }) {
+  must(await supabase.from("project_proofs").update(patch).eq("id", id));
+}
+
 /** Let the client know about a proof they can see: Recent Activity + the project-update email. */
 export async function tellProof(p: { event_id: string; title: string; note: string | null }) {
   must(await supabase.from("project_activity").insert({ event_id: p.event_id, kind: "file", title: "New design proof", detail: p.title }));

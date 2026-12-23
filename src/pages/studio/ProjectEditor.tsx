@@ -772,15 +772,52 @@ function ProofsCard({ project }: { project: Project }) {
   const { proofs } = usePortal();
   const mine = proofs.filter((p) => p.event_id === project.id);
   const { busy, error, run } = useAction();
+  // The proof being edited, with its fields as typed so far.
+  const [edit, setEdit] = useState<{ id: string; title: string; url: string; note: string } | null>(null);
+  const editLinkOk = !!edit && /^https:\/\/\S+$/.test(edit.url.trim());
   const icon = "grid h-11 w-11 shrink-0 place-items-center rounded-full text-[18px] text-[var(--slate)] hover:bg-black/5 hover:text-[var(--ink)]";
   return (
     <Card title="Design Proofs">
       <ul className="divide-y divide-[var(--line)]">
         {mine.map((p) => {
           const shown = !!p.shared_at;
+          if (edit?.id === p.id) {
+            return (
+              <li key={p.id} className="py-3">
+                <div className="grid gap-3 md:grid-cols-2">
+                  <Field label="Title">
+                    <Input value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} maxLength={120} />
+                  </Field>
+                  <Field label="Link" hint={editLinkOk ? undefined : "Use a link that starts with https://"}>
+                    <Input type="url" value={edit.url} onChange={(e) => setEdit({ ...edit, url: e.target.value })} placeholder="https://" />
+                  </Field>
+                </div>
+                <div className="mt-3">
+                  <Field label="Note (optional)">
+                    <Input value={edit.note} onChange={(e) => setEdit({ ...edit, note: e.target.value })} maxLength={500} />
+                  </Field>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <PillButton
+                    tone="primary"
+                    disabled={busy || !edit.title.trim() || !editLinkOk}
+                    onClick={async () => {
+                      const ok = await run(() => studio.updateProof(p.id, { title: edit.title.trim(), url: edit.url.trim(), note: edit.note.trim() || null }));
+                      if (ok) setEdit(null);
+                    }}
+                  >
+                    Save
+                  </PillButton>
+                  <PillButton disabled={busy} onClick={() => setEdit(null)}>
+                    Cancel
+                  </PillButton>
+                </div>
+              </li>
+            );
+          }
           return (
             <li key={p.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2">
-              <span className="min-w-0 flex-1 basis-[60%]">
+              <span className="min-w-0 flex-1 basis-[240px]">
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="break-words text-[15px] text-[var(--ink)] md:text-[14px]">{p.title}</span>
                   <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] ${shown ? "bg-[#ecfbcc] text-[#3d5a12]" : "bg-[#ececec] text-[#55556a]"}`}>
@@ -796,6 +833,14 @@ function ProofsCard({ project }: { project: Project }) {
                 <a href={p.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${p.title}`} title="Open" className={icon}>
                   <i className="ri-external-link-line" />
                 </a>
+                <button
+                  onClick={() => setEdit({ id: p.id, title: p.title, url: p.url, note: p.note ?? "" })}
+                  aria-label={`Edit ${p.title}`}
+                  title="Edit"
+                  className={icon}
+                >
+                  <i className="ri-pencil-line" />
+                </button>
                 {shown ? (
                   <>
                     {/* Tell them: Recent Activity + the project-update email. */}
