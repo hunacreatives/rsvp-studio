@@ -21,7 +21,7 @@ export default class ErrorBoundary extends Component<Props, { failed: boolean }>
     // Reload to pick up the new version instead of showing an error: once per deploy, not once
     // per session (a reload within the last minute means it didn't help, so show the message).
     const msg = error instanceof Error ? error.message : String(error);
-    if (/dynamically imported module|Importing a module script failed|Loading chunk|not a valid JavaScript MIME type/i.test(msg)) {
+    if (/dynamically imported module|Importing a module script failed|Loading chunk|Unable to preload CSS|not a valid JavaScript MIME type/i.test(msg)) {
       try {
         const last = Number(sessionStorage.getItem("rs-reloaded") ?? 0);
         if (!last || Date.now() - last > 60_000) {

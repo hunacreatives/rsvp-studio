@@ -8,7 +8,9 @@ export function ordinalSuffix(n: number): "st" | "nd" | "rd" | "th" {
 export const ordinal = (n: number) => `${n}${ordinalSuffix(n)}`;
 
 // A number with an ordinal ending, as a word of its own: "21th", "22TH", "3Rd" (not "B21th" or "1.5th").
-const ORDINAL = /(?<![\w.])(\d+)(st|nd|rd|th)\b/gi;
+// (What comes before is matched and put back, not looked behind at: Safari before 16.4 can't parse
+// a lookbehind, and the whole page would fail to load.)
+const ORDINAL = /(^|[^\w.])(\d+)(st|nd|rd|th)\b/gi;
 // Words left alone: links and email addresses ("…/21th-party", "ana21th@…").
 const LINKY = /:\/\/|^www\.|[/@]/i;
 
@@ -22,10 +24,10 @@ export function fixOrdinals(text: string): string {
   return text.replace(/\S+/g, (word) =>
     LINKY.test(word)
       ? word
-      : word.replace(ORDINAL, (_m, digits: string, typed: string) => {
+      : word.replace(ORDINAL, (_m, before: string, digits: string, typed: string) => {
           const right = ordinalSuffix(Number(digits));
           const cased = typed === typed.toUpperCase() ? right.toUpperCase() : typed[0] === typed[0].toUpperCase() ? right[0].toUpperCase() + right[1] : right;
-          return digits + cased;
+          return before + digits + cased;
         }),
   );
 }

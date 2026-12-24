@@ -69,6 +69,12 @@ function fade(to: number, seconds: number) {
   gain.gain.linearRampToValueAtTime(to, t + seconds);
 }
 
+/** Start the audio engine. A phone with no free audio output refuses ("Failed to start the audio
+ *  device"); that's not an error: the music stays off and the next tap tries again. */
+function wakeUp(c: AudioContext) {
+  c.resume().catch(() => undefined);
+}
+
 function audible() {
   return on && others === 0 && !document.hidden;
 }
@@ -78,13 +84,13 @@ function apply() {
   if (!ctx) return;
   window.clearTimeout(rest);
   if (audible()) {
-    void ctx.resume();
+    wakeUp(ctx);
     fade(VOLUME, 1.2);
   } else {
     fade(0, 0.35);
     // once it's faded, stop the audio engine too (battery; and on iPhones other apps' music comes back)
     rest = window.setTimeout(() => {
-      if (!audible()) void ctx?.suspend();
+      if (!audible()) ctx?.suspend().catch(() => undefined);
     }, 450);
     if (!on) session("auto");
   }
@@ -162,7 +168,7 @@ const onFirst = (e: Event) => {
   if (e.target instanceof Element && e.target.closest("[data-music]")) return;
   if (muted()) return disarm();
   if (!on) start();
-  else if (ctx && ctx.state !== "running") void ctx.resume();
+  else if (ctx && ctx.state !== "running") wakeUp(ctx);
   // some browsers only unlock sound on a click or touchend, not the pointerup before it: keep
   // listening until it's actually playing
   if (ctx?.state === "running") disarm();
@@ -214,7 +220,7 @@ function start() {
     gain.gain.value = 0;
     gain.connect(ctx.destination);
   }
-  void ctx.resume();
+  wakeUp(ctx);
   if (source) {
     apply();
     return;
