@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { Check, Copy, Film, Gift, Share2 } from "lucide-react";
+import { Check, Copy, Film, Gift, Share2, Volume2, VolumeX } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
 import { useSignedIn } from "../seating/cloud";
 import { claimTree, givenOn, giftsText, loadTree, myName, niceError, possessive, setLook, shortUrl, takeBack, treeUrl, untilText, type Given, type Tree } from "./api";
@@ -8,7 +8,8 @@ import { SKY, PAROLS, PAROL_LABEL, TREE_COLORS, TREE_LABEL, type Look, type Scen
 import type { PamaskoScene } from "./scene";
 import { MakeYours } from "./GiveSheet";
 import { EnterKey, KeyCard, NotifyCard } from "./KeyCard";
-import { copyText, LITE, watchBackdrop } from "./share";
+import { copyText, LITE, useFirstScreen, watchBackdrop } from "./share";
+import { musicPage, toggleMusic, useMusic } from "./music";
 import { STORY_TREE_H, STORY_TREE_PAD, STORY_TREE_PAD_BOTTOM, STORY_TREE_W } from "./story";
 import "./pamasko.css";
 
@@ -38,6 +39,8 @@ export default function TreePage() {
   const [sceneReady, setSceneReady] = useState(false);
   const getStillRef = useRef<() => HTMLCanvasElement | null>(() => null);
   const scene = useRef<PamaskoScene | null>(null);
+  const page = useRef<HTMLDivElement>(null);
+  useFirstScreen(page, [tree?.name, tree?.owner, tree?.open, tree === undefined]);
   const isNew = params.get("new") === "1";
   // another tree in the same page ("Make yours" after a gift): nothing of the last one carries over
   const [shownCode, setShownCode] = useState(code);
@@ -205,11 +208,11 @@ export default function TreePage() {
   };
 
   return (
-    <div className={`pk${LITE ? " pk-lite" : ""}`}>
-      {/* the tree stays put; the glass panel scrolls up over it */}
+    <div ref={page} className={`pk pk-tall${LITE ? " pk-lite" : ""}`}>
+      {/* the tree stays put and fills the first screen; the panel scrolls up over it */}
       <div className="pk-backdrop">
         <Suspense fallback={null}>
-          <TreeCanvas className="pk-canvas" look={tree.look} gifts={tree.gifts} onReady={(s) => {
+          <TreeCanvas className="pk-canvas" interactive padBottom={60} look={tree.look} gifts={tree.gifts} onReady={(s) => {
             scene.current = s;
             setSceneReady(!!s);
           }} />
@@ -217,22 +220,12 @@ export default function TreePage() {
       </div>
       <Header />
       <div className="pk-wrap">
-        <div className={`pk-spacer${tree.owner ? "" : " pk-spacer-short"}`} />
+        <div className="pk-spacer" />
         <section className="pk-panel">
         <h1 className="pk-title">{possessive(tree.name)} tree</h1>
         <p className="pk-sub">{open ? "Opened on Christmas Day" : "Opens at midnight on Christmas"}</p>
         {!open ? (
-          <div className="pk-facts">
-            <div>
-              <b>{tree.count === 0 ? "None yet" : giftsText(tree.count)}</b>
-              <span>under the tree</span>
-            </div>
-            <div>
-              <b>{untilText(left)}</b>
-              <span>{tree.owner ? "until you open them" : "left to leave one"}</span>
-            </div>
-          </div>
-        ) : (
+          <Facts count={tree.count} opensAt={tree.opensAt} skew={tree.skew} owner={tree.owner} onZero={() => setNow(Date.now())} />        ) : (
           <p className="pk-count">{tree.owner ? (tree.count === 0 ? "Merry Christmas! No gifts came this year." : tree.opened ? `You've opened ${tree.opened} of ${tree.count}.` : "Merry Christmas! Your gifts are ready.") : `It's Christmas! ${tree.name} can open the gifts now.`}</p>
         )}
 
@@ -391,15 +384,60 @@ export default function TreePage() {
   );
 }
 
+/** How many gifts, and the time left, ticking. */
+function Facts({ count, opensAt, skew, owner, onZero }: { count: number; opensAt: number; skew: number; owner: boolean; onZero: () => void }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const left = Math.max(0, opensAt - (now + skew));
+  // midnight: the page turns to Christmas now, not at its next 30-second check
+  const zero = left === 0;
+  useEffect(() => {
+    if (zero) onZero();
+  }, [zero, onZero]);
+  return (
+    <div className="pk-lines">
+      <p>{count === 0 ? "No gifts under the tree yet" : <><b>{giftsText(count)}</b> under the tree</>}</p>
+      <p>
+        <b className="pk-clock">{left >= 24 * 3600_000 ? untilText(left) : clock(left)}</b> {owner ? "until you open them" : "left to leave one"}
+      </p>
+    </div>
+  );
+}
+
+const clock = (ms: number) => {
+  const s = Math.floor(ms / 1000);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+};
+
 export function Header() {
+  const playing = useMusic();
+  useEffect(() => musicPage(), []);
   return (
     <header className="pk-head">
       <Link className="pk-mark" to="/pamasko">
         Pamasko
       </Link>
-      <a className="pk-by" href="/" target="_blank" rel="noopener">
-        by The RSVP Studio
-      </a>
+      <span className="pk-head-end">
+        <a className="pk-by" href="/" target="_blank" rel="noopener">
+          by The RSVP Studio
+        </a>
+        <button
+          className="pk-iconbtn"
+          data-music
+          aria-label="Music"
+          aria-pressed={playing}
+          onClick={() => {
+            toggleMusic();
+            if (!playing) trackEvent("pamasko_music", {});
+          }}
+        >
+          {playing ? <Volume2 size={21} strokeWidth={1.8} /> : <VolumeX size={21} strokeWidth={1.8} />}
+        </button>
+      </span>
     </header>
   );
 }

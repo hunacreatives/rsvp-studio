@@ -6,7 +6,7 @@ import { createTree, giftsText, myName, niceError, ownTrees, possessive, treeNam
 import { DEFAULT_LOOK, SKY, RIBBONS, SHAPES, WRAPS, type SceneGift } from "./looks";
 import { PAMASKO_FAQ, PAMASKO_LEDE, PAMASKO_STEPS } from "../../../../api/_lib/pamasko-copy";
 import { Footer, Header } from "./TreePage";
-import { LITE, watchBackdrop } from "./share";
+import { LITE, useFirstScreen, watchBackdrop } from "./share";
 import "./pamasko.css";
 
 const TreeCanvas = lazy(() => import("./scene/TreeCanvas"));
@@ -39,6 +39,8 @@ export default function PamaskoPage() {
   const [mine, setMine] = useState<MyTree[] | null>(null);
   const [another, setAnother] = useState(false);
   const making = useRef(false);
+  // the tree takes the first screen down to "Make my tree"
+  const page = useRef<HTMLDivElement>(null);
   const gifts = useMemo(demoGifts, []);
   const closed = Date.now() > SEASON_ENDS;
 
@@ -77,6 +79,7 @@ export default function PamaskoPage() {
 
   // a tree this person already made under the name in the field
   const already = !another && mine ? treeNamed(mine, name) : null;
+  useFirstScreen(page, [closed, !!already, mine === null]);
 
   const make = async () => {
     if (!name.trim()) return setError("Type your name first.");
@@ -103,15 +106,15 @@ export default function PamaskoPage() {
   };
 
   return (
-    <div className={`pk${LITE ? " pk-lite" : ""}`}>
+    <div ref={page} className={`pk pk-tall${LITE ? " pk-lite" : ""}`}>
       <div className="pk-backdrop">
         <Suspense fallback={null}>
-          <TreeCanvas className="pk-canvas" look={DEFAULT_LOOK} gifts={gifts} />
+          <TreeCanvas className="pk-canvas" interactive padBottom={60} look={DEFAULT_LOOK} gifts={gifts} />
         </Suspense>
       </div>
       <Header />
       <div className="pk-wrap">
-        <div className="pk-spacer pk-spacer-short" />
+        <div className="pk-spacer" />
         <section className="pk-panel">
         <h1 className="pk-hero-h1">Pamasko</h1>
         <p className="pk-lede">{PAMASKO_LEDE}</p>
@@ -127,17 +130,20 @@ export default function PamaskoPage() {
               e.preventDefault();
               void make();
             }}
-            style={{ marginTop: 22 }}
+            style={{ marginTop: 14 }}
           >
-            <label className="pk-label" htmlFor="pk-name">
+            <label className="pk-label pk-hide" htmlFor="pk-name">
               Your name
             </label>
-            <input id="pk-name" className="pk-input" value={name} maxLength={40} placeholder="e.g. Arvin" autoComplete="given-name" autoCapitalize="words" enterKeyHint="go" onChange={(e) => {
+            <input id="pk-name" className="pk-input" value={name} maxLength={40} placeholder="Your name" autoComplete="given-name" autoCapitalize="words" enterKeyHint="go" onChange={(e) => {
                 setName(e.target.value);
                 setAnother(false);
               }} />
-            {name.trim() &&
-              (already ? (
+            {!name.trim() ? (
+              <p className="pk-small" style={{ margin: "6px 0 0", visibility: "hidden" }} aria-hidden>
+                Your tree will say your name.
+              </p>
+            ) : (already ? (
                 <p className="pk-small" style={{ margin: "8px 0 0" }}>
                   You already made “{possessive(already.name)} tree”.{" "}
                   <button type="button" className="pk-link" style={{ fontSize: "inherit", fontWeight: 500, padding: 0 }} onClick={() => setAnother(true)}>
@@ -148,7 +154,7 @@ export default function PamaskoPage() {
                 <p className="pk-small" style={{ margin: "8px 0 0" }}>Your tree will say “{possessive(name.trim())} tree”.</p>
               ))}
             {error && <p className="pk-err" role="alert">{error}</p>}
-            <div className="pk-actions">
+            <div className="pk-actions" style={{ marginTop: 12 }}>
               <button className="pk-btn pk-btn-gold pk-btn-wide" type="submit" disabled={busy}>
                 {busy ? (already ? "Opening your tree…" : "Making your tree…") : already ? "Open my tree" : "Make my tree"}
               </button>

@@ -213,21 +213,29 @@ export function buildTree(kit: Kit, look: Look) {
   const glowCol = new Float32Array(N * 4);
   glowGeo.setAttribute("color", new THREE.BufferAttribute(glowCol, 4));
   const glowTex = kit.tex(glowCanvas(), false);
-  const glows = new THREE.Points(glowGeo, keep(pointsGlowMaterial(glowTex, 0.27)));
+  const glowMat = keep(pointsGlowMaterial(glowTex, 0.27));
+  const glows = new THREE.Points(glowGeo, glowMat);
   group.add(glows);
   const phase = Array.from({ length: N }, () => [r() * Math.PI * 2, 0.8 + r() * 1.8, 0.85 + r() * 0.3] as const);
   const bulbBase = new THREE.Color("#ffd98f");
   const tmp = new THREE.Color();
-  const twinkle = (t: number, still: boolean) => {
+  const white = new THREE.Color("#fff6e0");
+  /** lit: 0…1, how far up the string the lights have come on (bottom first); wave: where a bright
+   *  shimmer is on its way up (0 bottom, 1 top), waveAmp how bright. */
+  const twinkle = (t: number, still: boolean, lit = 1, wave = 0, waveAmp = 0) => {
+    const front = lit * 1.25 - 0.12;
     for (let i = 0; i < N; i++) {
       const [ph, sp, warm] = phase[i];
+      const u = 1 - i / (N - 1);
+      const on = lit >= 1 ? 1 : Math.min(1, Math.max(0, (front - u) / 0.12)) ** 2;
+      const w = waveAmp > 0 ? waveAmp * Math.exp(-(((u - wave) / 0.075) ** 2)) : 0;
       const b = still ? 0.92 : 0.7 + 0.3 * (0.5 + 0.5 * Math.sin(t * sp + ph)) ** 2;
-      tmp.copy(bulbBase).multiplyScalar(0.55 + 0.75 * b);
+      tmp.copy(bulbBase).multiplyScalar(0.1 + (0.45 + 0.75 * b) * on).lerp(white, Math.min(1, w) * 0.7).multiplyScalar(1 + w * 0.7);
       bulbs.setColorAt(i, tmp);
-      glowCol[i * 4] = 1;
-      glowCol[i * 4 + 1] = 0.74 * warm;
-      glowCol[i * 4 + 2] = 0.4 * warm;
-      glowCol[i * 4 + 3] = 0.38 + 0.6 * b;
+      glowCol[i * 4] = 1 + w * 0.6;
+      glowCol[i * 4 + 1] = 0.74 * warm + w * 0.5;
+      glowCol[i * 4 + 2] = 0.4 * warm + w * 0.35;
+      glowCol[i * 4 + 3] = (0.38 + 0.6 * b) * on + Math.min(1, w);
     }
     bulbs.instanceColor!.needsUpdate = true;
     (glowGeo.getAttribute("color") as THREE.BufferAttribute).needsUpdate = true;
@@ -304,10 +312,25 @@ export function buildTree(kit: Kit, look: Look) {
   stem.position.y = TREE_TOP + 0.06;
   group.add(stem);
 
+  /** The parol blooms: f 0 (rest) … 1 (full flare). */
+  const flare = (f: number) => {
+    halo.scale.setScalar(1.25 * (1 + 0.3 * f));
+    (halo.material as THREE.SpriteMaterial).opacity = 0.85 * (1 + 0.6 * f);
+    halo2.scale.setScalar(2.6 * (1 + 0.45 * f));
+    (halo2.material as THREE.SpriteMaterial).opacity = 0.35 * (1 + 1.4 * f);
+    parolLight.intensity = 2.2 * (1 + 1.2 * f);
+    faceMat.emissiveIntensity = 1.15 * (1 + 0.45 * f);
+  };
+
   return {
     group,
     parol,
     twinkle,
+    flare,
+    /** Points don't grow with a zoomed view window; the engine scales their glow with its zoom. */
+    glowScale(z: number) {
+      glowMat.size = 0.27 * z;
+    },
     setLook(next: Look) {
       const felt = kit.tex(feltCanvas(next.tree));
       feltMat.map = felt;

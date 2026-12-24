@@ -1,6 +1,7 @@
 // Sharing a tree: copy the link, send it to a chat, or put the story image in the phone's share
 // sheet (where Instagram and Facebook offer "Story"). Instagram's and Facebook's own browsers
 // can't hand an image to the share sheet, so there the image is shown to press and hold instead.
+import { useLayoutEffect, type RefObject } from "react";
 
 export type InApp = "instagram" | "facebook" | "tiktok" | null;
 
@@ -110,4 +111,32 @@ export function watchBackdrop(): () => void {
     if (raf) cancelAnimationFrame(raf);
     root.style.removeProperty("--pk-p");
   };
+}
+
+/** The tree fills the first screen down to the panel's first button: measures the panel's top to
+ *  that button's foot into --pk-need on `root` (offsets, so the rise-in animation doesn't count).
+ *  Again when the width changes or `deps` do (not on every keystroke, so nothing jumps while typing). */
+export function useFirstScreen(root: RefObject<HTMLElement | null>, deps: unknown[]) {
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const measure = () => {
+      const btn = el.querySelector<HTMLElement>(".pk-panel .pk-actions");
+      const panel = btn?.closest(".pk-panel");
+      if (!btn || !panel || !btn.isConnected) return el.style.removeProperty("--pk-need");
+      let y = btn.offsetHeight;
+      for (let n: HTMLElement | null = btn; n && n !== panel; n = n.offsetParent as HTMLElement | null) y += n.offsetTop;
+      el.style.setProperty("--pk-need", `${y + 16}px`);
+    };
+    measure();
+    let width = el.clientWidth;
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      measure();
+    }) : null;
+    ro?.observe(el);
+    return () => ro?.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
 }

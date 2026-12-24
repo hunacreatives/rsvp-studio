@@ -49,12 +49,15 @@
 /* header: a floating glass capsule */
 .pk-head {
   position: fixed; z-index: 20; top: calc(10px + env(safe-area-inset-top)); left: 12px; right: 12px;
-  max-width: 536px; margin: 0 auto; height: 48px; padding: 0 8px 0 20px;
+  max-width: 536px; margin: 0 auto; height: 48px; padding: 0 4px 0 20px;
   display: flex; align-items: center; justify-content: space-between;
   border-radius: 999px; background: var(--pk-glass);
   box-shadow: inset 0 0 0 1px var(--pk-hair), var(--pk-shadow);
 }
 .pk-lite .pk-head { background: var(--pk-glass-solid); }
+.pk-head-end { display: inline-flex; align-items: center; gap: 2px; }
+.pk-head .pk-iconbtn { width: 42px; height: 42px; color: var(--pk-gold); }
+.pk-head .pk-iconbtn[aria-pressed="false"] { color: var(--pk-soft); }
 .pk-mark { font-family: Lora, Georgia, serif; font-style: italic; font-weight: 500; font-size: 21px; color: var(--pk-gold); text-decoration: none; }
 .pk-by { font-size: 12.5px; color: var(--pk-soft); text-decoration: none; padding: 8px 12px; border-radius: 999px; }
 .pk-by:hover { background: var(--pk-faint); }
@@ -65,19 +68,24 @@
 /* it starts behind the glass header (which blurs the parol's glow) and its top edge fades out */
 .pk-backdrop { position: fixed; z-index: 0; left: 0; right: 0; top: 0; height: calc(56svh + var(--pk-headh)); -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 72px, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(180deg, transparent 0, #000 72px, #000 calc(100% - 48px), transparent); }
 @media (min-width: 700px) { .pk-backdrop { height: calc(60svh + var(--pk-headh)); } }
-.pk-backdrop > canvas, .pk-backdrop > .pk-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
+.pk-backdrop > canvas, .pk-backdrop > .pk-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.pk-backdrop > canvas:active { cursor: grabbing; }
 /* the empty space over the tree lets drags through to it */
 .pk-wrap { pointer-events: none; }
 .pk-wrap > * { pointer-events: auto; }
 .pk-wrap > .pk-spacer { pointer-events: none; height: calc(56svh - 28px); }
 @media (min-width: 700px) { .pk-wrap > .pk-spacer { height: calc(60svh - 28px); } }
-/* the landing page: the name field and "Make my tree" on the first screen, even inside Instagram */
-@media (max-width: 699px) { .pk-wrap > .pk-spacer-short { height: calc(40svh - 28px); } }
+/* the tree fills the first screen, down to the panel's first button (--pk-need: the panel's top to
+   that button's foot, measured by useFirstScreen) */
+.pk-tall { --pk-tree: max(240px, calc(100svh - var(--pk-headh) - var(--pk-need, 266px) + 28px)); }
+.pk-hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+.pk-tall .pk-backdrop { height: calc(var(--pk-tree) + var(--pk-headh)); }
+.pk-tall .pk-wrap > .pk-spacer { height: calc(var(--pk-tree) - 28px); }
 /* pages without the backdrop */
 .pk-stage { position: relative; height: min(56svh, 520px); margin: 0 -12px; }
 .pk-stage > canvas, .pk-stage > .pk-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
 
-/* the panel that scrolls up over the tree */
+/* the panel: white frosted glass that scrolls up over the tree */
 .pk-panel {
   position: relative; padding: 26px 22px calc(8px + env(safe-area-inset-bottom));
   border-radius: 36px 36px 0 0; min-height: calc(100svh - var(--pk-headh) - 40px);
@@ -88,19 +96,20 @@
 .pk-lite .pk-panel { background: var(--pk-glass-solid); }
 
 /* text */
-.pk-title { font-family: Lora, Georgia, serif; font-weight: 600; font-size: clamp(36px, 10vw, 54px); line-height: 1.04; letter-spacing: -0.025em; margin: 8px 0 8px; overflow-wrap: anywhere; text-align: center; text-wrap: balance; }
+.pk-title { font-family: Lora, Georgia, serif; font-weight: 600; font-size: clamp(32px, 8.6vw, 44px); line-height: 1.04; letter-spacing: -0.025em; margin: 8px 0 8px; overflow-wrap: anywhere; text-align: center; text-wrap: balance; }
 .pk-sub { font-size: 15px; color: var(--pk-soft); margin: 0; text-align: center; }
+.pk-panel > .pk-title, .pk-panel > .pk-sub { text-align: left; }
+.pk-panel > .pk-title { margin-top: 0; }
 .pk-rule { height: 1px; background: var(--pk-hair); border: 0; margin: 18px 0 16px; }
 .pk-stat { font-size: 16px; font-weight: 600; margin: 0 0 4px; }
 .pk-count { font-size: 15px; color: var(--pk-soft); margin: 16px 0 0; line-height: 1.45; }
 .pk-count b { color: var(--pk-ink); font-weight: 600; }
 
-/* two facts side by side, in one grouped row */
-.pk-facts { display: grid; grid-template-columns: 1fr 1fr; margin: 20px 0 0; border-radius: 22px; background: var(--pk-fill); }
-.pk-facts > div { padding: 14px 12px 13px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; text-align: center; }
-.pk-facts > div + div { box-shadow: inset 1px 0 0 var(--pk-hair); }
-.pk-facts b { font-size: 19px; font-weight: 650; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pk-facts span { font-size: 13px; color: var(--pk-soft); }
+/* the gifts and the time left: two plain lines under a hairline */
+.pk-lines { margin: 18px 0 0; padding-top: 16px; box-shadow: inset 0 1px 0 var(--pk-hair); }
+.pk-lines p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--pk-soft); }
+.pk-lines b { color: var(--pk-ink); font-weight: 600; }
+.pk-clock { font-variant-numeric: tabular-nums; }
 
 /* buttons */
 .pk-actions { display: flex; gap: 10px; align-items: center; margin: 18px 0 8px; }
@@ -288,8 +297,8 @@
 @keyframes pk-burst { to { transform: scale(1.35); opacity: 0; } }
 
 /* landing */
-.pk-hero-h1 { font-family: Lora, Georgia, serif; font-weight: 600; font-size: clamp(44px, 12.5vw, 70px); line-height: 1; letter-spacing: -0.03em; margin: 8px 0 12px; text-align: center; }
-.pk-lede { font-size: 17px; line-height: 1.5; color: var(--pk-soft); margin: 0 auto; max-width: 30em; text-align: center; text-wrap: pretty; }
+.pk-hero-h1 { font-family: Lora, Georgia, serif; font-weight: 600; font-size: clamp(30px, 8vw, 38px); line-height: 1; letter-spacing: -0.025em; margin: 0 0 8px; text-align: center; }
+.pk-lede { font-size: 15px; line-height: 1.45; color: var(--pk-soft); margin: 0 auto; max-width: 25em; text-align: center; text-wrap: pretty; }
 .pk-how { margin: 30px 0 0; padding: 0 18px; list-style: none; border-radius: 24px; background: var(--pk-fill); }
 .pk-how li { padding: 15px 0; }
 .pk-how li + li { box-shadow: 0 -1px 0 var(--pk-hair); }
@@ -318,9 +327,8 @@
 
 /* continuous corners where the browser draws them (they need a larger radius to look the same) */
 @supports (corner-shape: squircle) {
-  .pk-panel { corner-shape: squircle; border-radius: 56px 56px 0 0; }
   .pk-sheet { corner-shape: squircle; border-radius: 64px; }
-  .pk-facts, .pk-steps, .pk-key, .pk-how, .pk-faq, .pk-make { corner-shape: squircle; border-radius: 36px; }
+  .pk-steps, .pk-key, .pk-how, .pk-faq, .pk-make { corner-shape: squircle; border-radius: 36px; }
   .pk-share { corner-shape: squircle; border-radius: 40px; }
   .pk-app { corner-shape: squircle; border-radius: 22px; }
   .pk-copy, .pk-input, .pk-textarea { corner-shape: squircle; border-radius: 30px; }

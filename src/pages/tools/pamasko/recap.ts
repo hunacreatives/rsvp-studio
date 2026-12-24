@@ -11,6 +11,7 @@
 import { ArrayBufferTarget, Muxer } from "mp4-muxer";
 import { possessive, type Letter } from "./api";
 import { WRAP_SWATCH } from "./GiveSheet";
+import { logo, logoWithHat } from "./brand";
 
 export const RECAP_W = 1080;
 export const RECAP_H = 1920;
@@ -21,7 +22,6 @@ const CX = RECAP_W / 2;
 
 const WHITE = "#f5f5f7";
 const MUTE = "#8e8e93";
-const HAT = "#d0262f";
 /** The one warm gradient: gold → rose → red. */
 const GRAD = ["#f7d48b", "#f39a7b", "#e0607e"];
 /** The music (recap.aac) is 112 bpm: a beat every 0.534 s, the first at 0.03 s. Scenes change on them. */
@@ -96,30 +96,6 @@ async function fonts() {
   await Promise.all(
     ['500 40px "Inter"', '600 150px "Inter"', '700 300px "Inter"'].map((f) => document.fonts.load(f)),
   ).catch(() => undefined);
-}
-
-function loadImage(src: string): Promise<HTMLImageElement | null> {
-  return new Promise((res) => {
-    const img = new Image();
-    img.onload = () => res(img);
-    img.onerror = () => res(null);
-    img.src = src;
-  });
-}
-
-/** The RSVP Studio logotype in one colour. */
-async function logo(color: string): Promise<HTMLCanvasElement | null> {
-  const img = await loadImage("/brand/logotype-dark.png");
-  if (!img) return null;
-  const c = document.createElement("canvas");
-  c.width = img.naturalWidth;
-  c.height = img.naturalHeight;
-  const g = c.getContext("2d")!;
-  g.drawImage(img, 0, 0);
-  g.globalCompositeOperation = "source-in";
-  g.fillStyle = color;
-  g.fillRect(0, 0, c.width, c.height);
-  return c;
 }
 
 /** The still cut to its visible outline, its reflection (flipped, faint, fading out), a mask of its
@@ -589,38 +565,6 @@ function drawHero(ctx: Ctx, h: Hero, floor: number, size: number, sweep = 0, squ
   ctx.drawImage(h.img, x, y, w, hh);
   sweepHero(ctx, h, x, y, w, hh, sweep);
   return { x, y, w, h: hh, starX: x + h.star.x * w, starY: y + h.star.y * hh };
-}
-
-/** The logotype, with a little Santa hat on the R (dropping in from `drop` px above). */
-function logoWithHat(ctx: Ctx, logo: HTMLCanvasElement, cx: number, y: number, width: number, hat = true, drop = 0, hatAlpha = 1) {
-  const h = (width * logo.height) / logo.width;
-  const x = cx - width / 2;
-  ctx.drawImage(logo, x, y, width, h);
-  if (!hat || hatAlpha <= 0) return h;
-  const k = width / 2066;
-  // over the top of the R (its top sits at ~195 in the 2066-wide logo)
-  const hx = x + 170 * k, hy = y + 205 * k - drop;
-  ctx.save();
-  ctx.globalAlpha *= hatAlpha;
-  ctx.translate(hx, hy);
-  ctx.rotate(-0.28);
-  ctx.scale(k, k);
-  ctx.fillStyle = HAT;
-  ctx.beginPath();
-  ctx.moveTo(-150, 0);
-  ctx.bezierCurveTo(-120, -170, 40, -250, 190, -170);
-  ctx.bezierCurveTo(120, -150, 90, -90, 150, 0);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = "#ffffff";
-  ctx.beginPath();
-  ctx.roundRect(-175, -28, 350, 70, 35);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(200, -165, 42, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-  return h;
 }
 
 /** A name or title cut to fit the width at this size. */

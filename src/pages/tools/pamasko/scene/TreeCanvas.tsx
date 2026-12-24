@@ -12,6 +12,8 @@ export default function TreeCanvas({
   onReady,
   onLost,
   className,
+  interactive = false,
+  padBottom = 0,
 }: {
   look: Look;
   gifts: SceneGift[];
@@ -19,6 +21,10 @@ export default function TreeCanvas({
   onReady?: (scene: PamaskoScene | null) => void;
   onLost?: () => void;
   className?: string;
+  /** The page's own tree: tilt, pinch to zoom and pan as well as turn (the page scrolls from elsewhere). */
+  interactive?: boolean;
+  /** px at the foot kept clear of the tree (under the page's panel). */
+  padBottom?: number;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<PamaskoScene | null>(null);
@@ -39,6 +45,8 @@ export default function TreeCanvas({
         scene = createScene(canvas, {
         look: latest.current.look,
         gifts: latest.current.gifts,
+        interactive,
+        padBottom,
         onLost: () => {
           setFailed(true);
           latest.current.onLost?.();
@@ -69,7 +77,7 @@ export default function TreeCanvas({
         scene.dispose();
       }
     };
-  }, [failed]);
+  }, [failed, interactive, padBottom]);
 
   useEffect(() => {
     sceneRef.current?.setLook({ tree: look.tree, parol: look.parol });
@@ -87,5 +95,5 @@ export default function TreeCanvas({
   }, [gifts]);
 
   if (failed) return <FallbackTree look={look} gifts={gifts} className={className} />;
-  return <canvas ref={ref} className={className} style={{ display: "block", width: "100%", height: "100%", touchAction: "pan-y" }} />;
+  return <canvas ref={ref} className={className} style={{ display: "block", width: "100%", height: "100%", touchAction: interactive ? "none" : "pan-y" }} />;
 }
