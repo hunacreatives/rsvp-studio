@@ -35,6 +35,7 @@ function drawTree(ctx: CanvasRenderingContext2D, still: HTMLCanvasElement, top: 
   tmp.width = still.width;
   tmp.height = still.height;
   const g = tmp.getContext("2d")!;
+  g.imageSmoothingQuality = "high";
   g.drawImage(still, 0, 0);
   // destination-in clears whatever the fill doesn't cover, so the fill covers the whole still
   g.globalCompositeOperation = "destination-in";
@@ -61,6 +62,7 @@ function reflect(ctx: CanvasRenderingContext2D, still: HTMLCanvasElement, top: n
   tmp.width = still.width;
   tmp.height = Math.round(body * 0.08);
   const g = tmp.getContext("2d")!;
+  g.imageSmoothingQuality = "high";
   g.translate(0, edge);
   g.scale(1, -1);
   g.drawImage(still, 0, 0);
@@ -200,6 +202,7 @@ export async function treeStory(still: HTMLCanvasElement, t: StoryTree, palette:
   cv.width = STORY_W;
   cv.height = STORY_H;
   const ctx = cv.getContext("2d")!;
+  ctx.imageSmoothingQuality = "high";
   paper(ctx, palette, 1000);
   // the parol's warm light on the paper, behind the tree's top
   const warm = ctx.createRadialGradient(CX, 760, 20, CX, 760, 520);
@@ -246,6 +249,7 @@ export async function letterStory(still: HTMLCanvasElement | null, l: { from: st
   cv.width = STORY_W;
   cv.height = STORY_H;
   const ctx = cv.getContext("2d")!;
+  ctx.imageSmoothingQuality = "high";
   paper(ctx, palette, 640);
   const brand = await logo(INK);
   if (brand) logoWithHat(ctx, brand, CX, 236, 160);

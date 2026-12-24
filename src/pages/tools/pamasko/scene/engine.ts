@@ -619,7 +619,8 @@ export function createScene(canvas: HTMLCanvasElement, opts: { look: Look; gifts
       const prevRatio = renderer.getPixelRatio();
       const t = now();
       const fullH = height + padTop + padBottom;
-      renderer.setPixelRatio(1);
+      // drawn at twice the size and scaled down, so the edges, lights and ribbons come out clean
+      renderer.setPixelRatio(2);
       renderer.setSize(width, fullH, false);
       camera.clearViewOffset();
       fit(camera, width / height, framing === "story" ? 0.03 : 0.07);
@@ -644,7 +645,9 @@ export function createScene(canvas: HTMLCanvasElement, opts: { look: Look; gifts
       out.height = fullH;
       out.dataset.padTop = String(padTop);
       out.dataset.padBottom = String(padBottom);
-      out.getContext("2d")!.drawImage(canvas, 0, 0, width, fullH);
+      const og = out.getContext("2d")!;
+      og.imageSmoothingQuality = "high";
+      og.drawImage(canvas, 0, 0, width, fullH);
       renderer.setClearColor(transparent ? 0x000000 : "#141a3a", transparent ? 0 : clear);
       turn.rotation.y = yaw;
       foil.visible = true;
