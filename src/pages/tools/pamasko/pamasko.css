@@ -106,10 +106,12 @@
 .pk-count b { color: var(--pk-ink); font-weight: 600; }
 
 /* the gifts and the time left: two plain lines under a hairline */
-.pk-lines { margin: 18px 0 0; padding-top: 16px; box-shadow: inset 0 1px 0 var(--pk-hair); }
-.pk-lines p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--pk-soft); }
-.pk-lines b { color: var(--pk-ink); font-weight: 600; }
 .pk-clock { font-variant-numeric: tabular-nums; }
+.pk-facts-line { margin: 2px 0 0; font-size: 16px; }
+.pk-facts-line b { color: var(--pk-ink); font-weight: 600; }
+.pk-under { margin: 2px 0 0; text-align: center; }
+.pk-waiting { margin-top: 26px; }
+.pk-waiting .pk-btn-line { background: #fff; box-shadow: 0 1px 2px rgba(0, 7, 39, 0.06), inset 0 0 0 1px var(--pk-hair); }
 
 /* buttons */
 .pk-actions { display: flex; gap: 10px; align-items: center; margin: 18px 0 8px; }
