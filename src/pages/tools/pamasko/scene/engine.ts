@@ -307,9 +307,10 @@ export function createScene(canvas: HTMLCanvasElement, opts: { look: Look; gifts
     return a < 0 ? 0 : Math.min(1, a * 10) * Math.exp(-a * 2);
   };
 
-  // touch. Every tree: drag sideways to turn it, tap to make it shimmer. The page's own tree
-  // (interactive) also tilts with an up/down drag, pinches to zoom (ctrl/⌘ + wheel on a computer),
-  // pans with two fingers, and double-tap zooms in or back; the page then scrolls from the panel.
+  // touch. Every tree: drag sideways to turn it, tap to make it shimmer; one finger up/down scrolls
+  // the page as anywhere else. The page's own tree (interactive) also pinches to zoom (ctrl/⌘ +
+  // wheel on a computer), tilts with two fingers up/down (with the mouse: drag up/down), pans with
+  // two fingers once zoomed in, and double-tap zooms in or back.
   const interactive = !!opts.interactive;
   const MIN_PITCH = THREE.MathUtils.degToRad(2), MAX_PITCH = THREE.MathUtils.degToRad(50);
   const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -317,7 +318,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: { look: Look; gifts
   let pitch = ELEVATION, pitchGoal = ELEVATION, zoom = 1, zoomGoal = 1, panX = 0, panY = 0, panGoalX = 0, panGoalY = 0;
   const pointers = new Map<number, { x: number; y: number }>();
   let lastX = 0, lastY = 0, lastT = 0, pinchD = 0, midX = 0, midY = 0, downAt = 0, moved = 0, lastTap = 0, lastTapX = 0, lastTapY = 0;
-  canvas.style.touchAction = interactive ? "none" : "pan-y";
+  canvas.style.touchAction = "pan-y";
   const fromCentre = (x: number, y: number) => {
     const r = canvas.getBoundingClientRect();
     const k = canvas.clientWidth / Math.max(1, r.width); // the backdrop is scaled while the page scrolls
@@ -372,8 +373,10 @@ export function createScene(canvas: HTMLCanvasElement, opts: { look: Look; gifts
       const p = two();
       const [fx, fy] = fromCentre(p.x, p.y);
       const k = canvas.clientWidth / Math.max(1, canvas.getBoundingClientRect().width);
+      // not zoomed in there's nothing to pan to: two fingers up/down tilt the tree instead
+      if (zoom < 1.15) pitchGoal = pitch = clamp(pitch + ((p.y - midY) / (canvas.clientHeight || 1)) * 1.5, MIN_PITCH, MAX_PITCH);
+      else panY += (p.y - midY) * k;
       panX += (p.x - midX) * k;
-      panY += (p.y - midY) * k;
       zoomAbout(clamp(zoom * (p.d / Math.max(1, pinchD)), 0.8, 4.6), fx, fy);
       pinchD = p.d;
       midX = p.x;
@@ -390,7 +393,8 @@ export function createScene(canvas: HTMLCanvasElement, opts: { look: Look; gifts
     const t = performance.now();
     vel = dx / Math.max(1, t - lastT);
     userYaw += dx;
-    if (interactive) pitchGoal = pitch = clamp(pitch + ((e.clientY - lastY) / ch) * 1.5, MIN_PITCH, MAX_PITCH);
+    // a finger's up/down is the page's scroll (touch-action: pan-y); the mouse's tilts
+    if (interactive && e.pointerType === "mouse") pitchGoal = pitch = clamp(pitch + ((e.clientY - lastY) / ch) * 1.5, MIN_PITCH, MAX_PITCH);
     moved += Math.abs(e.clientX - lastX) + Math.abs(e.clientY - lastY);
     lastX = e.clientX;
     lastY = e.clientY;
@@ -446,6 +450,14 @@ export function createScene(canvas: HTMLCanvasElement, opts: { look: Look; gifts
   };
   canvas.addEventListener("pointerdown", onDown);
   canvas.addEventListener("wheel", onWheel, { passive: false });
+  // two fingers on the tree are the tree's, never the page's scroll or zoom (pan-y alone can't say so)
+  const onTouch = (e: TouchEvent) => {
+    if (interactive && e.touches.length >= 2 && e.cancelable) e.preventDefault();
+  };
+  const onGesture = (e: Event) => interactive && e.preventDefault(); // iOS page pinch-zoom
+  canvas.addEventListener("touchstart", onTouch, { passive: false });
+  canvas.addEventListener("touchmove", onTouch, { passive: false });
+  canvas.addEventListener("gesturestart", onGesture);
   window.addEventListener("pointermove", onMove);
   window.addEventListener("pointerup", onUp);
   window.addEventListener("pointercancel", onUp);
@@ -652,6 +664,9 @@ export function createScene(canvas: HTMLCanvasElement, opts: { look: Look; gifts
       document.removeEventListener("visibilitychange", onVis);
       canvas.removeEventListener("webglcontextlost", onLost);
       canvas.removeEventListener("pointerdown", onDown);
+      canvas.removeEventListener("touchstart", onTouch);
+      canvas.removeEventListener("touchmove", onTouch);
+      canvas.removeEventListener("gesturestart", onGesture);
       canvas.removeEventListener("wheel", onWheel);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);

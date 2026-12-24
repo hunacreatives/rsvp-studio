@@ -68,7 +68,7 @@
 /* it starts behind the glass header (which blurs the parol's glow) and its top edge fades out */
 .pk-backdrop { position: fixed; z-index: 0; left: 0; right: 0; top: 0; height: calc(56svh + var(--pk-headh)); -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 72px, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(180deg, transparent 0, #000 72px, #000 calc(100% - 48px), transparent); }
 @media (min-width: 700px) { .pk-backdrop { height: calc(60svh + var(--pk-headh)); } }
-.pk-backdrop > canvas, .pk-backdrop > .pk-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.pk-backdrop > canvas, .pk-backdrop > .pk-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; }
 .pk-backdrop > canvas:active { cursor: grabbing; }
 /* the empty space over the tree lets drags through to it */
 .pk-wrap { pointer-events: none; }

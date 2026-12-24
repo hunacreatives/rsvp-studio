@@ -95,5 +95,5 @@ export default function TreeCanvas({
   }, [gifts]);
 
   if (failed) return <FallbackTree look={look} gifts={gifts} className={className} />;
-  return <canvas ref={ref} className={className} style={{ display: "block", width: "100%", height: "100%", touchAction: interactive ? "none" : "pan-y" }} />;
+  return <canvas ref={ref} className={className} style={{ display: "block", width: "100%", height: "100%", touchAction: "pan-y" }} />;
 }

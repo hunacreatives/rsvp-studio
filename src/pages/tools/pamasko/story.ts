@@ -247,7 +247,9 @@ export async function letterStory(still: HTMLCanvasElement | null, l: { from: st
   cv.height = STORY_H;
   const ctx = cv.getContext("2d")!;
   paper(ctx, palette, 640);
-  mark(ctx, 300);
+  const brand = await logo(INK);
+  if (brand) logoWithHat(ctx, brand, CX, 236, 160);
+  else mark(ctx, 300);
   capsule(ctx, 336, "Opened on Christmas", false);
   if (still) drawTree(ctx, still, 450, 400);
   // the letter: a cream card with the message

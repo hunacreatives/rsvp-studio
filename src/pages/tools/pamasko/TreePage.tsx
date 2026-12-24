@@ -131,7 +131,9 @@ export default function TreePage() {
 
   // the owner's story picture, made ahead once the tree has drawn and the page is idle (and the share
   // sheet's code fetched), so "Share to my story" opens ready and its first tap works
-  const storyKey = tree ? `${tree.code}|${tree.count}|${tree.look.tree}|${tree.look.parol}` : "";
+  // (and again at midnight, when its "Opens at midnight" becomes "Opened on Christmas")
+  const passed = !!tree && (tree.open || tree.opensAt - (now + tree.skew) <= 0);
+  const storyKey = tree ? `${tree.code}|${tree.count}|${tree.look.tree}|${tree.look.parol}|${passed ? "open" : "shut"}` : "";
   const ownerCanShare = !!tree?.owner && !tree.open;
   useEffect(() => {
     if (!ownerCanShare || !sceneReady || !tree) return;
