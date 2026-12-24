@@ -227,7 +227,8 @@ export default function TreePage() {
         <div className="pk-spacer" />
         <section className="pk-panel">
         <h1 className="pk-title">{possessive(tree.name)} tree</h1>
-        <p className="pk-sub">{open ? "Opened on Christmas Day" : "Opens at midnight on Christmas"}</p>
+        {/* before Christmas the countdown says when it opens, so no line saying it again */}
+        {open && <p className="pk-sub">Opened on Christmas Day</p>}
         {!open ? (
           <Facts count={tree.count} opensAt={tree.opensAt} skew={tree.skew} owner={tree.owner} onZero={() => setNow(Date.now())} />        ) : (
           <p className="pk-count">{tree.owner ? (tree.count === 0 ? "Merry Christmas! No gifts came this year." : tree.opened ? `You've opened ${tree.opened} of ${tree.count}.` : "Merry Christmas! Your gifts are ready.") : `It's Christmas! ${tree.name} can open the gifts now.`}</p>
@@ -313,15 +314,18 @@ export default function TreePage() {
               >
                 <Gift size={20} /> {recent.length ? "Leave another" : "Leave a gift"}
               </button>
-              {myTree === null && (
-                <Link className="pk-link" to="/pamasko" onClick={() => trackEvent("pamasko_make_yours", { from: "tree" })}>
-                  Make yours
-                </Link>
-              )}
             </div>
+            {/* one big button; everything else is a quiet line or row under it */}
+            {recent.length === 0 && myTree === null && (
+              <p className="pk-small pk-under">
+                <Link className="pk-link" style={{ fontSize: "inherit", fontWeight: 500, padding: 0 }} to="/pamasko" onClick={() => trackEvent("pamasko_make_yours", { from: "tree" })}>
+                  Make your own tree
+                </Link>
+              </p>
+            )}
             {recent.length > 0 && (
-              <p className="pk-small" style={{ margin: "4px 0 0" }}>
-                You left {recent.length === 1 ? "a gift" : `${recent.length} gifts`} here ✓{" "}
+              <p className="pk-small pk-under">
+                You left {recent.length === 1 ? "a gift" : `${recent.length} gifts`} ·{" "}
                 <button
                   className="pk-link"
                   style={{ fontSize: "inherit", fontWeight: 500, padding: 0 }}
@@ -403,13 +407,22 @@ function Facts({ count, opensAt, skew, owner, onZero }: { count: number; opensAt
   useEffect(() => {
     if (zero) onZero();
   }, [zero, onZero]);
+  const time = left >= 24 * 3600_000 ? untilText(left) : clock(left);
+  // one quiet line under the name: "7 gifts · 6:14:08 left"
   return (
-    <div className="pk-lines">
-      <p>{count === 0 ? "No gifts under the tree yet" : <><b>{giftsText(count)}</b> under the tree</>}</p>
-      <p>
-        <b className="pk-clock">{left >= 24 * 3600_000 ? untilText(left) : clock(left)}</b> {owner ? "until you open them" : "left to leave one"}
-      </p>
-    </div>
+    <p className="pk-sub pk-facts-line">
+      {count === 0 ? "No gifts yet" : <b>{giftsText(count)}</b>}
+      <span aria-hidden="true"> · </span>
+      {owner ? (
+        <>
+          Opens in <b className="pk-clock">{time}</b>
+        </>
+      ) : (
+        <>
+          <b className="pk-clock">{time}</b> left
+        </>
+      )}
+    </p>
   );
 }
 

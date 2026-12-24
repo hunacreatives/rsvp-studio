@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Gift } from "lucide-react";
+import { ChevronRight, Gift } from "lucide-react";
 import Sheet from "./Sheet";
 import { trackEvent } from "@/lib/analytics";
 import { useSignedIn } from "../seating/cloud";
@@ -188,15 +188,16 @@ export function useMyTree(name: string, enabled = true): { tree: MyTree | null |
   return { tree, all };
 }
 
-/** One quiet row, like "Your trees" on /pamasko: the way back to their own tree. */
+/** One quiet row back to their own tree: "Your tree   20 gifts ›". */
 export function MyTreeRow({ tree, from }: { tree: MyTree; from: string }) {
   return (
-    <div className="pk-mine">
-      <span className="pk-label">Your tree</span>
-      <Link to={`/pamasko/${tree.code}`} onClick={() => trackEvent("pamasko_reopen", { from })}>
-        {possessive(tree.name)} tree <span>{tree.count ? giftsText(tree.count) : "No gifts yet"}</span>
-      </Link>
-    </div>
+    <Link className="pk-row" to={`/pamasko/${tree.code}`} aria-label={`Open ${possessive(tree.name)} tree`} onClick={() => trackEvent("pamasko_reopen", { from })}>
+      Your tree
+      <em>
+        {tree.count ? giftsText(tree.count) : "No gifts yet"}
+        <ChevronRight size={18} aria-hidden="true" />
+      </em>
+    </Link>
   );
 }
 

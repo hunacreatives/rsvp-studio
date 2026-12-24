@@ -106,10 +106,13 @@
 .pk-count b { color: var(--pk-ink); font-weight: 600; }
 
 /* the gifts and the time left: two plain lines under a hairline */
-.pk-lines { margin: 18px 0 0; padding-top: 16px; box-shadow: inset 0 1px 0 var(--pk-hair); }
-.pk-lines p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--pk-soft); }
-.pk-lines b { color: var(--pk-ink); font-weight: 600; }
 .pk-clock { font-variant-numeric: tabular-nums; }
+.pk-facts-line { margin: 2px 0 0; font-size: 16px; }
+.pk-facts-line b { color: var(--pk-ink); font-weight: 600; }
+.pk-under { margin: 2px 0 0; text-align: center; }
+.pk-row { display: flex; align-items: center; justify-content: space-between; margin: 26px 0 0; padding: 16px 14px 16px 18px; border-radius: 18px; background: var(--pk-fill); color: var(--pk-ink); text-decoration: none; font-weight: 600; font-size: 16px; }
+.pk-row em { display: inline-flex; align-items: center; gap: 2px; font-style: normal; font-weight: 500; font-size: 15px; color: var(--pk-soft); }
+.pk-row:active { background: var(--pk-fill-2); }
 
 /* buttons */
 .pk-actions { display: flex; gap: 10px; align-items: center; margin: 18px 0 8px; }
