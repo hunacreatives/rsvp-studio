@@ -169,30 +169,48 @@ function Done({ tree, from, onClose }: { tree: Tree; from: string; onClose: () =
   );
 }
 
-/** "Your turn": make your own tree with the name already in. One tap. Someone who already made a tree
- * in this browser (or has one saved to their account) is offered that tree instead, so a second tap
- * here doesn't quietly make them another one. */
-export function MakeYours({ name: initial, onSkip, title }: { name: string; onSkip?: () => void; title?: string }) {
-  const navigate = useNavigate();
+/** The tree this person already has (this browser's or their account's), preferring one under
+ * `name`; null when they have none, undefined while it's being checked (or when `enabled` is off). */
+export function useMyTree(name: string, enabled = true): { tree: MyTree | null | undefined; all: MyTree[] | null } {
   const { userId, ready } = useSignedIn();
-  const [name, setName] = useState(initial);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [mine, setMine] = useState<MyTree[] | null>(null);
-  const [another, setAnother] = useState(false);
-  const making = useRef(false);
-  const first = initial.trim().split(/\s+/)[0];
+  const [all, setAll] = useState<MyTree[] | null>(null);
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !enabled) return;
     let live = true;
     void ownTrees(!!userId)
-      .then((t) => live && setMine(t))
-      .catch(() => undefined);
+      .then((t) => live && setAll(t))
+      .catch(() => live && setAll([]));
     return () => {
       live = false;
     };
-  }, [ready, userId]);
-  const have = !another && mine?.length ? (treeNamed(mine, initial) ?? mine[0]) : null;
+  }, [ready, userId, enabled]);
+  const tree = all === null ? undefined : all.length ? (treeNamed(all, name) ?? all[0]) : null;
+  return { tree, all };
+}
+
+/** One quiet row, like "Your trees" on /pamasko: the way back to their own tree. */
+export function MyTreeRow({ tree, from }: { tree: MyTree; from: string }) {
+  return (
+    <div className="pk-mine">
+      <span className="pk-label">Your tree</span>
+      <Link to={`/pamasko/${tree.code}`} onClick={() => trackEvent("pamasko_reopen", { from })}>
+        {possessive(tree.name)} tree <span>{tree.count ? giftsText(tree.count) : "No gifts yet"}</span>
+      </Link>
+    </div>
+  );
+}
+
+/** "Your turn": make your own tree with the name already in. One tap. Someone who already has a tree
+ * gets the one row back to it instead (a second tree for another name is on /pamasko). */
+export function MakeYours({ name: initial, onSkip, title }: { name: string; onSkip?: () => void; title?: string }) {
+  const navigate = useNavigate();
+  const { userId } = useSignedIn();
+  const [name, setName] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const making = useRef(false);
+  const first = initial.trim().split(/\s+/)[0];
+  const { tree: have, all } = useMyTree(initial);
 
   const make = async () => {
     if (!name.trim()) return setError("Type your name first.");
@@ -202,7 +220,7 @@ export function MakeYours({ name: initial, onSkip, title }: { name: string; onSk
     setError(null);
     try {
       // the same name as a tree this person already has: that tree, not another one
-      const same = another ? null : treeNamed(mine ?? (await ownTrees(!!userId).catch(() => [])), name);
+      const same = treeNamed(all ?? (await ownTrees(!!userId).catch(() => [])), name);
       if (same) {
         trackEvent("pamasko_reopen", { from: "after_gift" });
         navigate(`/pamasko/${same.code}`);
@@ -228,21 +246,8 @@ export function MakeYours({ name: initial, onSkip, title }: { name: string; onSk
 
   if (have)
     return (
-      <div className="pk-make" style={{ textAlign: "left" }}>
-        <h3>{first ? `Your tree is waiting, ${first}!` : "Your tree is waiting!"}</h3>
-        <p>
-          You already made “{possessive(have.name)} tree”{have.count ? `, and it has ${giftsText(have.count)}` : ""}. Open it to share it again or see who's left you something.
-        </p>
-        <div className="pk-actions" style={{ marginBottom: 0 }}>
-          <Link className="pk-btn pk-btn-gold pk-btn-wide" to={`/pamasko/${have.code}`} onClick={() => trackEvent("pamasko_reopen", { from: "after_gift" })}>
-            Open my tree
-          </Link>
-        </div>
-        <p className="pk-small" style={{ textAlign: "center", margin: "12px 0 0" }}>
-          <button className="pk-link" style={{ fontWeight: 500, fontSize: 13 }} onClick={() => setAnother(true)}>
-            Make a new tree
-          </button>
-        </p>
+      <div style={{ textAlign: "left" }}>
+        <MyTreeRow tree={have} from="after_gift" />
         {skip}
       </div>
     );

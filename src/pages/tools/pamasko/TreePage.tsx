@@ -6,7 +6,7 @@ import { useSignedIn } from "../seating/cloud";
 import { claimTree, givenOn, giftsText, loadTree, myName, niceError, possessive, setLook, shortUrl, takeBack, treeUrl, untilText, type Given, type Tree } from "./api";
 import { SKY, PAROLS, PAROL_LABEL, TREE_COLORS, TREE_LABEL, type Look, type SceneGift } from "./looks";
 import type { PamaskoScene } from "./scene";
-import { MakeYours } from "./GiveSheet";
+import { MakeYours, MyTreeRow, useMyTree } from "./GiveSheet";
 import { EnterKey, KeyCard, NotifyCard } from "./KeyCard";
 import { copyText, LITE, useFirstScreen, watchBackdrop } from "./share";
 import { musicPage, toggleMusic, useMusic } from "./music";
@@ -42,6 +42,8 @@ export default function TreePage() {
   const page = useRef<HTMLDivElement>(null);
   useFirstScreen(page, [tree?.name, tree?.owner, tree?.open, tree === undefined]);
   const isNew = params.get("new") === "1";
+  // a visitor who already has a tree of their own: one row back to it, not another "make yours"
+  const { tree: myTree } = useMyTree(myName(), tree?.owner === false);
   // another tree in the same page ("Make yours" after a gift): nothing of the last one carries over
   const [shownCode, setShownCode] = useState(code);
   if (shownCode !== code) {
@@ -311,9 +313,11 @@ export default function TreePage() {
               >
                 <Gift size={20} /> {recent.length ? "Leave another" : "Leave a gift"}
               </button>
-              <Link className="pk-link" to="/pamasko" onClick={() => trackEvent("pamasko_make_yours", { from: "tree" })}>
-                Make yours
-              </Link>
+              {myTree === null && (
+                <Link className="pk-link" to="/pamasko" onClick={() => trackEvent("pamasko_make_yours", { from: "tree" })}>
+                  Make yours
+                </Link>
+              )}
             </div>
             {recent.length > 0 && (
               <p className="pk-small" style={{ margin: "4px 0 0" }}>
@@ -334,7 +338,7 @@ export default function TreePage() {
                 </button>
               </p>
             )}
-            {recent.length > 0 && <MakeYours name={myName()} />}
+            {myTree ? <MyTreeRow tree={myTree} from="tree" /> : myTree === null && recent.length > 0 && <MakeYours name={myName()} />}
           </>
         )}
         {!tree.owner && open && (
