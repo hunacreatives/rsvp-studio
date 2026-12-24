@@ -110,9 +110,8 @@
 .pk-facts-line { margin: 2px 0 0; font-size: 16px; }
 .pk-facts-line b { color: var(--pk-ink); font-weight: 600; }
 .pk-under { margin: 2px 0 0; text-align: center; }
-.pk-row { display: flex; align-items: center; justify-content: space-between; margin: 26px 0 0; padding: 16px 14px 16px 18px; border-radius: 18px; background: var(--pk-fill); color: var(--pk-ink); text-decoration: none; font-weight: 600; font-size: 16px; }
-.pk-row em { display: inline-flex; align-items: center; gap: 2px; font-style: normal; font-weight: 500; font-size: 15px; color: var(--pk-soft); }
-.pk-row:active { background: var(--pk-fill-2); }
+.pk-waiting { margin-top: 26px; }
+.pk-waiting .pk-btn-line { background: #fff; box-shadow: 0 1px 2px rgba(0, 7, 39, 0.06), inset 0 0 0 1px var(--pk-hair); }
 
 /* buttons */
 .pk-actions { display: flex; gap: 10px; align-items: center; margin: 18px 0 8px; }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ChevronRight, Gift } from "lucide-react";
+import { Gift } from "lucide-react";
 import Sheet from "./Sheet";
 import { trackEvent } from "@/lib/analytics";
 import { useSignedIn } from "../seating/cloud";
@@ -188,16 +188,18 @@ export function useMyTree(name: string, enabled = true): { tree: MyTree | null |
   return { tree, all };
 }
 
-/** One quiet row back to their own tree: "Your tree   20 gifts ›". */
-export function MyTreeRow({ tree, from }: { tree: MyTree; from: string }) {
+/** "Your tree is waiting": the way back to their own tree, one quiet button (the page's one big
+ * button stays the friend's "Leave a gift"). */
+export function TreeWaiting({ tree, name, from }: { tree: MyTree; name: string; from: string }) {
+  const first = name.trim().split(/\s+/)[0];
   return (
-    <Link className="pk-row" to={`/pamasko/${tree.code}`} aria-label={`Open ${possessive(tree.name)} tree`} onClick={() => trackEvent("pamasko_reopen", { from })}>
-      Your tree
-      <em>
-        {tree.count ? giftsText(tree.count) : "No gifts yet"}
-        <ChevronRight size={18} aria-hidden="true" />
-      </em>
-    </Link>
+    <div className="pk-make pk-waiting">
+      <h3>{first ? `Your tree is waiting, ${first}!` : "Your tree is waiting!"}</h3>
+      <p>{tree.count ? `“${possessive(tree.name)} tree” has ${giftsText(tree.count)} so far.` : `“${possessive(tree.name)} tree” is ready for its first gift.`}</p>
+      <Link className="pk-btn pk-btn-line pk-btn-wide" to={`/pamasko/${tree.code}`} onClick={() => trackEvent("pamasko_reopen", { from })}>
+        Open my tree
+      </Link>
+    </div>
   );
 }
 
@@ -248,7 +250,7 @@ export function MakeYours({ name: initial, onSkip, title }: { name: string; onSk
   if (have)
     return (
       <div style={{ textAlign: "left" }}>
-        <MyTreeRow tree={have} from="after_gift" />
+        <TreeWaiting tree={have} name={initial} from="after_gift" />
         {skip}
       </div>
     );

@@ -6,7 +6,7 @@ import { useSignedIn } from "../seating/cloud";
 import { claimTree, givenOn, giftsText, loadTree, myName, niceError, possessive, setLook, shortUrl, takeBack, treeUrl, untilText, type Given, type Tree } from "./api";
 import { SKY, PAROLS, PAROL_LABEL, TREE_COLORS, TREE_LABEL, type Look, type SceneGift } from "./looks";
 import type { PamaskoScene } from "./scene";
-import { MakeYours, MyTreeRow, useMyTree } from "./GiveSheet";
+import { MakeYours, TreeWaiting, useMyTree } from "./GiveSheet";
 import { EnterKey, KeyCard, NotifyCard } from "./KeyCard";
 import { copyText, LITE, useFirstScreen, watchBackdrop } from "./share";
 import { musicPage, toggleMusic, useMusic } from "./music";
@@ -342,7 +342,7 @@ export default function TreePage() {
                 </button>
               </p>
             )}
-            {myTree ? <MyTreeRow tree={myTree} from="tree" /> : myTree === null && recent.length > 0 && <MakeYours name={myName()} />}
+            {myTree ? <TreeWaiting tree={myTree} name={myName()} from="tree" /> : myTree === null && recent.length > 0 && <MakeYours name={myName()} />}
           </>
         )}
         {!tree.owner && open && (
