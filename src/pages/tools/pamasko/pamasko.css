@@ -296,6 +296,13 @@
 .pk-unwrap { display: block; margin: 10px auto; width: 180px; height: 180px; cursor: pointer; background: none; border: 0; animation: pk-wiggle 2.4s ease-in-out infinite; }
 @keyframes pk-wiggle { 0%, 80%, 100% { transform: rotate(0); } 85% { transform: rotate(-6deg); } 90% { transform: rotate(5deg); } 95% { transform: rotate(-3deg); } }
 .pk-unwrap.is-going { animation: pk-burst 0.5s ease-in forwards; }
+/* the closed gift, on a 100 × 100 grid like the bow's drawing: box, lid, band, then the bow on top */
+.pk-present { position: relative; display: block; width: 100%; height: 100%; }
+.pk-present > * { position: absolute; display: block; }
+.pk-present-box { left: 16%; top: 40%; width: 68%; height: 50%; border-radius: 7px; }
+.pk-present-lid { left: 12%; top: 30%; width: 76%; height: 14%; border-radius: 5px; filter: brightness(1.08); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.08); }
+.pk-present-band { left: 46%; top: 30%; width: 8%; height: 60%; background: #e8c27a; }
+.pk-present svg { inset: 0; width: 100%; height: 100%; overflow: visible; }
 @keyframes pk-burst { to { transform: scale(1.35); opacity: 0; } }
 
 /* landing */

@@ -102,21 +102,17 @@ export default function OpenFlow({ tree, getStill, palette, onClose, recap = fal
             <h2>{unwrapped ? `From ${l.from}` : "Tap to open"}</h2>
             {!unwrapped ? (
               <button className={`pk-unwrap${going ? " is-going" : ""}`} onClick={unwrap} aria-label={`Open gift ${at + 1}`}>
-                <svg viewBox="0 0 100 100" width="180" height="180" aria-hidden="true">
-                  <defs>
-                    <clipPath id="pk-box">
-                      <rect x="16" y="40" width="68" height="50" rx="4" />
-                    </clipPath>
-                  </defs>
-                  <foreignObject x="16" y="40" width="68" height="50" clipPath="url(#pk-box)">
-                    <div style={{ width: "100%", height: "100%", background: WRAP_SWATCH[l.wrap] }} />
-                  </foreignObject>
-                  <foreignObject x="12" y="30" width="76" height="14">
-                    <div style={{ width: "100%", height: "100%", borderRadius: 3, background: WRAP_SWATCH[l.wrap], filter: "brightness(1.08)" }} />
-                  </foreignObject>
-                  <rect x="46" y="30" width="8" height="60" fill="#e8c27a" />
-                  <path d="M50 30 C 36 12, 22 24, 48 30 M50 30 C 64 12, 78 24, 52 30" stroke="#e8c27a" strokeWidth="5" fill="none" strokeLinecap="round" />
-                </svg>
+                {/* the box and lid are plain boxes, so the wrap's own pattern shows; only the bow is drawn.
+                    (It used to be HTML inside the SVG, which Safari on iPhone puts in the wrong place and
+                    size: the lid came out small and off to the left.) */}
+                <span className="pk-present" aria-hidden="true">
+                  <i className="pk-present-box" style={{ background: WRAP_SWATCH[l.wrap] }} />
+                  <i className="pk-present-lid" style={{ background: WRAP_SWATCH[l.wrap] }} />
+                  <i className="pk-present-band" />
+                  <svg viewBox="0 0 100 100" width="180" height="180">
+                    <path d="M50 30 C 36 12, 22 24, 48 30 M50 30 C 64 12, 78 24, 52 30" stroke="#e8c27a" strokeWidth="5" fill="none" strokeLinecap="round" />
+                  </svg>
+                </span>
               </button>
             ) : (
               <div className="pk-letter">
