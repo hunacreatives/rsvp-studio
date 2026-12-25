@@ -37,9 +37,10 @@ export function bandOf(year: unknown): number | null {
   return age < 25 ? 0 : age < 35 ? 1 : age < 45 ? 2 : 3;
 }
 
+const close = (a: Person, b: Person) => Math.abs(a.band - b.band) <= 1;
 const wants = (a: Person, b: Person) => a.want === "any" || (a.want !== null && a.want === b.iam);
 /** The rules that never bend: both must want to meet the other, and be close in age. */
-export const canDate = (a: Person, b: Person) => wants(a, b) && wants(b, a) && Math.abs(a.band - b.band) <= 1;
+export const canDate = (a: Person, b: Person) => wants(a, b) && wants(b, a) && close(a, b);
 
 // what each hope looks for in the other person: calm, makes me laugh, brave, kind, big plans
 const HOPE: ((t: number[]) => number)[] = [(t) => t[4], (t) => t[2], (t) => t[0], (t) => t[3], (t) => (t[1] + t[5]) / 2];
@@ -56,7 +57,8 @@ const key = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
 /** Pairs people one to one. Whoever has the fewest possible matches chooses first, so fewer people are left over. */
 function pairUp(pool: Person[], ok: (a: Person, b: Person) => boolean): { pairs: [Person, Person][]; left: Person[] } {
-  const n = pool.length, options = new Array<number>(n).fill(0), mate = new Array<number>(n).fill(-1);
+  // dead: matched people whose partner has nobody else to go to. Without it a lopsided crowd takes minutes
+  const n = pool.length, options = new Array<number>(n).fill(0), mate = new Array<number>(n).fill(-1), dead = new Uint8Array(n);
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (ok(pool[i], pool[j])) { options[i]++; options[j]++; }
   const order = pool.map((_, i) => i).sort((a, b) => options[a] - options[b] || (pool[a].id < pool[b].id ? -1 : 1));
   const best = (i: number, free: (j: number) => boolean) => {
@@ -75,8 +77,11 @@ function pairUp(pool: Person[], ok: (a: Person, b: Person) => boolean): { pairs:
     if (mate[i] >= 0) continue;
     for (const j of order) {
       if (mate[j] < 0 || !ok(pool[i], pool[j])) continue;
-      const old = mate[j], other = best(old, (k) => mate[k] < 0 && k !== i);
+      const old = mate[j];
+      if (dead[old]) continue;
+      const other = best(old, (k) => mate[k] < 0 && k !== i);
       if (other >= 0) { join(i, j); join(old, other); break; }
+      if (!ok(pool[old], pool[i])) dead[old] = 1;
     }
   }
   const pairs: [Person, Person][] = [], left: Person[] = [];
@@ -89,7 +94,7 @@ export function makeMeets(people: Person[], met: [string, string][] = []): { mee
   const before = new Set(met.map(([a, b]) => key(a, b)));
   const fresh = (a: Person, b: Person) => !before.has(key(a.id, b.id));
   const dates = pairUp(people.filter((p) => p.kind === "date"), (a, b) => fresh(a, b) && canDate(a, b));
-  const friends = pairUp([...people.filter((p) => p.kind === "friend"), ...dates.left.filter((p) => p.backup)], fresh);
+  const friends = pairUp([...people.filter((p) => p.kind === "friend"), ...dates.left.filter((p) => p.backup)], (a, b) => fresh(a, b) && close(a, b));
   const meets: Meet[] = [
     ...dates.pairs.map((p) => ({ kind: "date" as const, people: p.map((x) => x.id) })),
     ...friends.pairs.map((p) => ({ kind: "friend" as const, people: p.map((x) => x.id) })),
@@ -99,7 +104,7 @@ export function makeMeets(people: Person[], met: [string, string][] = []): { mee
   const byId = new Map(people.map((p) => [p.id, p]));
   for (const p of friends.left) {
     const spot = meets
-      .filter((m) => m.kind === "friend" && m.people.length === 2 && m.people.every((id) => fresh(p, byId.get(id)!)))
+      .filter((m) => m.kind === "friend" && m.people.length === 2 && m.people.every((id) => fresh(p, byId.get(id)!) && close(p, byId.get(id)!)))
       .map((m) => ({ m, v: m.people.reduce((x, id) => x + fit(p, byId.get(id)!), 0) }))
       .sort((a, b) => b.v - a.v)[0];
     if (spot) spot.m.people.push(p.id); else left.push(p.id);

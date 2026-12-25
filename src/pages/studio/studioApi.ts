@@ -679,7 +679,7 @@ export async function loadQuizUsage(): Promise<QuizUsage | null> {
 }
 
 // The match on January 1 (supabase/quiz-2027-meet.sql). Numbers only: no names, emails or handles ever come here.
-export type QuizMeet = { joined: number; waiting: number; date: number; friend: number; women: number; men: number; nonbinary: number; bands: number[]; meets: number; both_yes: number; left_over: number; reported: number; unsent: number };
+export type QuizMeet = { joined: number; waiting: number; date: number; friend: number; women: number; men: number; nonbinary: number; bands: number[]; meets: number; both_yes: number; left_over: number; reported: number; unsent: number; failed?: number };
 
 /** null = the SQL hasn't been run yet. */
 export async function loadQuizMeet(): Promise<QuizMeet | null> {

@@ -15,7 +15,7 @@ const check = (name: string, P: Person[], met: [string, string][] = []) => {
     const g = m.people.map((i) => by.get(i)!);
     g.forEach((p) => seen.set(p.id, (seen.get(p.id) ?? 0) + 1));
     if (m.kind === "date") { is(`${name}: a date is two people`, g.length === 2); is(`${name}: both want to meet each other, close in age`, canDate(g[0], g[1]) && g.every((p) => p.kind === "date")); }
-    else { is(`${name}: friends are 2 or 3`, g.length === 2 || g.length === 3); is(`${name}: nobody gets a friend without asking`, g.every((p) => p.kind === "friend" || p.backup)); }
+    else { is(`${name}: friends are 2 or 3`, g.length === 2 || g.length === 3); is(`${name}: nobody gets a friend without asking`, g.every((p) => p.kind === "friend" || p.backup)); is(`${name}: friends are close in age`, m.people.every((i) => Math.abs(by.get(i)!.band - g[g.length - 1].band) <= 1) && (g.length === 3 || Math.abs(g[0].band - g[1].band) <= 1)); }
     g.forEach((a) => g.forEach((b) => is(`${name}: nobody meets twice`, a === b || !old.has(a.id + b.id))));
   }
   left.forEach((i) => seen.set(i, (seen.get(i) ?? 0) + 1));
@@ -25,6 +25,7 @@ const check = (name: string, P: Person[], met: [string, string][] = []) => {
   return { meets, left };
 };
 check("empty", []); check("one", crowd(1)); check("two", crowd(2)); check("three", crowd(3)); check("30", crowd(30)); check("300", crowd(300)); check("300, 75% men", crowd(300, 0.75));
+check("5000, 75% women", crowd(5000, 0.25));
 const P = crowd(3000), r = check("3000", P);
 check("second round", P.slice(0, 900), r.meets.flatMap((m) => m.people.flatMap((a, i) => m.people.slice(i + 1).map((b) => [a, b] as [string, string]))));
 const f = (id: string): Person => ({ id, kind: "friend", backup: false, band: 0, iam: null, want: null, hope: 0, country: "PH", t: [0, 0, 0, 0, 0, 0, 0] });
@@ -34,10 +35,15 @@ is("2007 is in, 2008 is out", bandOf(2007) === 0 && bandOf(2008) === null && ban
 is("handles", cleanHandle(" @Ana.Reyes ") === "ana.reyes" && cleanHandle("https://www.instagram.com/ana_r/?hl=en") === "ana_r" && cleanHandle("https://tiktok.com/@ana") === "ana" && cleanHandle("ana reyes") === null && cleanHandle("<b>") === null && cleanHandle("...") === null);
 is("rounds", nextRound(Date.parse("2026-12-28T00:00:00Z"))?.round === 1 && nextRound(Date.parse("2027-01-01T04:00:00Z"))?.round === 2 && nextRound(Date.parse("2027-01-06T00:00:00Z")) === null);
 // every moment of one person's page
-const at = (d: string) => Date.parse(d + ":00Z"), other = { n: "Brave One", band: 1, country: "PH", hope: 0, net: null, handle: null };
+const old20 = { ...f("a"), band: 0 }, old50 = { ...f("b"), band: 3 };
+is("20 and 50 are not made friends", makeMeets([old20, old50]).left.length === 2);
+const at = (d: string) => Date.parse(d + ":00Z"), other = { ref: "x", n: "Brave One", band: 1, country: "PH", hope: 0, net: null, handle: null };
 const v = (x: Partial<View> = {}): View => ({ me: "Calm One", kind: "date", reported: false, first: false, confirmed: at("2026-12-29T00:00"), group: null, ...x });
 const g = (round: number, answer: "yes" | "no" | null, people: NonNullable<View["group"]>["people"] = [other]): View["group"] => ({ id: 5, round, kind: "date", answer, people });
 const see = (what: string, x: View, when: string, want: string, next: string | null) => { const s = stateOf(x, at(when)); is(`${what}: ${s.state}/${s.next?.day ?? null}, expected ${want}/${next}`, s.state === want && (s.next?.day ?? null) === next); if (s.state === "match" || s.state === "yes") is(`${what}: no handle`, !JSON.stringify(s).includes("ben")); };
+see("not confirmed yet", v({ confirmed: null }), "2026-12-30T00:00", "confirm", "January 1");
+see("not confirmed at noon", v({ confirmed: null }), "2027-01-01T05:00", "confirm", "January 5");
+see("never confirmed", v({ confirmed: null }), "2027-01-06T00:00", "none", null);
 see("before", v(), "2026-12-30T00:00", "in", "January 1");
 see("made, not open yet", v({ group: g(1, null) }), "2027-01-01T11:59", "in", "January 1");
 see("open", v({ group: g(1, null) }), "2027-01-01T12:00", "match", "January 5");

@@ -3,22 +3,23 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { clean } from "./_lib/email.js";
-import { emailProblem } from "./_lib/email-check.js";
+import { emailProblem, inbox } from "./_lib/email-check.js";
 import { bandOf, cleanHandle, makeMeets, nextRound, ROUNDS, WIPE, type Person } from "./_lib/quiz-2027-meet.js";
 import { stateOf, type View } from "./_lib/quiz-2027-meet-state.js";
-import { meetMail } from "./_lib/quiz-2027-meet-mail.js";
+import { goneMail, meetMail } from "./_lib/quiz-2027-meet-mail.js";
 import { quizConfirm, quizPerson } from "./_lib/quiz-2027-report.js";
 import { captureError } from "./_lib/sentry.js";
 import { FROM, makeSendMail, STUDIO_INBOX } from "./_lib/support-mail.js";
 
 // The 2027 quiz, "Meet your match on January 1" (supabase/quiz-2027-meet.sql).
 //   POST { op: "join", … }                → saves a place and emails the confirm link with their report
-//   POST { op: "me", key }                → what this person may see now (opening the link confirms the email)
+//   POST { op: "me", key }                → what this person may see now. Opening the link changes nothing
+//   POST { op: "confirm", key }           → "yes, this is me": now they are in
 //   POST { op: "answer", key, group, yes } → yes or no to a match
-//   POST { op: "report", key, group, who } → hides that person at once, for everyone
+//   POST { op: "report", key, group, ref } → after both said yes: that person is out at once, for everyone
 //   POST { op: "leave", key }             → deletes this person
 //   POST { op: "remove", net, handle }    → "this is my handle, take it off", no account needed
-//   GET  (Vercel Cron, every minute)      → makes the matches when sign-ups close, sends what is due, deletes it all on Jan 31
+//   GET  (Vercel Cron, every minute)      → makes the matches when sign-ups close, sends what is due, tells us how it went, deletes it all on Jan 31
 //
 // The key in an email is the person's id with our signature, so it cannot be guessed. A handle leaves
 // this server only when both people said yes. Nobody checks anything by hand.
@@ -31,11 +32,13 @@ const BATCH = 400, SEND_UNTIL = 45_000;
 // the same scramble as api/quiz-2027.ts, so one address has one daily limit across both
 const scramble = (v: string) => createHash("sha256").update(`quiz-2027:${v}:${process.env.SUPABASE_SERVICE_ROLE_KEY ?? ""}`).digest("hex").slice(0, 40);
 const sign = (id: string) => createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY ?? "").update(`quiz-2027-meet:${id}`).digest("hex").slice(0, 32);
+const mailKey = (email: string) => scramble(`mail:${inbox(email)}`);
 const linkOf = (id: string) => `${SITE}?m=${id}.${sign(id)}`;
 function idOf(key: unknown): string | null {
   const m = /^([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.([0-9a-f]{32})$/.exec(typeof key === "string" ? key : "");
   return m && timingSafeEqual(Buffer.from(m[2]), Buffer.from(sign(m[1]))) ? m[1] : null;
 }
+const block = async (key: string) => { const { error } = await supabaseAdmin.from("quiz2027_meet_blocked").upsert({ key }); if (error) throw error; };
 const count = (event: string) => supabaseAdmin.rpc("quiz2027_count", { p_event: event }).then(() => undefined, () => undefined);
 async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await supabaseAdmin.rpc(fn, args);
@@ -59,24 +62,29 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (body.op === "remove") {
       const handle = cleanHandle(body.handle), net = body.net === "tiktok" ? "tiktok" : "instagram";
       if (!handle) return no(400, "Please check the handle.");
-      const ok = await rpc<boolean>("quiz2027_meet_takedown", { p_net: net, p_handle: handle, p_key: scramble(`${net}:${handle}`), p_ip: ip });
-      return ok ? res.status(200).json({ ok: true }) : no(429, `Too many today. Email ${STUDIO_INBOX} and we will help.`);
+      if (Date.now() >= WIPE) return res.status(200).json({ ok: true }); // nobody is in the match any more, and we keep nothing
+      const gone = await rpc<{ emails: string[] } | null>("quiz2027_meet_takedown", { p_net: net, p_handle: handle, p_key: scramble(`${net}:${handle}`), p_ip: ip });
+      if (!gone) return no(429, `Too many today. Email ${STUDIO_INBOX} and we will help.`);
+      const m = goneMail(handle);
+      for (const to of gone.emails) await sendMail({ from: FROM, to, replyTo: STUDIO_INBOX, subject: m.subject, html: m.html, text: plain(m.html) }).catch((e) => captureError(e, "quiz-2027 meet gone"));
+      return res.status(200).json({ ok: true });
     }
     const id = idOf(body.key);
     if (!id) return no(400, "This link does not work. Open the one in your email.");
     const group = Number.isInteger(body.group) ? body.group : -1;
     if (body.op === "answer") {
-      const now = Date.now(), open = ROUNDS.some((r) => now >= r.open && now < r.until);
-      if (open && typeof body.yes === "boolean" && (await rpc<boolean>("quiz2027_meet_answer", { p_id: id, p_group: group, p_yes: body.yes })) && body.yes) await sendDue(20, Date.now() + 8000).catch((e) => captureError(e, "quiz-2027 meet both"));
+      const now = Date.now(), open = ROUNDS.find((r) => now >= r.open && now < r.until);
+      if (open && typeof body.yes === "boolean" && (await rpc<boolean>("quiz2027_meet_answer", { p_id: id, p_group: group, p_yes: body.yes, p_round: open.round })) && body.yes) await sendDue(3, Date.now() + 8000, group as number).catch((e) => captureError(e, "quiz-2027 meet both"));
     } else if (body.op === "report") {
-      const who = await rpc<{ net: string; handle: string } | null>("quiz2027_meet_report", { p_id: id, p_group: group, p_who: Number.isInteger(body.who) ? body.who : 0 });
-      if (who) await supabaseAdmin.from("quiz2027_meet_blocked").upsert({ key: scramble(`${who.net}:${who.handle}`) });
+      const who = await rpc<{ net: string; handle: string; email: string } | null>("quiz2027_meet_report", { p_id: id, p_group: group, p_ref: clean(body.ref, 12) });
+      if (who) { await block(scramble(`${who.net}:${who.handle}`)); await block(mailKey(who.email)); }
     } else if (body.op === "leave") {
-      const { error } = await supabaseAdmin.from("quiz2027_meet_people").delete().eq("id", id);
-      if (error) throw error;
+      // after a match, the same person cannot come back under another handle and meet the same people again
+      const left = await rpc<{ email: string | null; met: boolean }>("quiz2027_meet_leave", { p_id: id });
+      if (left.email && left.met) await block(mailKey(left.email));
       return res.status(200).json({ state: "gone" });
-    } else if (body.op !== "me") return no(400, SORRY);
-    const view = await rpc<View | null>("quiz2027_meet_view", { p_id: id });
+    } else if (body.op !== "me" && body.op !== "confirm") return no(400, SORRY);
+    const view = await rpc<View | null>(body.op === "confirm" && nextRound(Date.now()) ? "quiz2027_meet_view" : "quiz2027_meet_see", { p_id: id });
     if (!view) return res.status(200).json({ state: "gone" });
     const state = stateOf(view, Date.now());
     if (view.first) await count("meet_in");
@@ -103,18 +111,18 @@ async function join(body: Record<string, unknown>, ip: string | null, res: Verce
   if (problem) return no(400, problem);
 
   // two emails a day for each address, so nobody can use us to flood somebody else's inbox
-  const claim = await rpc<{ id?: number; stop?: string }>("quiz2027_claim", { p_email: scramble(email), p_ip: ip, p_was: "match", p_me: person.me });
+  const claim = await rpc<{ id?: number; stop?: string }>("quiz2027_claim", { p_email: scramble(inbox(email)), p_ip: ip, p_was: "match", p_me: person.me });
   if (claim.stop) return no(429, claim.stop === "email" ? "We already emailed you today. Please check your spam folder." : "Too many people from this network right now. Please try again in an hour.");
   const release = () => supabaseAdmin.rpc("quiz2027_release", { p_id: claim.id });
   try {
     const seat = await rpc<{ id?: string; known?: boolean; stop?: string }>("quiz2027_meet_join", {
-      p: { email, net, handle, kind, backup: kind === "date" && body.backup === true, band, iam: kind === "date" ? iam : null, want: kind === "date" ? want : null, hope: body.hope, country: person.country, me: person.me, t: person.t },
+      p: { email, net, handle, kind, backup: kind === "date" && body.backup === true, band, iam: kind === "date" ? iam : null, want: kind === "date" ? want : null, hope: body.hope, country: person.country, me: person.me, t: person.t, mail_key: mailKey(email) },
       p_key: scramble(`${net}:${handle}`), p_ip: ip,
     });
     if (!seat.id) {
+      // this try counts, so nobody can go through a list of people. A handle that is already in is never mentioned at all
+      if (seat.stop === "blocked") return no(409, `You cannot join the match with these details. Email ${STUDIO_INBOX} if this is a mistake.`);
       await release();
-      if (seat.stop === "handle") return no(409, `That handle is already in. If it is yours and you did not add it, remove it at thersvpstudio.com/2027?remove=1`);
-      if (seat.stop === "blocked") return no(409, `That handle cannot join. Email ${STUDIO_INBOX} if this is a mistake.`);
       return no(429, seat.stop === "email" ? "We just emailed you. Please check your spam folder." : "Too many people from this network right now. Please try again in an hour.");
     }
     const mail = quizConfirm(answers, linkOf(seat.id), round.day);
@@ -130,18 +138,19 @@ async function join(body: Record<string, unknown>, ip: string | null, res: Verce
 }
 
 /** Sends the emails that are due. A failed one is taken again after 3 minutes; Resend drops a repeat with the same key. */
-async function sendDue(limit: number, until: number) {
-  type Due = { person_id: string; round: number; what: "match" | "none" | "both"; email: string; me: string; kind: "date" | "friend"; others: string[] };
-  const list = (await rpc<Due[]>("quiz2027_meet_due", { p_limit: limit })) ?? [], done: Pick<Due, "person_id" | "round" | "what">[] = [], errors: string[] = [];
+async function sendDue(limit: number, until: number, group: number | null = null) {
+  type Due = { person_id: string; round: number; what: "match" | "none" | "both" | "third"; email: string; me: string; kind: "date" | "friend"; others: string[] };
+  const list = (await rpc<Due[]>("quiz2027_meet_due", { p_limit: limit, p_group: group })) ?? [], done: Pick<Due, "person_id" | "round" | "what">[] = [], errors: string[] = [];
   let i = 0;
   const worker = async () => {
     while (i < list.length && Date.now() < until) {
       const d = list[i++];
       try {
-        // the others left or were reported before this went out: nothing to announce, and the page says so
-        if (d.what === "none" || d.others.length) {
-          const m = meetMail(d.what, { round: d.round, kind: d.kind, me: d.me, others: d.others, link: linkOf(d.person_id) });
-          await sendMail({ from: FROM, to: d.email, replyTo: STUDIO_INBOX, subject: m.subject, html: m.html, text: plain(m.html) }, `quiz-2027-meet-${d.what}-${d.round}-${d.person_id}`);
+        // their match left before this went out: they still hear from us. With nobody left who said yes, there is nothing to say
+        const what = d.what === "match" && !d.others.length ? "none" : d.what;
+        if (what === "none" || d.others.length) {
+          const m = meetMail(what, { round: d.round, kind: d.kind, me: d.me, others: d.others, link: linkOf(d.person_id) });
+          await sendMail({ from: FROM, to: d.email, replyTo: STUDIO_INBOX, subject: m.subject, html: m.html, text: plain(m.html) }, `quiz-2027-meet-${what}-${d.round}-${d.person_id}`);
           if (d.what === "both") await count("meet_both");
         }
         done.push({ person_id: d.person_id, round: d.round, what: d.what });
@@ -154,6 +163,11 @@ async function sendDue(limit: number, until: number) {
   if (done.length) await rpc("quiz2027_meet_sent", { p: done });
   return { due: list.length, sent: done.length, errors };
 }
+
+/** A short note to our own inbox. The key sends each one once, even though the job runs every minute. */
+const tell = (key: string, subject: string, text: string) =>
+  sendMail({ from: FROM, to: STUDIO_INBOX, subject, html: `<p style="font:16px/1.5 Georgia,serif">${text}</p>`, text }, `quiz-2027-meet-note-${key}`).then(() => undefined, (e) => captureError(e, "quiz-2027 meet note"));
+const NOTE = 30 * 60_000;
 
 async function cron(req: VercelRequest, res: VercelResponse) {
   const secret = process.env.CRON_SECRET;
@@ -172,15 +186,27 @@ async function cron(req: VercelRequest, res: VercelResponse) {
       const { data, error } = await supabaseAdmin.from("quiz2027_meet_rounds").select("round").eq("round", round.round).maybeSingle();
       if (error) throw error;
       if (!data) {
-        const pool = await rpc<{ people: Person[]; met: [string, string][] }>("quiz2027_meet_pool"), r = makeMeets(pool.people, pool.met);
-        if (await rpc<boolean>("quiz2027_meet_save", { p_round: round.round, p_meets: r.meets, p_left: r.left, p_open: new Date(round.open).toISOString() })) made = { meets: r.meets.length, left: r.left.length };
+        if (now > round.close + 10 * 60_000) await tell(`late-${round.round}`, `2027 match: ${round.day} is not ready yet`, `The matches for ${round.day} should have been made at noon, Manila time, and they are not there yet. The job tries again every minute. If no second email says they are ready, ask Claude to look at it.`);
+        const pool = await rpc<{ people: Person[]; twice: string[]; met: [string, string][] }>("quiz2027_meet_pool"), r = makeMeets(pool.people, pool.met);
+        r.left.push(...pool.twice);
+        if (await rpc<boolean>("quiz2027_meet_save", { p_round: round.round, p_meets: r.meets, p_left: r.left, p_open: new Date(round.open).toISOString() })) {
+          made = { meets: r.meets.length, left: r.left.length };
+          await tell(`made-${round.round}`, `2027 match: ${round.day} is ready`, `${made.meets} matches are made, and ${made.left} people have nobody this time. Everyone gets their email at 8 PM, Manila time.`);
+        }
       }
     }
     const mail = await sendDue(BATCH, now + SEND_UNTIL);
+    if (round && now >= round.open + NOTE && now < round.open + NOTE + 5 * 60_000) {
+      const { count: waiting, error } = await supabaseAdmin.from("quiz2027_meet_mail").select("person_id", { count: "exact", head: true }).eq("round", round.round).is("sent_at", null);
+      if (error) throw error;
+      await tell(`sent-${round.round}`, `2027 match: ${waiting ? `${waiting} emails still waiting` : "all emails are out"}`, waiting ? `It is 8:30 PM and ${waiting} emails for ${round.day} have not gone out yet. The job keeps trying for about 3 hours.` : `It is 8:30 PM and every email for ${round.day} has gone out.`);
+    }
     if (mail.errors.length) await captureError(new Error(`${mail.errors.length} match emails failed: ${mail.errors[0]}`), "quiz-2027 meet mail");
     return res.status(200).json({ made, ...mail });
   } catch (err) {
     await captureError(err, "quiz-2027 meet cron");
+    const why = err instanceof Error ? err.message : String(err);
+    await tell(`error-${Math.floor(now / 3_600_000)}`, "2027 match: something failed", `The match job stopped with this error: ${why.replace(/[<>&]/g, " ")}. It tries again every minute. You get this email at most once an hour.`);
     return res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
   }
 }

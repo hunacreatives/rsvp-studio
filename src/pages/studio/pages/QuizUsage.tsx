@@ -51,7 +51,7 @@ function Match() {
     { label: "In for the match", value: m.joined, sub: `${n(m.waiting)} still to confirm their email` },
     { label: "Want a date", value: m.date, sub: `${n(m.women)} women, ${n(m.men)} men, ${n(m.nonbinary)} non-binary` },
     { label: "Want a friend", value: m.friend, sub: "some dates also take a friend" },
-    m.meets ? { label: "Both said yes", value: m.both_yes, sub: `of ${plural(m.meets, "match", "matches")}, ${n(m.left_over)} without one` } : { label: "Reported", value: m.reported, sub: "hidden automatically" },
+    m.meets ? { label: "Both said yes", value: m.both_yes, sub: `of ${plural(m.meets, "match", "matches")}, ${n(m.left_over)} without one` } : { label: "Reported", value: m.reported, sub: "taken out automatically" },
   ];
   return (
     <div className="space-y-3">
@@ -66,7 +66,7 @@ function Match() {
         ))}
       </div>
       <p className="text-[13px] text-[var(--slate)]">
-        {few ? `We need more ${few}: post for them next. ` : ""}Ages: {AGES.map((a, i) => `${a}: ${n(m.bands[i] ?? 0)}`).join(" · ")}.{m.unsent ? ` ${plural(m.unsent, "email")} still going out.` : ""}
+        {few ? `We need more ${few}: post for them next. ` : ""}Ages: {AGES.map((a, i) => `${a}: ${n(m.bands[i] ?? 0)}`).join(" · ")}.{m.unsent ? ` ${plural(m.unsent, "email")} still going out.` : ""}{m.failed ? ` ${plural(m.failed, "email")} could not be sent.` : ""}
       </p>
     </div>
   );

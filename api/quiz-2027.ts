@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { clean } from "./_lib/email.js";
-import { emailProblem } from "./_lib/email-check.js";
+import { emailProblem, inbox } from "./_lib/email-check.js";
 import { quizPlace, quizReport } from "./_lib/quiz-2027-report.js";
 import { captureError } from "./_lib/sentry.js";
 import { FROM, makeSendMail, STUDIO_INBOX } from "./_lib/support-mail.js";
@@ -72,7 +72,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!report) return res.status(400).json({ error: "Something went wrong. Please play again." });
 
   const ip = String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim();
-  const { data, error } = await supabaseAdmin.rpc("quiz2027_claim", { p_email: scramble(email), p_ip: ip ? scramble(ip) : null, p_was: report.was, p_me: report.me });
+  const { data, error } = await supabaseAdmin.rpc("quiz2027_claim", { p_email: scramble(inbox(email)), p_ip: ip ? scramble(ip) : null, p_was: report.was, p_me: report.me });
   if (error) {
     await captureError(error, "quiz-2027 claim");
     return res.status(500).json({ error: "We could not send it. Please try again in a minute." });

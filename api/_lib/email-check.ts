@@ -67,3 +67,9 @@ export async function emailProblem(raw: string): Promise<string | null> {
   const domain = raw.trim().toLowerCase().split("@")[1];
   return (await canReceive(domain)) ? null : "That email domain can’t receive mail. Please check the spelling.";
 }
+
+/** One name for one inbox: ana+quiz@gmail.com and a.n.a@gmail.com both arrive at ana@gmail.com. For limits only, never to send to. */
+export function inbox(email: string): string {
+  const [name, host] = email.split("@"), n = name.split("+")[0];
+  return /^(gmail|googlemail)\.com$/.test(host) ? `${n.replace(/\./g, "")}@gmail.com` : `${n}@${host}`;
+}

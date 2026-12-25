@@ -4,12 +4,13 @@
 import fs from "node:fs"; import { execFileSync as run } from "node:child_process";
 const at = (p) => new URL(p, import.meta.url).pathname, src = (f) => fs.readFileSync(at("src/" + f), "utf8"), W = process.argv[2];
 const Q = new Function(["rig.js", "kit.js", "a26.js", "a27.js", "six.js", "data.js", "roster.js", "copy.js", "who.js"].map(src).join("\n") + ";return{ALL:[...FIVE,...Y26,...Y27],A27,slug}")();
-const N = "#25265e", C = (n) => Q.ALL.find((c) => c.name == "The " + n), T = { Dancer: 0.3, "Famous One": 3, "Creative One": 2, Traveler: 3.4 };
+// left out of the grey shapes at the sides: their outlines look like something else
+const N = "#25265e", C = (n) => Q.ALL.find((c) => c.name == "The " + n), T = { "One Who Says No": 2.9, Dancer: 1, "Famous One": 3, "Creative One": 2, Traveler: 3.4 };
 const who = (n, x, h, cls = "", bottom = 26) => `<div class="c ${cls}" style="left:${x}px;height:${h}px;width:${(h * 400) / 430}px;bottom:${bottom}px">${C(n).draw(T[n] ?? 1.2)}</div>`;
 const ink = (bg) => (bg == N ? "#fff" : N);
-const general = `<section style="background:#ffd36b;color:${N}"><h1 style="font-size:78px;top:44px">Who will you be<br>in 2027?</h1>${who("Runner", 118, 330, "", 14)}${who("Learner", 358, 350, "", 14)}${who("Traveler", 600, 400, "", 14)}${who("Rich One", 846, 350, "", 14)}${who("Dancer", 1080, 330, "", 14)}</section>`;
-const card = (n) => { const bg = C(n).bg, size = Math.min(100, Math.floor(1130 / (n.length + 4))), side = Q.A27.map((c) => c.n).filter((m) => m != n && C(m).bg != bg), i = Q.A27.findIndex((c) => c.n == n);
-  return `<section class="${bg == N ? "dk" : ""}" style="background:${bg};color:${ink(bg)}"><h2>In 2027, I will be</h2><h1 style="font-size:${size}px;top:${Math.round(136 - size * 0.58)}px">The ${n}</h1>${who(side[(i * 5 + 2) % side.length], 170, 330, "s")}${who(side[(i * 7 + 9) % side.length], 1030, 330, "s")}<b class="q" style="left:170px">?</b><b class="q" style="left:1030px">?</b>${who(n, 600, n == "Free One" ? 350 : 420, "", 56)}<p>Who will you be?</p></section>`; };
+const general = `<section style="background:#ffd36b;color:${N}"><h1 style="font-size:78px;top:44px">Who will you be<br>in 2027?</h1>${who("Runner", 134, 330, "", 14)}${who("Learner", 360, 350, "", 14)}${who("Traveler", 584, 400, "", 14)}${who("Kind One", 814, 350, "", 14)}${who("Dancer", 1026, 330, "", 14)}</section>`;
+const card = (n) => { const bg = C(n).bg, size = Math.min(100, Math.floor(1130 / (n.length + 4))), side = Q.A27.map((c) => c.n).filter((m) => m != n && !["Focused One", "Early One", "One Who Says No"].includes(m) && C(m).bg != bg), i = Q.A27.findIndex((c) => c.n == n), l = (i * 5 + 2) % side.length, r = (i * 7 + 9) % side.length;
+  return `<section class="${bg == N ? "dk" : ""}" style="background:${bg};color:${ink(bg)}"><h2>In 2027, I will be</h2><h1 style="font-size:${size}px;top:${Math.round(136 - size * 0.58)}px">The ${n}</h1>${who(side[l], 170, 330, "s")}${who(side[r == l ? (r + 1) % side.length : r], 1030, 330, "s")}<b class="q" style="left:170px">?</b><b class="q" style="left:1030px">?</b>${who(n, 600, n == "Free One" ? 350 : 420, "", n == "Famous One" ? 74 : 56)}<p>Who will you be?</p></section>`; };
 const cards = [["preview", general], ...Q.A27.map((c) => [Q.slug(c.n), card(c.n)])];
 fs.mkdirSync(at("../public/2027/p"), { recursive: true });
 for (let k = 0; k < cards.length; k += 7) {
