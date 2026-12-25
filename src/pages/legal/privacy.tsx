@@ -6,7 +6,7 @@ export default function Privacy() {
   return (
     <LegalLayout
       title="Privacy Policy"
-      lastUpdated="November 11, 2026"
+      lastUpdated="December 25, 2026"
       intro={
         <p>
           The RSVP Studio (&ldquo;we,&rdquo; &ldquo;us&rdquo;) is a digital event design studio and a brand of
@@ -53,8 +53,20 @@ export default function Privacy() {
           email. Then we receive your email address and the options you chose (never the words you typed), use
           them to write and send that one email, and do not add you to any list. We keep a scrambled copy of the
           address and of your network address, which we use only to stop repeated sending, and delete both after
-          the campaign ends. If you put yourself on the map, we keep your character, the kind of match you are
-          looking for and the country you choose, with nothing that says who you are. We also count how many people reach each page, without names or answers.
+          the campaign ends. If you put yourself on the map, we keep your character
+          and the country you choose, with nothing that says who you are. We also count how many people reach each page, without names or answers.
+        </p>
+        <p>
+          <strong>The 2027 match.</strong> This is optional and only for people who are 18 or older. If you join, we
+          keep your email address, your Instagram or TikTok handle, your age group (not your birth year), your
+          country, your character and scores from the quiz, and what kind of person you hope to meet. If you ask
+          for a date, we also keep your gender and the gender you hope to meet. That is sensitive information: we
+          use it only with your consent, only to find your match, and we never show it to anyone or use it for
+          ads. Your match first sees your character, age group, country and what you are hoping for. They see your
+          handle only if you both say yes. You can leave at any time from the link in your emails, which deletes
+          all of this right away, and anyone can take their own handle off at{" "}
+          <a href="/2027?remove=1">thersvpstudio.com/2027?remove=1</a>. Everything about the match is deleted on
+          January 31, 2027.
         </p>
         <p>
           <strong>Technical data.</strong> Our hosting and security services log standard data such as IP

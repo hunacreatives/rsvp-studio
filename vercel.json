@@ -275,11 +275,18 @@
     {
       "path": "/api/pamasko-midnight",
       "schedule": "* * 24,25 12 *"
+    },
+    {
+      "path": "/api/quiz-2027-meet",
+      "schedule": "* * 1-9,31 1 *"
     }
   ],
   "functions": {
     "api/pamasko-midnight.ts": {
       "maxDuration": 60
+    },
+    "api/quiz-2027-meet.ts": {
+      "maxDuration": 300
     },
     "api/template-ai.ts": {
       "maxDuration": 60

@@ -678,6 +678,16 @@ export async function loadQuizUsage(): Promise<QuizUsage | null> {
   return data as QuizUsage;
 }
 
+// The match on January 1 (supabase/quiz-2027-meet.sql). Numbers only: no names, emails or handles ever come here.
+export type QuizMeet = { joined: number; waiting: number; date: number; friend: number; women: number; men: number; nonbinary: number; bands: number[]; meets: number; both_yes: number; left_over: number; reported: number; unsent: number };
+
+/** null = the SQL hasn't been run yet. */
+export async function loadQuizMeet(): Promise<QuizMeet | null> {
+  const { data, error } = await supabase.rpc("studio_quiz2027_meet");
+  if (error) return null;
+  return data as QuizMeet;
+}
+
 export type BunotDetail = {
   code: string; open_link: boolean; venue: string | null; budget: number | null; weekly_budget: number | null; note: string | null;
   themes: { date?: string; theme?: string }[]; revealed_at: string | null; drawn_at: string | null;

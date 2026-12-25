@@ -1,5 +1,6 @@
+import { useEffect, useState } from "react";
 import { formatDate } from "@/pages/account/portal/format";
-import type * as studio from "../studioApi";
+import * as studio from "../studioApi";
 
 // Studio → Projects → 2027 quiz: how many people used thersvpstudio.com/2027. Counts only: no
 // names, email addresses or answers (supabase/studio-quiz-2027.sql never returns them).
@@ -33,6 +34,44 @@ function TopList({ title, rows, empty }: { title: string; rows: { label: string;
   );
 }
 
+const AGES = ["18 to 24", "25 to 34", "35 to 44", "45 or older"];
+
+/** Who is in for January 1, so we know who to post for. Nothing here needs anyone to do anything. */
+function Match() {
+  const [m, setM] = useState<studio.QuizMeet | null | undefined>(undefined);
+  useEffect(() => {
+    let on = true;
+    studio.loadQuizMeet().then((d) => on && setM(d));
+    return () => { on = false; };
+  }, []);
+  if (m === undefined) return null;
+  if (m === null) return <p className="text-[14px] text-[var(--slate)]">The match isn’t on yet. Run supabase/quiz-2027-meet.sql on the live database first.</p>;
+  const few = m.women + m.men >= 20 ? (m.women < m.men * 0.7 ? "women" : m.men < m.women * 0.7 ? "men" : null) : null;
+  const tiles = [
+    { label: "In for the match", value: m.joined, sub: `${n(m.waiting)} still to confirm their email` },
+    { label: "Want a date", value: m.date, sub: `${n(m.women)} women, ${n(m.men)} men, ${n(m.nonbinary)} non-binary` },
+    { label: "Want a friend", value: m.friend, sub: "some dates also take a friend" },
+    m.meets ? { label: "Both said yes", value: m.both_yes, sub: `of ${plural(m.meets, "match", "matches")}, ${n(m.left_over)} without one` } : { label: "Reported", value: m.reported, sub: "hidden automatically" },
+  ];
+  return (
+    <div className="space-y-3">
+      <p className="text-[17px] font-semibold text-[var(--ink)]">The match on January 1</p>
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {tiles.map((x) => (
+          <div key={x.label} className="min-w-0 rounded-[20px] border border-[var(--line)] bg-white px-4 py-3.5 sm:px-5 sm:py-4">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--slate)] sm:tracking-[0.08em]">{x.label}</p>
+            <p className="mt-1 text-[22px] font-semibold text-[var(--ink)] [font-variant-numeric:tabular-nums] sm:text-[28px]">{n(x.value)}</p>
+            <p className="mt-0.5 text-[12px] text-[var(--slate)]">{x.sub}</p>
+          </div>
+        ))}
+      </div>
+      <p className="text-[13px] text-[var(--slate)]">
+        {few ? `We need more ${few}: post for them next. ` : ""}Ages: {AGES.map((a, i) => `${a}: ${n(m.bands[i] ?? 0)}`).join(" · ")}.{m.unsent ? ` ${plural(m.unsent, "email")} still going out.` : ""}
+      </p>
+    </div>
+  );
+}
+
 export default function QuizUsage({ data }: { data: studio.QuizUsage | null | undefined }) {
   if (data === undefined) return <p className="text-[14px] text-[var(--slate)]">Loading…</p>;
   if (data === null) return <p className="text-[14px] text-[var(--slate)]">Couldn’t load this. Run supabase/studio-quiz-2027.sql on the live database first.</p>;
@@ -48,7 +87,7 @@ export default function QuizUsage({ data }: { data: studio.QuizUsage | null | un
     { label: "Shared to a story", value: c("video") + c("photo"), sub: `${n(c("video"))} video, ${n(c("photo"))} photo` },
     { label: "Email reports", value: data.emails, sub: share(data.emails, finished, "finished") },
     { label: "On the map", value: data.on_map, sub: `from ${plural(data.countries.length, "country", "countries")}` },
-    { label: "Looked at a match", value: c("match") + c("us"), sub: `${n(c("us"))} with a friend` },
+    { label: "Said yes to a match", value: c("meet"), sub: `${n(c("meet_join"))} left their email` },
   ];
   const days = data.days.slice(-21);
   const peak = Math.max(1, ...days.map((d) => d.opened));
@@ -65,6 +104,8 @@ export default function QuizUsage({ data }: { data: studio.QuizUsage | null | un
         ))}
       </div>
       <p className="text-[13px] text-[var(--slate)]">These are visits, not names. Someone who comes back later counts again.</p>
+
+      <Match />
 
       {/* per day, Manila time: opened (ink) and finished (blue), side by side */}
       {days.length > 0 && (

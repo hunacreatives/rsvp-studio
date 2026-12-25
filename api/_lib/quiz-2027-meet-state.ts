@@ -1,0 +1,36 @@
+import { nextRound, ROUNDS } from "./quiz-2027-meet.js";
+
+// What the match page shows one person at this moment. Pure, so every moment can be tested
+// (scripts/check-quiz-meet.ts). Two promises are kept here: nobody sees a match before the hour it
+// opens, and nobody is ever told that the other person said no.
+
+export type View = {
+  me: string; kind: "date" | "friend"; reported: boolean; first: boolean;
+  /** when they confirmed their email, in ms */
+  confirmed: number;
+  group: { id: number; round: number; kind: "date" | "friend"; answer: "yes" | "no" | null; people: { n: string; band: number; country: string; hope: number; net: string | null; handle: string | null }[] } | null;
+};
+
+/**
+ * in: waiting for the next match day · match: say yes or no · yes: waiting for the other person ·
+ * both: you both said yes, handles are here · none: no match (next says if we look again) ·
+ * no: you said no · closed: reported
+ */
+export function stateOf(v: View, now: number) {
+  const day = (r: (typeof ROUNDS)[number] | null | undefined) => (r ? { day: r.day, open: r.open } : null), next = nextRound(now), base = { me: v.me, kind: v.kind, next: day(next) };
+  if (v.reported) return { ...base, next: null, state: "closed" as const };
+  const opened = [...ROUNDS].reverse().find((r) => now >= r.open), making = ROUNDS.find((r) => now >= r.close && now < r.open);
+  // matches are made some hours before anyone may see them: until then the group does not exist for the page
+  const g = v.group && opened && v.group.round <= opened.round ? v.group : null;
+  const people = (g?.people ?? []).map((p, who) => ({ who, ...p })), both = people.filter((p) => p.handle), hidden = people.map((p) => ({ ...p, net: null, handle: null }));
+  if (g && both.length) return { ...base, state: "both" as const, group: g.id, groupKind: g.kind, people: both };
+  if (g && opened && g.round === opened.round && now < opened.until && people.length) {
+    if (!g.answer) return { ...base, state: "match" as const, group: g.id, groupKind: g.kind, last: opened.last, people: hidden };
+    if (g.answer === "yes") return { ...base, state: "yes" as const, last: opened.last, people: hidden };
+  }
+  if (g?.answer === "no") return { ...base, next: null, state: "no" as const };
+  if (g && !g.answer && people.length) return { ...base, next: null, state: "none" as const }; // did not answer in time
+  if (making && v.confirmed < making.close) return { ...base, next: day(making), state: "in" as const };
+  // they were part of the last round and it did not work out, or they came after it
+  return { ...base, state: opened && v.confirmed < opened.close ? ("none" as const) : next ? ("in" as const) : ("none" as const) };
+}

@@ -8,7 +8,7 @@ const at = (p) => new URL(p, import.meta.url), src = (f) => fs.readFileSync(at("
 const read = src("read.js").replace("/*WORDS*/", () => src("words.js"));
 const shared = ["rig.js", "kit.js", "a26.js", "a27.js", "six.js", "data.js", "roster.js", "score.js", "match.js", null, "copy.js", "who.js", "geo.js"].map((f) => (f ? src(f) : read)).join("\n");
 const [first, ...rest] = src("app.js").split("\n");
-const app = first + "\n" + src("ink.js") + "\n" + rest.join("\n").replace("/*GLOBE*/", () => src("globe.js")).replace("/*REPORT*/", () => src("report.js"));
+const app = first + "\n" + src("ink.js") + "\n" + rest.join("\n").replace("/*GLOBE*/", () => src("globe.js")).replace("/*MEET*/", () => src("meet.js")).replace("/*REPORT*/", () => src("report.js"));
 const mux = transformSync(fs.readFileSync(at("../node_modules/mp4-muxer/build/mp4-muxer.js"), "utf8"), { minify: true }).code.replace(/<\/script/g, "<\\/script");
 const page = (test) => {
   const body = test ? app.replaceAll("/*TEST*/", "") : app.replace(/\/\*TEST\*\/[\s\S]*?\/\*TEST\*\//, "");
@@ -51,6 +51,18 @@ type Answers={a:unknown;b:unknown;topics?:unknown};
 export function quizReport(d:Answers):{subject:string;preview:string;html:string;was:string;me:string}|null{
  const r=read(d);return r&&{...makeReport({a:d.a,b:r.B,topics:r.T?.map(n=>TOPIC[n])},pic),was:R26[r.y.k][0],me:A27[r.w.k].n};
 }
+/** The same report, with a dark block on top that asks them to confirm their place for January 1. */
+export function quizConfirm(d:Answers,link:string,day:string):{subject:string;html:string}|null{
+ const r=read(d);if(!r)return null;
+ const top=({T,N})=>T('One tap, and you’re in for '+day,28,'#ffffff')+\`<p style="font-family:Lora,Georgia,'Times New Roman',serif;margin:10px 0 20px;font-size:17px;line-height:1.45;font-weight:500;color:#dcdbf2 !important;">Confirm that this is your email, and we will look for your match. Your 2027 report is right below.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="#ffd36b" style="background:#ffd36b;border-radius:40px;"><a href="\${link}" style="font-family:Lora,Georgia,'Times New Roman',serif;display:block;padding:19px 20px;font-size:19px;font-weight:700;color:\${N} !important;text-decoration:none;">Confirm my place</a></td></tr></table><p style="font-family:Lora,Georgia,'Times New Roman',serif;margin:14px 0 0;font-size:14px;line-height:1.45;font-weight:500;color:#c9c8e6 !important;text-align:center;">Not you? Ignore this email and nothing happens.</p>\`;
+ return makeReport({a:d.a,b:r.B,topics:r.T?.map(n=>TOPIC[n])},pic,{top,subject:'Confirm your place for '+day,pre:'One tap, and we will look for your match. Your 2027 report is inside.'});
+}
+/** What the matchmaker needs to know about one person, worked out from the answers. */
+export function quizPerson(d:Answers&{country:unknown}):{country:string;me:string;t:number[]}|null{
+ const r=read(d);return r&&typeof d.country=='string'&&PLACES.has(d.country)?{country:d.country,me:A27[r.w.k].n,t:r.w.t.map(x=>+x.toFixed(3))}:null;
+}
+/** The colour of one character, and its short web name. */
+export const quizLook=(n:string):{bg:string;slug:string}=>({bg:BG[n]??'#ffd36b',slug:slug(n)});
 /** Their character, the character they match, and a country that exists. */
 export function quizPlace(d:Answers&{country:unknown}):{country:string;me:string;good:string}|null{
  const r=read(d);return r&&typeof d.country=='string'&&PLACES.has(d.country)?{country:d.country,me:A27[r.w.k].n,good:A27[matchOf(r.w)].n}:null;
