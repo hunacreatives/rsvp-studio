@@ -278,7 +278,7 @@
     },
     {
       "path": "/api/quiz-2027-meet",
-      "schedule": "* * 1-9,31 1 *"
+      "schedule": "* * 1-9,28,31 1,12 *"
     }
   ],
   "functions": {

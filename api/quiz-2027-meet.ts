@@ -4,9 +4,9 @@ import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { clean } from "./_lib/email.js";
 import { emailProblem, inbox } from "./_lib/email-check.js";
-import { bandOf, cleanHandle, makeMeets, nextRound, ROUNDS, WIPE, type Person } from "./_lib/quiz-2027-meet.js";
+import { bandOf, cleanHandle, makeMeets, nextRound, ROUNDS, TELL, WIPE, type Person } from "./_lib/quiz-2027-meet.js";
 import { stateOf, type View } from "./_lib/quiz-2027-meet-state.js";
-import { goneMail, meetMail } from "./_lib/quiz-2027-meet-mail.js";
+import { goneMail, meetMail, openMail } from "./_lib/quiz-2027-meet-mail.js";
 import { quizConfirm, quizPerson } from "./_lib/quiz-2027-report.js";
 import { captureError } from "./_lib/sentry.js";
 import { FROM, makeSendMail, STUDIO_INBOX } from "./_lib/support-mail.js";
@@ -19,7 +19,7 @@ import { FROM, makeSendMail, STUDIO_INBOX } from "./_lib/support-mail.js";
 //   POST { op: "report", key, group, ref } → after both said yes: that person is out at once, for everyone
 //   POST { op: "leave", key }             → deletes this person
 //   POST { op: "remove", net, handle }    → "this is my handle, take it off", no account needed
-//   GET  (Vercel Cron, every minute)      → makes the matches when sign-ups close, sends what is due, tells us how it went, deletes it all on Jan 31
+//   GET  (Vercel Cron, every minute)      → on December 28, tells everyone who asked that the quiz is open. Then makes the matches when sign-ups close, sends what is due, tells us how it went, deletes it all on Jan 31
 //
 // The key in an email is the person's id with our signature, so it cannot be guessed. A handle leaves
 // this server only when both people said yes. Nobody checks anything by hand.
@@ -164,6 +164,27 @@ async function sendDue(limit: number, until: number, group: number | null = null
   return { due: list.length, sent: done.length, errors };
 }
 
+/** December 28, 8 AM: "the quiz is open", once to each person who asked. Their address is deleted when it is sent. */
+async function sendOpen(limit: number, until: number) {
+  const list = (await rpc<{ id: string; email: string }[]>("quiz2027_notify_due", { p_limit: limit })) ?? [], done: string[] = [], errors: string[] = [], m = openMail(), text = plain(m.html);
+  let i = 0;
+  const worker = async () => {
+    while (i < list.length && Date.now() < until) {
+      const d = list[i++];
+      try {
+        await sendMail({ from: FROM, to: d.email, replyTo: STUDIO_INBOX, subject: m.subject, html: m.html, text }, `quiz-2027-open-${d.id}`);
+        done.push(d.id);
+      } catch (e) {
+        errors.push(e instanceof Error ? e.message : String(e));
+      }
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  if (done.length) await rpc("quiz2027_notify_sent", { p_ids: done });
+  if (errors.length) await captureError(new Error(`${errors.length} "quiz is open" emails failed: ${errors[0]}`), "quiz-2027 open mail");
+  return done.length;
+}
+
 /** A short note to our own inbox. The key sends each one once, even though the job runs every minute. */
 const tell = (key: string, subject: string, text: string) =>
   sendMail({ from: FROM, to: STUDIO_INBOX, subject, html: `<p style="font:16px/1.5 Georgia,serif">${text}</p>`, text }, `quiz-2027-meet-note-${key}`).then(() => undefined, (e) => captureError(e, "quiz-2027 meet note"));
@@ -177,8 +198,11 @@ async function cron(req: VercelRequest, res: VercelResponse) {
   try {
     if (now >= WIPE) {
       await rpc("quiz2027_meet_wipe");
+      await rpc("quiz2027_notify_wipe");
       return res.status(200).json({ wiped: true });
     }
+    // before the first match there is nothing else to do
+    if (now < ROUNDS[0].close) return res.status(200).json({ told: now >= TELL ? await sendOpen(BATCH, now + SEND_UNTIL) : 0 });
     // sign-ups for a round have closed: make its matches, once
     const round = [...ROUNDS].reverse().find((r) => now >= r.close && now < r.until);
     let made: { meets: number; left: number } | null = null;

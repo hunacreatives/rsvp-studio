@@ -103,7 +103,7 @@ export default function QuizUsage({ data }: { data: studio.QuizUsage | null | un
           </div>
         ))}
       </div>
-      <p className="text-[13px] text-[var(--slate)]">These are visits, not names. Someone who comes back later counts again.</p>
+      <p className="text-[13px] text-[var(--slate)]">These are visits, not names. Someone who comes back later counts again.{c("soon") ? ` Before it opened, ${plural(c("soon"), "visit")} saw the “opens December 28” page.` : ""}</p>
 
       <Match />
 

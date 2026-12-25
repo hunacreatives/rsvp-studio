@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { clean } from "./_lib/email.js";
 import { emailProblem, inbox } from "./_lib/email-check.js";
+import { OPENS } from "./_lib/quiz-2027-meet.js";
 import { quizPlace, quizReport } from "./_lib/quiz-2027-report.js";
 import { captureError } from "./_lib/sentry.js";
 import { FROM, makeSendMail, STUDIO_INBOX } from "./_lib/support-mail.js";
@@ -11,6 +12,7 @@ import { FROM, makeSendMail, STUDIO_INBOX } from "./_lib/support-mail.js";
 // The 2027 quiz (thersvpstudio.com/2027, made from quiz-2027/) talks to this.
 //   POST { op: "report", email, adult, a, b, topics } → emails that person their full report, once
 //   POST { op: "join", country, pool, a, b, topics }  → puts a country and a character on the map, gives back the map
+//   POST { op: "notify", email, adult }                → before December 28: one email when the quiz opens (supabase/quiz-2027-notify.sql)
 //   POST { op: "count", event }                       → adds one to today's number for that page
 //
 // Only the answers are sent (which option, 0–4) and, for the typed question, the names of the topics the
@@ -21,7 +23,7 @@ import { FROM, makeSendMail, STUDIO_INBOX } from "./_lib/support-mail.js";
 const supabaseAdmin = createClient(process.env.VITE_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
 const sendMail = makeSendMail(process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null);
 
-const EVENTS = ["open", "open_friend", "start", "was", "finish", "report_page", "video", "photo", "match", "us", "send", "sent", "map", "meet", "meet_join", "meet_in", "meet_both"];
+const EVENTS = ["soon", "open", "open_friend", "start", "was", "finish", "report_page", "video", "photo", "match", "us", "send", "sent", "map", "meet", "meet_join", "meet_in", "meet_both"];
 const scramble = (v: string) => createHash("sha256").update(`quiz-2027:${v}:${process.env.SUPABASE_SERVICE_ROLE_KEY ?? ""}`).digest("hex").slice(0, 40);
 const LIMIT: Record<string, string> = {
   email: "We already sent this report today. Please check your spam folder.",
@@ -59,6 +61,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(500).json({ error: "The map is busy. Please try again." });
     }
     return res.status(200).json(data);
+  }
+  if (body.op === "notify") {
+    if (clean(body.website, 200)) return res.status(200).json({ ok: true }); // only bots fill it in
+    if (Date.now() >= OPENS) return res.status(200).json({ ok: true, open: true }); // it is open: the page just starts
+    if (body.adult !== true) return res.status(400).json({ error: "Please tick that you are 18 or older." });
+    const email = clean(body.email, 300).toLowerCase(), problem = await emailProblem(email);
+    if (problem) return res.status(400).json({ error: problem });
+    const network = String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim();
+    const { data, error } = await supabaseAdmin.rpc("quiz2027_notify_add", { p_email: email, p_key: scramble(`mail:${inbox(email)}`), p_ip: network ? scramble(network) : null });
+    if (error) {
+      await captureError(error, "quiz-2027 notify");
+      return res.status(500).json({ error: "We could not save it. Please try again in a minute." });
+    }
+    if (data === "network" || data === "full") return res.status(429).json({ error: "Too many people right now. Please try again in an hour." });
+    return res.status(200).json({ ok: true }); // the same answer for an address that is already on the list
   }
   if (body.op !== "report") return res.status(400).json({ error: "Something went wrong. Please try again." });
 

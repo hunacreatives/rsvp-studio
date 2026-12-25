@@ -56,6 +56,8 @@ export default function Privacy() {
           the campaign ends. If you put yourself on the map, we keep your character
           and the country you choose, with nothing that says who you are, and your
           browser remembers both so you are added only once. We also count how many people reach each page, without names or answers.
+          If you ask us to tell you when the quiz opens, we keep your email address and a scrambled copy of your
+          network address until that one email is sent, and then delete both.
         </p>
         <p>
           <strong>The 2027 match.</strong> This is optional and only for people who are 18 or older. If you join, we

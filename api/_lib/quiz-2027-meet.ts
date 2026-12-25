@@ -7,6 +7,8 @@ export const ROUNDS = [
   { round: 1, close: at("2027-01-01T04:00:00Z"), open: at("2027-01-01T12:00:00Z"), until: at("2027-01-04T16:00:00Z"), day: "January 1", last: "January 4" }, // noon, 8 PM, end of Jan 4
   { round: 2, close: at("2027-01-05T04:00:00Z"), open: at("2027-01-05T12:00:00Z"), until: at("2027-01-08T16:00:00Z"), day: "January 5", last: "January 8" },
 ] as const;
+/** The quiz opens at midnight on December 28, Manila time. People who asked to be told get their email at 8 AM. */
+export const OPENS = at("2026-12-27T16:00:00Z"), TELL = at("2026-12-28T00:00:00Z");
 export const WIPE = at("2027-01-31T04:00:00Z"); // noon on January 31: everything goes
 /** The round a person who confirms now will be in. null: it is over. */
 export const nextRound = (now: number) => ROUNDS.find((r) => now < r.close) ?? null;

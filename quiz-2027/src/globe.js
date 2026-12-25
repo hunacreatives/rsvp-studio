@@ -23,7 +23,7 @@ function globe(){const c0=PL[mt.country]?[mt.country,...PL[mt.country]]:null,g=c
  const sheet=h=>{pn.innerHTML=h;pn.style.animation='none';void pn.offsetWidth;pn.style.animation=''};
  // the match already asked where they live, so it is not asked twice. Someone who is on the map comes back to the last page.
  // One character for each phone: playing again does not add a second one, so the crowd stays real
- const MAP='quiz-2027-map',onMap=()=>{const[c,n]=(kept(MAP)||'').split('|');return PL[c]&&I27(n)>=0?[c,...PL[c],n]:null};
+ const MAP='quiz-2027-map'+ERA,onMap=()=>{const[c,n]=(kept(MAP)||'').split('|');return PL[c]&&I27(n)>=0?[c,...PL[c],n]:null};
 const ask1=()=>{const on_=st.on||onMap();if(on_){st.on=spot=on_;back_=true;me={n:spot[3],lo:spot[1],la:spot[2]};A.lo=V.lo=spot[1];A.la=V.la=Math.max(-50,Math.min(55,spot[2]+6));A.z=1.28;tJoin=performance.now()-9e3;return bye()}
   if(c0){sheet(`<p class="t2">We show The ${A27[st.me].n} in ${inC(c0[0])}, and nothing else about you.</p><button class="btn y">Put me there</button>`);return on(s,'.y',join)}
   if(!spot)return pickPlace();sheet(`<p class="t1">Are you in ${inC(spot[0])}?</p><button class="btn y">Yes, put me there</button><button class="btn w no">Somewhere else</button>`);on(s,'.y',join);on(s,'.no',pickPlace)};

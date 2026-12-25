@@ -1,6 +1,8 @@
 // ---- "Meet your match on January 1". One question per page, then an email that confirms the place. api/quiz-2027-meet.ts does the rest.
 // sign-ups close, the day, the moment everyone sees their match (same dates as api/_lib/quiz-2027-meet.ts)
-const DAYS=[[Date.UTC(2027,0,1,4),'January 1'],[Date.UTC(2027,0,5,4),'January 5']],nextDay=()=>DAYS.find(d=>Date.now()<d[0])?.[1],MEET='/api/quiz-2027-meet',IN='quiz-2027-in',BORN='quiz-2027-born',LAST_YEAR=2007,kept=k=>{try{return localStorage.getItem(k)}catch{return null}},keepIt=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+// What a phone remembers from testing is forgotten on launch day, December 28 in Manila: from then on it looks under another name
+const OPENS=Date.UTC(2026,11,27,16),ERA=Date.now()<OPENS?'-test':'-live';
+const DAYS=[[Date.UTC(2027,0,1,4),'January 1'],[Date.UTC(2027,0,5,4),'January 5']],nextDay=()=>DAYS.find(d=>Date.now()<d[0])?.[1],MEET='/api/quiz-2027-meet',IN='quiz-2027-in'+ERA,BORN='quiz-2027-born'+ERA,LAST_YEAR=2007,kept=k=>{try{return localStorage.getItem(k)}catch{return null}},keepIt=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 if(+kept(BORN)>LAST_YEAR)st.minor=true;
 const mt={kind:'date',net:'instagram'},canMeet=()=>nextDay()&&!st.minor&&!kept(IN),BANDS=['18 to 24','25 to 34','35 to 44','45 or older'],HOPED=['someone calm','someone who makes them laugh','someone brave','someone kind','someone with big plans'];
 // the other person is a shape until the day comes

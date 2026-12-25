@@ -50,6 +50,14 @@ export function meetMail(what: "match" | "none" | "both" | "third", d: { round: 
   };
 }
 
+/** For people who left their email before December 28. */
+export function openMail(): { subject: string; html: string } {
+  return {
+    subject: "The 2027 quiz is open",
+    html: mail({ bg: PAIR, who: ["Learner", "Kind One"], lead: "You asked us to tell you", title: "The quiz is open", text: "Find out who you will be in 2027. If you are single, you can also meet your match on January 1.", button: "Start the quiz", link: `${SITE}/2027`, foot: "It is free, and there is no sign-up.", why: "You get this because you left your email at thersvpstudio.com/2027. This is the only one, and we have now deleted your address." }),
+  };
+}
+
 /** Anyone can take a handle off without an account, so the person whose place it was hears about it. */
 export function goneMail(handle: string): { subject: string; html: string } {
   return {
