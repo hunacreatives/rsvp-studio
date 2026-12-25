@@ -45,7 +45,7 @@ export default function QuizUsage({ data }: { data: studio.QuizUsage | null | un
     { label: "Started", value: c("start"), sub: share(c("start"), opened, "opened") },
     { label: "Finished", value: finished, sub: share(finished, opened, "opened") },
     { label: "Sent to a friend", value: sent, sub: share(sent, finished, "finished") },
-    { label: "Story video", value: c("video"), sub: "tapped share or save" },
+    { label: "Shared to a story", value: c("video") + c("photo"), sub: `${n(c("video"))} video, ${n(c("photo"))} photo` },
     { label: "Email reports", value: data.emails, sub: share(data.emails, finished, "finished") },
     { label: "On the map", value: data.on_map, sub: `from ${plural(data.countries.length, "country", "countries")}` },
     { label: "Looked at a match", value: c("match") + c("us"), sub: `${n(c("us"))} with a friend` },

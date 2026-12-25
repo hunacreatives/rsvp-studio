@@ -32,8 +32,20 @@ function drawStory(x,S,t){const n=S.sc.length,endAt=n*SHOT+(S.hold||0);let yEnd=
   const s=S.sc[n-1];s.who.forEach((w,j)=>{const two=s.who.length>1,W=lerp(room(w,two?1560:1650,yEnd,two?600:940),room(w,1262,yEnd-10,two?430:520),e),G=lerp(s.who.length>1?1560:1650,1262,e),cx=s.who.length>1?(j?785:295):lerp(540,770,e);inkSvg(x,C(w).draw(t-(n-1)*SHOT+1+j*.7),cx,G,W)});
   const q=t-endAt-.25;big(x,S.end.h,1330,q,'#25265e',{size:118,max:1});small(x,SITE,1528,62,q-.2,'#fa6414',700);small(x,S.end.line,1612,46,q-.3,'#5a5b85',500)}}
 const storyLen=S=>S.sc.length*SHOT+(S.hold||0)+2.9;
+// ---- the photo for a story: before and after. Words stay clear of the top and bottom, where the apps put their own buttons
+// rows: [[small words, character, title]] first the top half, then the bottom half
+function drawPhoto(x,[[l1,a],[l2,m]]){const p=C(a).bg;let q=C(m).bg;if(p==q)q=p=='#ffd36b'?'#c9b6f2':'#ffd36b';const half=(y0,y1,c)=>{x.fillStyle=c;x.beginPath();x.moveTo(0,y0);x.lineTo(1080,y1);x.lineTo(1080,1920);x.lineTo(0,1920);x.fill()},on=c=>c=='#25265e'?'#fff':'#25265e';
+ x.fillStyle=p;x.fillRect(0,0,1080,1920);half(830,740,q);half(1500,1410,'#fff');
+ const W=476,lay=z=>[a,m].map(n=>linesFor(x,n.length>13?'The '+n:'The\n'+n,z,W));let z=116,L;for(;z>70;z-=4){L=lay(z);x.font=`700 ${z}px Lora`;if(L.every(q=>q.length<=(z>96?2:3)&&q.every(l=>x.measureText(l).width<=W)))break}
+ const row=(l,T,y,c)=>{x.textAlign='left';x.fillStyle=c;x.font='600 50px Lora';x.fillText(l,84,y);x.font=`700 ${z}px Lora`;T.forEach((s,i)=>x.fillText(s,84,y+24+z*(i+.9)))};
+ row(l1,L[0],T3(L[0],340),on(p));row(l2,L[1],T3(L[1],980),on(q));
+ inkSvg(x,C(a).draw(1.4),812,770,room(a,770,235,480));inkSvg(x,C(m).draw(1.4),812,1440,room(m,1440,800,500));
+ x.fillStyle='#25265e';x.font='700 84px Lora';x.fillText('Who will you be?',84,1625);x.fillStyle='#c9480a';x.font='700 46px Lora';x.fillText('Try it: '+SITE,84,1700)}
+const T3=(L,y)=>L.length>2?y-34:y;
+function makePhoto(R){const c=document.createElement('canvas');c.width=1080;c.height=1920;drawPhoto(c.getContext('2d',{alpha:false}),R);const u=c.toDataURL('image/jpeg',.94),b=atob(u.slice(u.indexOf(',')+1)),B=new Uint8Array(b.length);for(let i=0;i<b.length;i++)B[i]=b.charCodeAt(i);return{u,f:new File([B],'my-2027.jpg',{type:'image/jpeg'})}}
 // ---- frames -> mp4 file, on the phone
-async function makeVideo(S,onP,stop){await Promise.race([Promise.all(['700 60px Lora','600 60px Lora','500 60px Lora'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,3000))]).catch(()=>{});
+const letters=()=>Promise.race([Promise.all(['700 60px Lora','600 60px Lora','500 60px Lora'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,3000))]).catch(()=>{});
+async function makeVideo(S,onP,stop){await letters();
  const cv=document.createElement('canvas');cv.width=1080;cv.height=1920;const x=cv.getContext('2d',{alpha:false}),F=30,N=Math.round(storyLen(S)*F);
  // Safari only hands back frames in realtime mode, so that goes first. If a phone goes quiet, try the next way instead of waiting forever
  if(window.VideoEncoder&&window.VideoFrame)for(const latencyMode of['realtime','quality']){let conf=null;for(const codec of['avc1.640028','avc1.4d0028','avc1.42e028','avc1.42001f'])try{const c={codec,width:1080,height:1920,bitrate:7e6,framerate:F,latencyMode,avc:{format:'avc'}};if((await VideoEncoder.isConfigSupported(c)).supported){conf=c;break}}catch{}

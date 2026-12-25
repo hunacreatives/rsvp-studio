@@ -21,7 +21,7 @@ import { FROM, makeSendMail, STUDIO_INBOX } from "./_lib/support-mail.js";
 const supabaseAdmin = createClient(process.env.VITE_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
 const sendMail = makeSendMail(process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null);
 
-const EVENTS = ["open", "open_friend", "start", "was", "finish", "report_page", "video", "match", "us", "send", "sent", "map"];
+const EVENTS = ["open", "open_friend", "start", "was", "finish", "report_page", "video", "photo", "match", "us", "send", "sent", "map"];
 const scramble = (v: string) => createHash("sha256").update(`quiz-2027:${v}:${process.env.SUPABASE_SERVICE_ROLE_KEY ?? ""}`).digest("hex").slice(0, 40);
 const LIMIT: Record<string, string> = {
   email: "We already sent this report today. Please check your spam folder.",

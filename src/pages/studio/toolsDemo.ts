@@ -51,7 +51,7 @@ export const DEMO_MESA: MesaDetail = {
 
 /** Studio → Projects → 2027 quiz, demo numbers (dev only). */
 export const DEMO_QUIZ: import("./studioApi").QuizUsage = {
-  totals: { open: 1840, open_friend: 412, start: 1610, finish: 1204, sent: 187, video: 143, match: 902, us: 211 },
+  totals: { open: 1840, open_friend: 412, start: 1610, finish: 1204, sent: 187, video: 143, photo: 88, match: 902, us: 211 },
   emails: 96,
   on_map: 744,
   days: [["2026-12-28", 420, 214], ["2026-12-29", 512, 260], ["2026-12-30", 398, 205], ["2026-12-31", 640, 371], ["2027-01-01", 282, 154]].map(([day, opened, finished]) => ({ day: String(day), opened: Number(opened), finished: Number(finished) })),
