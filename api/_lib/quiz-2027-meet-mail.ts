@@ -5,27 +5,30 @@ import { ROUNDS } from "./quiz-2027-meet.js";
 // Same look as the quiz: one colour, one character, one button. No handle is ever written in an
 // email: it is only on the page behind the link, so a forwarded email gives nothing away.
 
-const SITE = "https://thersvpstudio.com", NAVY = "#25265e", SERIF = "font-family:Lora,Georgia,'Times New Roman',serif;";
+const SITE = "https://thersvpstudio.com", NAVY = "#25265e", PAIR = "#e6defa", SERIF = "font-family:Lora,Georgia,'Times New Roman',serif;";
 const and = (l: string[]) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}`);
 
+// no lone word on a last line, and no date split over two lines
+const tidy = (t: string) => t.replace(/January (\d)/g, "January&nbsp;$1").replace(/ (\S+) (\S+)$/, " $1&nbsp;$2");
+
 function mail(o: { bg: string; who: string[]; lead: string; title: string; text: string; button: string; link: string; foot: string }) {
-  const ink = o.bg === NAVY ? "#ffffff" : NAVY, many = o.who.length > 1, w = o.who.length > 2 ? 110 : many ? 150 : 190;
-  // the moving pictures have their own colour behind them, so two characters stand side by side, each on their own
-  const art = o.who.map((n) => `<td align="center" valign="bottom" bgcolor="${quizLook(n).bg}" style="background:${quizLook(n).bg};padding:${many ? "18px 6px 14px" : "0"};font-size:0;line-height:0;"><img src="${SITE}/2027/mail/${quizLook(n).slug}.gif" width="${w}" alt="The ${n}" style="display:block;width:${w}px;max-width:100%;height:auto;border:0;"></td>`).join("");
+  const many = o.who.length > 1, bg = many ? PAIR : o.bg, ink = bg === NAVY ? "#ffffff" : NAVY, w = o.who.length > 2 ? 112 : many ? 168 : 190;
+  // one character stands on its own colour. Two or three stand together, so those pictures all share one colour (mail/pair)
+  const art = o.who.map((n) => `<td align="center" valign="bottom" style="padding:0;font-size:0;line-height:0;"><img src="${SITE}/2027/mail/${many ? "pair/" : ""}${quizLook(n).slug}.gif" width="${w}" alt="The ${n}" style="display:block;width:${w}px;max-width:100%;height:auto;border:0;"></td>`).join("");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${o.title}</title><link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;700&amp;display=swap" rel="stylesheet"><style>:root{color-scheme:light only}@media only screen and (max-width:520px){.out{padding:0!important}.px{padding-left:24px!important;padding-right:24px!important}}</style></head><body style="margin:0;padding:0;background:#e9e8f5;" bgcolor="#e9e8f5"><div style="display:none;max-height:0;overflow:hidden;opacity:0;">${o.text}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#e9e8f5" style="background:#e9e8f5;"><tr><td class="out" align="center" style="padding:24px 12px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;">
-<tr><td class="px" bgcolor="${o.bg}" style="background:${o.bg};padding:28px 32px 20px;"><a href="${SITE}/2027"><img src="${SITE}/brand/logotype-${ink === NAVY ? "dark" : "white"}.png" width="84" alt="The RSVP Studio" style="display:block;width:84px;height:auto;border:0;margin:0 0 28px;"></a><p style="${SERIF}margin:0;font-size:18px;line-height:1.3;font-weight:700;color:${ink} !important;">${o.lead}</p><p style="${SERIF}margin:6px 0 0;font-size:42px;line-height:1.04;font-weight:700;letter-spacing:-.02em;color:${ink} !important;">${o.title}</p>${art && !many ? `<table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:22px auto 0;"><tr>${art}</tr></table>` : ""}</td></tr>${many ? `<tr><td style="padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;"><tr>${art}</tr></table></td></tr>` : ""}
-<tr><td class="px" bgcolor="#ffffff" style="background:#ffffff;padding:30px 32px 32px;"><p style="${SERIF}margin:0 0 22px;font-size:19px;line-height:1.45;font-weight:500;color:${NAVY} !important;">${o.text}</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="${NAVY}" style="background:${NAVY};border-radius:40px;"><a href="${o.link}" style="${SERIF}display:block;padding:19px 20px;font-size:19px;font-weight:700;color:#ffffff !important;text-decoration:none;">${o.button}</a></td></tr></table><p style="${SERIF}margin:16px 0 0;font-size:14px;line-height:1.45;font-weight:500;color:#5a5b85 !important;text-align:center;">${o.foot}</p></td></tr>
-<tr><td class="px" bgcolor="#000727" style="background:#000727;padding:24px 32px 28px;"><p style="margin:0;font-family:-apple-system,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.7;color:#c9c8e6 !important;">You get this because you joined the 2027 match at thersvpstudio.com/2027. We delete everything on January 31. <a href="${o.link}" style="color:#c9c8e6 !important;text-decoration:underline;">Leave the match</a><br>The RSVP Studio, a Huna Creatives brand, Philippines</p></td></tr>
+<tr><td class="px" bgcolor="${bg}" style="background:${bg};padding:28px 32px 20px;"><a href="${SITE}/2027"><img src="${SITE}/brand/logotype-${ink === NAVY ? "dark" : "white"}.png" width="84" alt="The RSVP Studio" style="display:block;width:84px;height:auto;border:0;margin:0 0 28px;"></a><p style="${SERIF}margin:0;font-size:18px;line-height:1.3;font-weight:700;color:${ink} !important;">${o.lead}</p><p style="${SERIF}margin:6px 0 0;font-size:42px;line-height:1.04;font-weight:700;letter-spacing:-.02em;color:${ink} !important;">${o.title}</p>${art ? `<table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:22px auto 0;"><tr>${art}</tr></table>` : ""}</td></tr>
+<tr><td class="px" bgcolor="#ffffff" style="background:#ffffff;padding:30px 32px 32px;"><p style="${SERIF}margin:0 0 22px;font-size:19px;line-height:1.45;font-weight:500;color:${NAVY} !important;">${tidy(o.text)}</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="${NAVY}" style="background:${NAVY};border-radius:40px;"><a href="${o.link}" style="${SERIF}display:block;padding:19px 20px;font-size:19px;font-weight:700;color:#ffffff !important;text-decoration:none;">${o.button}</a></td></tr></table><p style="${SERIF}margin:16px 0 0;font-size:14px;line-height:1.45;font-weight:500;color:#5a5b85 !important;text-align:center;">${o.foot}</p></td></tr>
+<tr><td class="px" bgcolor="#000727" style="background:#000727;padding:24px 32px 28px;"><p style="margin:0;font-family:-apple-system,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.7;color:#c9c8e6 !important;">You get this because you joined the 2027 match at thersvpstudio.com/2027. We delete everything on January&nbsp;31. <a href="${o.link}" style="color:#c9c8e6 !important;text-decoration:underline;">Leave the match</a><br>The RSVP Studio, a Huna Creatives brand, Philippines</p></td></tr>
 </table></td></tr></table></body></html>`;
 }
 
 /** kind: what this group is. others: their characters. */
 export function meetMail(what: "match" | "none" | "both", d: { round: number; kind: "date" | "friend"; me: string; others: string[]; link: string }): { subject: string; html: string } {
-  const r = ROUNDS.find((x) => x.round === d.round) ?? ROUNDS[0], more = ROUNDS.find((x) => x.round === d.round + 1), names = d.others.map((n) => `The ${n}`), many = d.others.length > 1;
+  const r = ROUNDS.find((x) => x.round === d.round) ?? ROUNDS[0], more = ROUNDS.find((x) => x.round === d.round + 1), names = d.others.map((n) => `The ${n}`), many = d.others.length > 1, all = many ? "all" : "both";
   if (what === "both") {
     return {
-      subject: "You both said yes",
-      html: mail({ bg: quizLook(d.others[0] ?? d.me).bg, who: [d.me, ...d.others], lead: "Good news", title: "You both said yes", text: `You and ${and(names)} want to meet. Open your page to see how to say hello.`, button: "Say hello", link: d.link, foot: "Meet in a public place the first time, and tell a friend where you are." }),
+      subject: `You ${all} said yes`,
+      html: mail({ bg: quizLook(d.others[0] ?? d.me).bg, who: [d.me, ...d.others], lead: "Good news", title: `You ${all} said yes`, text: `${and(["You", ...names])} want to meet. Open your page to see how to say hello.`, button: "Say hello", link: d.link, foot: "Meet in a public place the first time, and tell a friend where you are." }),
     };
   }
   if (what === "none") {
@@ -36,6 +39,6 @@ export function meetMail(what: "match" | "none" | "both", d: { round: number; ki
   }
   return {
     subject: d.kind === "date" ? "Your 2027 match is here" : many ? "Your 2027 friends are here" : "Your 2027 friend is here",
-    html: mail({ bg: quizLook(d.others[0] ?? d.me).bg, who: d.others, lead: d.round === 1 ? "Happy New Year. Your match is" : "Your match is", title: and(names) || "waiting", text: `A real person, picked from your answers. Say yes or no by ${r.last}. We only introduce you if you both say yes.`, button: "Meet your match", link: d.link, foot: "If it is a no, they are never told." }),
+    html: mail({ bg: quizLook(d.others[0] ?? d.me).bg, who: d.others, lead: `${d.round === 1 ? "Happy New Year. " : ""}${d.kind === "date" ? "Your match is" : many ? "Your new friends are" : "Your new friend is"}`, title: and(names) || "waiting", text: `A real person, picked from your answers. Say yes or no by ${r.last}. We only introduce you if you ${all} say yes.`, button: d.kind === "date" ? "Meet your match" : "Meet them", link: d.link, foot: "If it is a no, they are never told." }),
   };
 }
