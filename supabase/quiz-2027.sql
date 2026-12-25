@@ -62,7 +62,7 @@ language sql security definer set search_path = public as $$ delete from quiz202
 
 create or replace function quiz2027_count(p_event text) returns void
 language sql security definer set search_path = public as $$
-  insert into quiz2027_counts (day, event, n) values ((now() at time zone 'utc')::date, left(p_event, 20), 1)
+  insert into quiz2027_counts (day, event, n) values ((now() at time zone 'Asia/Manila')::date, left(p_event, 20), 1)
   on conflict (day, event) do update set n = quiz2027_counts.n + 1
 $$;
 

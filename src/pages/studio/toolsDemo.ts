@@ -48,3 +48,13 @@ export const DEMO_MESA: MesaDetail = {
     { id: "i", name: "Mia Dela Cruz", groupId: null, tableId: null, seat: null, tags: ["kid"], reply: "pending" },
   ],
 };
+
+/** Studio → Projects → 2027 quiz, demo numbers (dev only). */
+export const DEMO_QUIZ: import("./studioApi").QuizUsage = {
+  totals: { open: 1840, open_friend: 412, start: 1610, finish: 1204, sent: 187, video: 143, match: 902, us: 211 },
+  emails: 96,
+  on_map: 744,
+  days: [["2026-12-28", 420, 214], ["2026-12-29", 512, 260], ["2026-12-30", 398, 205], ["2026-12-31", 640, 371], ["2027-01-01", 282, 154]].map(([day, opened, finished]) => ({ day: String(day), opened: Number(opened), finished: Number(finished) })),
+  countries: [["PH", 402], ["US", 121], ["CA", 64], ["AE", 58], ["SG", 41], ["AU", 33], ["GB", 25]].map(([country, n]) => ({ country: String(country), n: Number(n) })),
+  characters: [["Gardener", 61], ["Traveler", 55], ["Runner", 52], ["Rich One", 44], ["Calm One", 38], ["One Who Says No", 31]].map(([name, n]) => ({ name: String(name), n: Number(n) })),
+};

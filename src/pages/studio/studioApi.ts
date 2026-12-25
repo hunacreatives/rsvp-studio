@@ -668,6 +668,16 @@ export async function loadPamaskoUsage(): Promise<PamaskoUsage | null> {
   return data as PamaskoUsage;
 }
 
+// The 2027 quiz at /2027 (supabase/studio-quiz-2027.sql). Counts only.
+export type QuizUsage = { totals: Record<string, number>; emails: number; on_map: number; days: { day: string; opened: number; finished: number }[]; countries: { country: string; n: number }[]; characters: { name: string; n: number }[] };
+
+/** null = the SQL hasn't been run yet. */
+export async function loadQuizUsage(): Promise<QuizUsage | null> {
+  const { data, error } = await supabase.rpc("studio_quiz2027_usage");
+  if (error) return null;
+  return data as QuizUsage;
+}
+
 export type BunotDetail = {
   code: string; open_link: boolean; venue: string | null; budget: number | null; weekly_budget: number | null; note: string | null;
   themes: { date?: string; theme?: string }[]; revealed_at: string | null; drawn_at: string | null;

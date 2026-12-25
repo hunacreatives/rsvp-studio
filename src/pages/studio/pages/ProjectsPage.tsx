@@ -10,10 +10,11 @@ import { projectFromLead } from "../leads";
 import * as studio from "../studioApi";
 import { linkHost, wishParts } from "@/pages/tools/bunot/api";
 import { StudioHeader, useStudio } from "../StudioLayout";
-import { DEMO_BUNOT, DEMO_MESA, DEMO_TOOLS } from "../toolsDemo";
+import { DEMO_BUNOT, DEMO_MESA, DEMO_QUIZ, DEMO_TOOLS } from "../toolsDemo";
 import PamaskoUsage from "./PamaskoUsage";
+import QuizUsage from "./QuizUsage";
 
-type Filter = "all" | "in_progress" | "completed" | "unlinked" | "diy" | "bunot" | "mesa" | "pamasko" | "deleted";
+type Filter = "all" | "in_progress" | "completed" | "unlinked" | "diy" | "bunot" | "mesa" | "pamasko" | "quiz" | "deleted";
 
 export default function ProjectsPage() {
   const { projects, demo, refresh } = usePortal();
@@ -48,6 +49,13 @@ export default function ProjectsPage() {
     if (demo) setPamasko({ totals: { trees: 0, makers: 0, gifts: 0, givers: 0, trees_with_gifts: 0, saved: 0, notify_on: 0, emailed: 0, opened_trees: 0, gifts_opened: 0 }, days: [], trees: [] });
     else studio.loadPamaskoUsage().then(setPamasko);
   }, [demo]);
+  // The 2027 quiz: fresh numbers every time the tab is opened
+  const [quiz, setQuiz] = useState<studio.QuizUsage | null | undefined>(undefined);
+  useEffect(() => {
+    if (demo) setQuiz(DEMO_QUIZ);
+    else if (quiz === undefined || filter === "quiz") studio.loadQuizUsage().then(setQuiz);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [demo, filter === "quiz"]);
 
   // Deleted in the last 30 days — restorable until the daily job removes them.
   const [deleted, setDeleted] = useState<studio.DeletedProject[]>([]);
@@ -119,7 +127,9 @@ export default function ProjectsPage() {
                 ? "Seating plans saved to an account with Mesa."
                 : filter === "pamasko"
                   ? "Christmas trees made with Pamasko, and the gifts friends left under them."
-                : "Every client project — set progress, tasks, invoices, and access."
+                  : filter === "quiz"
+                    ? "How many people played the quiz at thersvpstudio.com/2027."
+                    : "Every client project — set progress, tasks, invoices, and access."
         }
         action={
           <PillButton tone="dark" className="!px-5 !py-2.5" onClick={() => select("new")} disabled={demo}>
@@ -127,7 +137,7 @@ export default function ProjectsPage() {
           </PillButton>
         }
       />
-      <div className={`mb-5 ${editing && filter !== "deleted" && filter !== "pamasko" && !toolTab ? "hidden xl:block" : ""}`}>
+      <div className={`mb-5 ${editing && filter !== "deleted" && filter !== "pamasko" && filter !== "quiz" && !toolTab ? "hidden xl:block" : ""}`}>
         <FilterTabs<Filter>
           value={filter}
           onChange={setFilter}
@@ -140,6 +150,7 @@ export default function ProjectsPage() {
             { value: "bunot", label: tools ? `Bunot (${tools.bunot.length})` : "Bunot" },
             { value: "mesa", label: tools ? `Mesa (${tools.mesa.length})` : "Mesa" },
             { value: "pamasko", label: pamasko ? `Pamasko (${pamasko.totals.trees})` : "Pamasko" },
+            { value: "quiz", label: quiz ? `2027 quiz (${quiz.totals.finish ?? 0})` : "2027 quiz" },
             { value: "deleted", label: "Deleted" },
           ]}
         />
@@ -147,6 +158,8 @@ export default function ProjectsPage() {
 
       {filter === "pamasko" ? (
         <PamaskoUsage data={pamasko} />
+      ) : filter === "quiz" ? (
+        <QuizUsage data={quiz} />
       ) : toolTab ? (
         <ToolList which={filter as "bunot" | "mesa"} tools={tools} demo={demo} />
       ) : filter === "deleted" ? (

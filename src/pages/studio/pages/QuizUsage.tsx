@@ -1,0 +1,99 @@
+import { formatDate } from "@/pages/account/portal/format";
+import type * as studio from "../studioApi";
+
+// Studio → Projects → 2027 quiz: how many people used thersvpstudio.com/2027. Counts only: no
+// names, email addresses or answers (supabase/studio-quiz-2027.sql never returns them).
+
+const n = (v: number) => v.toLocaleString("en-PH");
+const plural = (v: number, one: string, many = `${one}s`) => `${n(v)} ${v === 1 ? one : many}`;
+const names = typeof Intl.DisplayNames === "function" ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
+const place = (code: string) => names?.of(code) ?? code;
+
+function TopList({ title, rows, empty }: { title: string; rows: { label: string; n: number }[]; empty: string }) {
+  const peak = Math.max(1, ...rows.map((r) => r.n));
+  return (
+    <div className="min-w-0 rounded-[22px] border border-[var(--line)] bg-white px-5 py-4">
+      <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--slate)]">{title}</p>
+      {rows.length ? (
+        <ul className="mt-3 max-h-[320px] space-y-2.5 overflow-y-auto">
+          {rows.map((r) => (
+            <li key={r.label}>
+              <p className="flex justify-between gap-3 text-[14px] text-[var(--ink)]">
+                <span className="min-w-0 truncate">{r.label}</span>
+                <span className="font-semibold [font-variant-numeric:tabular-nums]">{n(r.n)}</span>
+              </p>
+              <span className="mt-1 block h-1.5 rounded-full bg-[var(--acc-blue)]" style={{ width: `${(r.n / peak) * 100}%` }} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-3 text-[14px] text-[var(--slate)]">{empty}</p>
+      )}
+    </div>
+  );
+}
+
+export default function QuizUsage({ data }: { data: studio.QuizUsage | null | undefined }) {
+  if (data === undefined) return <p className="text-[14px] text-[var(--slate)]">Loading…</p>;
+  if (data === null) return <p className="text-[14px] text-[var(--slate)]">Couldn’t load this. Run supabase/studio-quiz-2027.sql on the live database first.</p>;
+
+  const c = (event: string) => data.totals[event] ?? 0;
+  const opened = c("open") + c("open_friend"), finished = c("finish"), sent = c("sent");
+  const share = (v: number, of: number, what: string) => (of ? `${Math.round((v / of) * 100)}% of ${what}` : "—");
+  const tiles: { label: string; value: number; sub: string }[] = [
+    { label: "Opened", value: opened, sub: `${n(c("open_friend"))} from a friend’s link` },
+    { label: "Started", value: c("start"), sub: share(c("start"), opened, "opened") },
+    { label: "Finished", value: finished, sub: share(finished, opened, "opened") },
+    { label: "Sent to a friend", value: sent, sub: share(sent, finished, "finished") },
+    { label: "Story video", value: c("video"), sub: "tapped share or save" },
+    { label: "Email reports", value: data.emails, sub: share(data.emails, finished, "finished") },
+    { label: "On the map", value: data.on_map, sub: `from ${plural(data.countries.length, "country", "countries")}` },
+    { label: "Looked at a match", value: c("match") + c("us"), sub: `${n(c("us"))} with a friend` },
+  ];
+  const days = data.days.slice(-21);
+  const peak = Math.max(1, ...days.map((d) => d.opened));
+
+  return (
+    <section className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {tiles.map((x) => (
+          <div key={x.label} className="min-w-0 rounded-[20px] border border-[var(--line)] bg-white px-4 py-3.5 sm:px-5 sm:py-4">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--slate)] sm:tracking-[0.08em]">{x.label}</p>
+            <p className="mt-1 text-[22px] font-semibold text-[var(--ink)] [font-variant-numeric:tabular-nums] sm:text-[28px]">{n(x.value)}</p>
+            <p className="mt-0.5 text-[12px] text-[var(--slate)]">{x.sub}</p>
+          </div>
+        ))}
+      </div>
+      <p className="text-[13px] text-[var(--slate)]">These are visits, not names. Someone who comes back later counts again.</p>
+
+      {/* per day, Manila time: opened (ink) and finished (blue), side by side */}
+      {days.length > 0 && (
+        <div className="rounded-[22px] border border-[var(--line)] bg-white px-5 py-4">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--slate)]">Per day</p>
+            <p className="flex items-center gap-4 text-[12px] text-[var(--slate)]">
+              <span className="flex items-center gap-1.5"><i className="block h-2.5 w-2.5 rounded-[3px] bg-[var(--ink)]" /> Opened</span>
+              <span className="flex items-center gap-1.5"><i className="block h-2.5 w-2.5 rounded-[3px] bg-[var(--acc-blue)]" /> Finished</span>
+            </p>
+          </div>
+          <div className="mt-4 flex h-[120px] items-end gap-[6px] overflow-x-auto">
+            {days.map((d) => (
+              <div key={d.day} className="flex min-w-[26px] flex-1 flex-col items-center gap-1.5" title={`${formatDate(d.day)}: ${n(d.opened)} opened, ${n(d.finished)} finished`}>
+                <div className="flex h-[92px] w-full items-end justify-center gap-[3px]">
+                  <span className="block w-[40%] max-w-[12px] rounded-t-[3px] bg-[var(--ink)]" style={{ height: `${(d.opened / peak) * 100}%`, minHeight: d.opened ? 2 : 0 }} />
+                  <span className="block w-[40%] max-w-[12px] rounded-t-[3px] bg-[var(--acc-blue)]" style={{ height: `${Math.min(1, d.finished / peak) * 100}%`, minHeight: d.finished ? 2 : 0 }} />
+                </div>
+                <span className="text-[11px] text-[var(--slate)] [font-variant-numeric:tabular-nums]">{new Date(`${d.day}T00:00:00`).getDate()}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <TopList title="Countries on the map" rows={data.countries.map((r) => ({ label: place(r.country), n: r.n }))} empty="Nobody on the map yet." />
+        <TopList title="Who they will be in 2027" rows={data.characters.map((r) => ({ label: `The ${r.name}`, n: r.n }))} empty="Nobody on the map yet." />
+      </div>
+    </section>
+  );
+}
