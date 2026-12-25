@@ -23,8 +23,10 @@ const HIGH={"Online Shopper":25,"Patient One":20,"Famous One":40,"Free One":2,"L
 // The story. sc: two scenes [{bg,lead,title,sub,who:[name]}], end:{h,line}
 // 2026 stands there. They jump on the year and the 6 becomes a 7. We fly through the 0 into 2027, where the new one is waiting. A changing shadow asks who is next.
 // Clean on purpose (Francis: "minimal but more wow"): flat colour, one big move at a time, no rays, rings or fireworks behind anything.
-// Seconds: LEAP they jump, STOMP they hit the 6, FLY through the 0, LAND we are there, ENDS the last card
-const LEAP=2.6,STOMP=3.45,FLY=4.05,LAND=5.1,ENDS=8,storyLen=()=>11.2,TAU=Math.PI*2;
+// Seconds: LEAP they jump, STOMP they hit the 6, FLY through the 0, LAND we are there, FEET the new one lands, ENDS the last card.
+// Before FLY only the first character is needed, from FLY to LAND only the two colours, after LAND only the second one:
+// that is how quiz-2027/make-story.mjs can make every piece ahead of time, and a phone only has to join three of them
+const LEAP=2.6,STOMP=3.45,FLY=4.2,LAND=4.9,FEET=5.35,ENDS=8,storyLen=()=>11.2,TAU=Math.PI*2;
 const rgb_=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),mix=(a,b,k)=>{const q=rgb_(b);return'#'+rgb_(a).map((v,i)=>Math.round(v+(q[i]-v)*k).toString(16).padStart(2,'0')).join('')},inkOf=c=>c=='#25265e'?'#ffffff':'#25265e',easeIn=k=>cl(k)**3,inOut=k=>{k=cl(k);return k<.5?4*k**3:1-(2-2*k)**3/2};
 // the year, in the numbers of the quiz. roll: how far the 6 has turned into a 7. hop: seconds since the stomp, the other numbers jump one after the other
 function year_(x,c,roll,hop){x.strokeStyle=c;x.lineWidth=46;x.lineCap='butt';x.lineJoin='miter';[2,0,2].forEach((d,i)=>{const q=(hop-(2-i)*.07)/.36;x.save();x.translate((i-1.5)*184,q>0&&q<1?-Math.sin(q*Math.PI)*46:0);x.stroke(new Path2D(DG[d]));x.restore()});
@@ -44,14 +46,14 @@ const land=t=>t<0||t>.55?[1,1]:[1+.2*Math.exp(-7*t)*Math.cos(t*20),1-.24*Math.ex
 const shadow=(n,t,c)=>C(n).draw(t).replace(/(fill|stroke)="#[0-9a-fA-F]+"/g,`$1="${c}"`).replace(/ opacity="[^"]*"/g,'').replace(/<text[^>]*>[^<]*<\/text>/g,'');
 const NEXT_=['Cook','Traveler','Healthy One','Boss','Lucky One','Creative One','Rich One','Happy One','Brave One','Kind One'];
 function drawStory(x,S,t){const[A,B]=S.sc,a=A.who[0],b=B.who[0],ca=inkOf(A.bg),cb=inkOf(B.bg); // a navy world needs a white 0 around it
- const hit=t-STOMP,down=t-LAND,YC=1010,YK=1.2,X0=560,X6=X0+1.5*184*YK,Z=X0-92*YK,FAR=24,roll=hit<=0?0:outC(hit/.34),shake=hit>0&&hit<.35?Math.sin(hit*70)*14*(1-hit/.35):0;
+ const hit=t-STOMP,down=t-LAND,feet=t-FEET,YC=1010,YK=1.2,X0=560,X6=X0+1.5*184*YK,Z=X0-92*YK,FAR=24,roll=hit<=0?0:outC(hit/.34),shake=hit>0&&hit<.35?Math.sin(hit*70)*14*(1-hit/.35):0;
  const fl=inOut((t-FLY)/(LAND-FLY)),cam=(FAR/YK)**fl; // how close the camera is to the 0
  // 2027, as big as the hole in the 0 lets us see it
- const world=()=>{x.fillStyle=B.bg;x.fillRect(-9000,-9000,20000,20000);const e=outC((t-ENDS)/.7);paper(x,down,B.bg);
-  if(down>-.05){small(x,SITE,286,42,down+.02,cb,600);small(x,B.lead,392,62,down-.05,cb);pop(x,B.title,424,down-.16,cb)}
-  const yb=titleEnd(x,B.title,424)+44,W1=room(b,1650,yb,940),W2=room(b,1262,yb-34,470),u=(t-LAND+.55)/.55,air=u>0&&u<1,[sx,sy]=down>0?land(down):air?[.96,1.05]:[1,1],q=C(b).draw(Math.max(0,t-FLY)+.4);
+ const world=()=>{x.fillStyle=B.bg;x.fillRect(-9000,-9000,20000,20000);const e=outC((t-ENDS)/.7);if(down<0)return;paper(x,feet,B.bg);
+  small(x,SITE,286,42,down+.02,cb,600);small(x,B.lead,392,62,down-.03,cb);pop(x,B.title,424,down-.1,cb);
+  const yb=titleEnd(x,B.title,424)+44,W1=room(b,1650,yb,940),W2=room(b,1262,yb-34,470),u=cl(down/(FEET-LAND)),air=u<1,[sx,sy]=air?[.95,1.07]:land(feet),q=C(b).draw(Math.max(0,down)+1.3);
   if(e>0){const y=1920-e*700;x.fillStyle='#ffffff';x.beginPath();x.moveTo(0,y+70);x.lineTo(1080,y-60);x.lineTo(1080,1980);x.lineTo(0,1980);x.fill()}
-  inkSvg(x,air?q.replace(AIR,''):q,lerp(540,775,e),lerp(1650-(air?4*300*u*(1-u):0),1262,e),lerp(W1,W2,e),{sx,sy});
+  inkSvg(x,air?q.replace(AIR,''):q,lerp(540,775,e),lerp(1650+(1-u)*(W1+300)-4*300*u*(1-u),1262,e),lerp(W1,W2,e),{sx,sy});
   const g=t-ENDS-.35;if(g>0){const N=NEXT_.filter(n=>n!=b),i=Math.floor(g/.55),r=g-i*.55,n=N[i%N.length],z=i||g>.45?[1+.1*Math.exp(-9*r)*Math.cos(r*22),1-.12*Math.exp(-9*r)*Math.cos(r*22)]:[back(g/.45),back(g/.45)],W=room(n,1290,yb-24,430);inkSvg(x,shadow(n,t,B.bg=='#25265e'?'#5557a0':mix(B.bg,'#25265e',.3)),290,1290,W,{sx:z[0],sy:z[1]});
    const v=back((g-.15)/.4);if(g>.15){x.save();x.translate(290,1290-W*.36);x.scale(v,v);x.fillStyle='#ffffff';x.textAlign='center';x.font='700 '+Math.round(W*.36)+'px Lora';x.fillText('?',0,W*.12);x.restore()}}
   if(e>0){const q=t-ENDS-.25;pop(x,S.end.h,1330,q,'#25265e',{size:118,max:1});small(x,SITE,1528,62,q-.45,'#fa6414',700);small(x,S.end.line,1612,46,q-.6,'#5a5b85',500)}};
@@ -60,16 +62,16 @@ function drawStory(x,S,t){const[A,B]=S.sc,a=A.who[0],b=B.who[0],ca=inkOf(A.bg),c
  // the camera: the 0 stays under it and comes closer
  x.translate(lerp(Z,540,fl),lerp(YC,960,fl));x.scale(cam,cam);x.translate(-Z,-YC);
  // the year stands behind them, then comes to the front when they jump
- const f=inOut((t-LEAP-.1)/.6),yk=lerp(1.3+t*.02,YK,f),seen=outC((hit-.12)/.35);
+ const f=inOut((t-LEAP-.1)/.6),yk=lerp(1.3+t*.02,YK,f),seen=outC((t-FLY+.02)/.22);
  x.save();x.translate(X0,lerp(1290,YC,f));x.scale(yk,yk);
  // the hole in the 0 is a window
- if(seen>0){const hop=(hit-.07)/.36,h=hop>0&&hop<1?-Math.sin(hop*Math.PI)*46:0;x.save();x.beginPath();x.ellipse(-92,h,56*seen,76*seen,0,0,TAU);x.clip();x.translate(-92,h);const w=1/(YK*(FAR/YK));x.scale(w,w);x.translate(-540,-960);{const near=lerp(2.1,1,fl);x.translate(540,lerp(1250,960,fl));x.scale(near,near);x.translate(-540,-lerp(1250,960,fl)-lerp(100,0,fl))}world();x.restore()}
- year_(x,mix(mix(A.bg,ca,.13),B.bg==ca?'#ffffff':ca,f),roll,hit);x.restore();
+ if(seen>0){const hop=(hit-.07)/.36,h=hop>0&&hop<1?-Math.sin(hop*Math.PI)*46:0;x.save();x.beginPath();x.ellipse(-92,h,56*seen,76*seen,0,0,TAU);x.clip();x.translate(-92,h);const w=1/(YK*(FAR/YK));x.scale(w,w);x.translate(-540,-960);world();x.restore()}
+ year_(x,mix(mix(A.bg,ca,.13),B.bg==ca?mix(ca,'#ffffff',cl((t-FLY)/.2)):ca,f),roll,hit);x.restore();
  const up=easeIn((t-LEAP)/.45);if(up<1){x.save();x.translate(0,-up*1250);small(x,SITE,286,42,9,ca,600);small(x,A.lead,392,62,9,ca);const y=big(x,A.title,424,9,ca);if(A.sub)small(x,A.sub,y+70,54,9,ca,500);x.restore()}
  const yb=titleEnd(x,A.title,424)+(A.sub?110:44),W0=room(a,1650,yb,940),j=cl((t-LEAP)/(STOMP-LEAP)),dip=t>LEAP-.4&&j<=.12?Math.sin(cl((t-LEAP+.4)/.5)*Math.PI):0,k=cl((j-.12)/.88),top=YC-116*YK;
  const W=lerp(W0,390,inOut(k)),cx=lerp(540,X6,k),G=lerp(1650,top,k)-4*430*k*(1-k),[sx,sy]=hit>0?land(hit):[1+dip*.13,1-dip*.19],off=Math.max(0,hit-.2);
  // after the hit they bounce away. The ghost must not fade out in the middle of its jump
- if(off<1)flip(x,a,a=='Group Chat Ghost'?t*.25+1.05:t+1.05,cx+off*260,G-off*1500,W,k>0&&k<1?inOut(k)*TAU:off*2.4,{sx,sy},k>0);
+ if(off<1)flip(x,a,a=='Group Chat Ghost'?t*.25+1.05:t+1.05,cx+off*260,G-off*2300,W,k>0&&k<1?inOut(k)*TAU:off*2.4,{sx,sy},k>0);
  x.restore()}
 // ---- the photo for a story: before and after. Words stay clear of the top and bottom, where the apps put their own buttons
 // rows: [[small words, character, title]] first the top half, then the bottom half
@@ -82,6 +84,19 @@ function drawPhoto(x,[[l1,a],[l2,m]]){const p=C(a).bg;let q=C(m).bg;if(p==q)q=al
  x.fillStyle='#25265e';x.font='700 84px Lora';x.fillText('Who will you be?',84,1625);x.fillStyle='#c9480a';x.font='700 46px Lora';x.fillText('Try it: '+SITE,84,1700)}
 const T3=(L,y)=>L.length>2?y-34:y;
 function makePhoto(R){const c=document.createElement('canvas');c.width=1080;c.height=1920;drawPhoto(c.getContext('2d',{alpha:false}),R);const u=c.toDataURL('image/jpeg',.94),b=atob(u.slice(u.indexOf(',')+1)),B=new Uint8Array(b.length);for(let i=0;i<b.length;i++)B[i]=b.charCodeAt(i);return{u,f:new File([B],'my-2027.jpg',{type:'image/jpeg'})}}
+// ---- the story video. quiz-2027/make-story.mjs made every piece already: a phone gets its three pieces and the music and puts them in one file.
+// It takes a moment, and it is equally sharp everywhere. If the pieces do not arrive, makeVideo below draws the whole video on the phone, without music.
+const V_='v1',H_='01640028ffe1001d67640028acb20088078f2f80b502020140000003004000000f03c60c9201000568ebccb22c',bins=new Map,hex_=c=>c.slice(1);
+const piecesOf=S=>{const[A,B]=S.sc;return['a-'+slug(A.who[0]),`t-${hex_(A.bg)}-${hex_(B.bg)}`,`b-${slug(B.who[0])}-${hex_(B.bg)}`]};
+const bin_=n=>{if(!bins.has(n)){const p=(async()=>{const c=new AbortController,t=setTimeout(()=>c.abort(),25000);try{const r=await fetch(`/2027/${V_}/${n}.bin`,{signal:c.signal});if(!r.ok)throw Error('no '+n);const b=await r.arrayBuffer(),v=new DataView(b),N=v.getUint32(0),F=[];if(!N||N>2000)throw Error('not a piece: '+n);
+ let o=4+4*N;for(let i=0;i<N;i++){const z=v.getUint32(4+4*i);F.push(new Uint8Array(b,o,z));o+=z}if(o!=b.byteLength)throw Error('half a piece: '+n);return F}finally{clearTimeout(t)}})();p.catch(()=>bins.delete(n));bins.set(n,p)}return bins.get(n)};
+// asks for the pieces before they are needed. When it fails, the story page asks again
+const ahead=L=>{if(LIVE)for(const n of L)bin_(n).catch(()=>{})};
+async function joinVideo(S,onP){let k=0;const[a,t,b,m]=await Promise.all([...piecesOf(S),'music'].map(n=>bin_(n).then(F=>{onP?.(++k/4);return F}))),F=30,mux=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget,video:{codec:'avc',width:1080,height:1920,frameRate:F},audio:{codec:'aac',numberOfChannels:2,sampleRate:48000},fastStart:'in-memory'});
+ const us=(i,r)=>Math.round(i*1e6/r),vm={decoderConfig:{codec:'avc1.640028',codedWidth:1080,codedHeight:1920,description:new Uint8Array(H_.match(/../g).map(q=>parseInt(q,16))),colorSpace:{primaries:'bt709',transfer:'iec61966-2-1',matrix:'bt709',fullRange:false}}},am={decoderConfig:{codec:'mp4a.40.2',numberOfChannels:2,sampleRate:48000,description:new Uint8Array([17,144])}};
+ [...a,...t,...b].forEach((d,i)=>mux.addVideoChunkRaw(d,(d[4]&31)==5?'key':'delta',us(i,F),us(1,F),i?undefined:vm));m.forEach((d,i)=>mux.addAudioChunkRaw(d,'key',us(i*1024,48000),us(1024,48000),i?undefined:am));mux.finalize();return new File([mux.target.buffer],'my-2027.mp4',{type:'video/mp4'})}
+// every piece there is, for make-story.mjs: its name, a story that shows it, and its frames
+function pieces(){const F=30,cut=[0,Math.round(FLY*F),Math.round(LAND*F),storyLen()*F],o=new Map;for(const r of R26)for(let m=0;m<A27.length;m++){const S=storyWith(r[0],m);piecesOf(S).forEach((name,i)=>o.has(name)||o.set(name,{name,S,from:cut[i],to:Math.round(cut[i+1])}))}return[...o.values()]}
 // ---- frames -> mp4 file, on the phone
 const letters=()=>Promise.race([Promise.all(['700 60px Lora','600 60px Lora','500 60px Lora'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,3000))]).catch(()=>{});
 // Safari labels its videos "full range" when the picture inside is not. An app that believes the label shows white as grey, so the story looks hazy.
