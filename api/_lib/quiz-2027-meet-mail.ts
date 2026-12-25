@@ -41,7 +41,7 @@ export function meetMail(what: "match" | "none" | "both" | "third", d: { round: 
   if (what === "none") {
     return {
       subject: "About your match",
-      html: mail({ bg: quizLook(d.me).bg, who: [d.me], lead: d.round === 1 ? "Happy New Year" : "About your match", title: "Not this time", text: more ? `We looked, and nobody was the right fit yet. We would rather tell you than send you anyone. You are still in, and we look again on ${more.day}.` : "We looked, and nobody was the right fit. We would rather tell you than send you anyone. Thank you for playing.", button: more ? "Bring a friend" : "Open my page", link: d.link, foot: more ? "More people means a better match." : "We delete your details on January 31." }),
+      html: mail({ bg: quizLook(d.me).bg, who: [d.me], lead: d.round === 1 ? "Happy New Year" : "About your match", title: "Not this time", text: more ? `Nobody was the right fit yet. You are still in, and we look again on ${more.day}.` : "Nobody was the right fit this time. Thank you for playing.", button: more ? "Bring a friend" : "Open my page", link: d.link, foot: more ? "More people means a better match." : "We delete your details on January 31." }),
     };
   }
   return {
