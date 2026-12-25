@@ -54,7 +54,8 @@ export default function Privacy() {
           them to write and send that one email, and do not add you to any list. We keep a scrambled copy of the
           address and of your network address, which we use only to stop repeated sending, and delete both after
           the campaign ends. If you put yourself on the map, we keep your character
-          and the country you choose, with nothing that says who you are. We also count how many people reach each page, without names or answers.
+          and the country you choose, with nothing that says who you are, and your
+          browser remembers both so you are added only once. We also count how many people reach each page, without names or answers.
         </p>
         <p>
           <strong>The 2027 match.</strong> This is optional and only for people who are 18 or older. If you join, we
