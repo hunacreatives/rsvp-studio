@@ -1,0 +1,26 @@
+// shared kit for the other 45
+const ph=(t,T,o=0)=>((t/T+o)%1+1)%1,pol=(pts,r)=>{const n=pts.length,o=[];for(let i=0;i<n;i++){const a=pts[(i+n-1)%n],b=pts[i],c=pts[(i+1)%n],la=Math.hypot(a[0]-b[0],a[1]-b[1]),lc=Math.hypot(c[0]-b[0],c[1]-b[1]),q=min(r,la/2,lc/2);const p1=[b[0]+(a[0]-b[0])*q/la,b[1]+(a[1]-b[1])*q/la],p2=[b[0]+(c[0]-b[0])*q/lc,b[1]+(c[1]-b[1])*q/lc];o.push((i?'L':'M')+p1.map(f1).join(' ')+'Q'+b.map(f1).join(' ')+' '+p2.map(f1).join(' '))}return o.join('')+'Z'};
+const blob=(b,t,H)=>['M',-b,-30,'C',-b*1.02,-H*.45,-t,-H*.5,-t,-H*.72,'C',-t,-H*.94,-t*.55,-H,0,-H,'C',t*.55,-H,t,-H*.94,t,-H*.72,'C',t,-H*.5,b*1.02,-H*.45,b,-30,'C',b,2,b*.7,12,0,12,'C',-b*.7,12,-b,2,-b,-30,'Z'].map(v=>typeof v=='string'?v:f1(v)).join(' ');
+const box=(b,H,r=24,t=b)=>pol([[-b,12],[-t,-H],[t,-H],[b,12]],r),HEART='M0 14C-30 -14 -104 -60 -104 -122C-104 -164 -72 -188 -42 -188C-20 -188 -6 -176 0 -162C6 -176 20 -188 42 -188C72 -188 104 -164 104 -122C104 -60 30 -14 0 14Z';
+const hrt=(x,y,k,f,a=0,o=1)=>g(mv(x,y,a,k),el('M0 20C-8 12 -26 0 -26 -13C-26 -23 -18 -28 -11 -28C-5 -28 -1 -25 0 -21C1 -25 5 -28 11 -28C18 -28 26 -23 26 -13C26 0 8 12 0 20Z',f),`opacity="${o.toFixed(2)}"`);
+const star=(x,y,k,f,a=0)=>g(mv(x,y,a,k),el('M0 -24C3 -8 8 -3 24 0C8 3 3 8 0 24C-3 8 -8 3 -24 0C-8 -3 -3 -8 0 -24Z',f));
+// faces
+const eyes=(dx,y,r,o={},x=0)=>eye(x-dx,y,r,o)+eye(x+dx,y,r,o),dots=(dx,y,r,t,x=0)=>{const k=1-blink(t)*.9;return ov(x-dx,y,r,r*1.15*k,INK)+ov(x+dx,y,r,r*1.15*k,INK)};
+const joy=(dx,y,w=14,s=9,x=0)=>ln([-dx,dx].map(q=>`M${x+q-w} ${y}Q${x+q} ${y-w*1.6} ${x+q+w} ${y}`).join(''),INK,s),calm=(dx,y,w=14,s=8,x=0)=>ln([-dx,dx].map(q=>`M${x+q-w} ${y}Q${x+q} ${y+w*1.2} ${x+q+w} ${y}`).join(''),INK,s);
+const smile=(x,y,w=16,h=12,s=8)=>ln(`M${x-w} ${y}Q${x} ${y+h*2} ${x+w} ${y}`,INK,s),frown=(x,y,w=16,h=10,s=8)=>smile(x,y,w,-h,s),wob=(x,y,s=7)=>ln(`M${x-20} ${y+2}Q${x-14} ${y-7} ${x-7} ${y}T${x+7} ${y}T${x+20} ${y}`,INK,s);
+const grin=(x,y,k=1,o=1,teeth=1)=>g(mv(x,y,0,k,k*o),el('M-34 0H34C36 34 18 46 0 46C-18 46 -36 34 -34 0Z',INK)+(teeth?el('M-28 0H28V7C28 10 -28 10 -28 7Z','#fff'):'')+el('M-20 36C-14 22 14 22 20 36C12 44 6 46 0 46C-6 46 -12 44 -20 36Z','#e5484d'));
+const blush=(dx,y,c='#ff8d7a',x=0)=>ov(x-dx,y,12,8,c)+ov(x+dx,y,12,8,c),brow=(dx,y,a,w=15,s=9,x=0)=>ln(`M${x-dx-w} ${y+a}L${x-dx+w} ${y-a}M${x+dx+w} ${y+a}L${x+dx-w} ${y-a}`,INK,s);
+// things
+const phone=(x,y,a,s='',k=1)=>g(mv(x,y,a,k),el('M-36 -56C-36 -64 -31 -68 -25 -68H25C31 -68 36 -64 36 -56V56C36 64 31 68 25 68H-25C-31 68 -36 64 -36 56Z',INK)+el('M-29 -56H29V56H-29Z','#fff')+s),mug=(x,y,c,a=0,k=1)=>g(mv(x,y,a,k),ln('M18 -12C40 -14 40 16 18 14',c,9)+el('M-24 -24H24V14C24 24 16 28 8 28H-8C-16 28 -24 24 -24 14Z',c));
+const steam=(x,y,t,c='#fff')=>[0,1].map(i=>{const q=ph(t,1.8,i*.5);return ln(`M${x-8+i*16} ${f1(y-q*26)}q-9 -9 0 -18t0 -18`,c,6,`opacity="${f1(sin(q*PI))}"`)}).join(''),drop=(x,y,k=1,c='#4aa8e8',o=1)=>g(mv(x,y,0,k),el('M0 -16C8 -4 12 2 12 8C12 16 6 20 0 20C-6 20 -12 16 -12 8C-12 2 -8 -4 0 -16Z',c),`opacity="${o.toFixed(2)}"`);
+const thumb=(p,c,f=1,a=0,k=1)=>g(mv(p[0],p[1],a,f*k,k),ov(-1,-22,7.5,15,c)+ov(0,0,19,17,c)),txt=(x,y,s,f,q)=>`<text x="${x}" y="${y}" font-size="${s}" fill="${f}" class="n">${q}</text>`;
+const dash=(t,f,r,h)=>[0,PI].map(q=>{const a=t*f+q,u=max(0,sin(a));return[-cos(a)*r,-u*h,u?sin(a*2)*38:0,-u*26]});
+const run=(t,f,r=30,h=30)=>[0,PI].map(q=>{const a=t*f+q;return[cos(a)*r,-max(0,sin(a))*h,max(0,sin(a))*-34]});
+const conf=(t,x,y,n=12,R=120,T=2.4)=>{const p=ph(t,T);return[...Array(n)].map((_,i)=>{const a=-PI/2+(i/(n-1)-.5)*2.4,q=sin(min(1,p*1.5)*PI/2)*R*(.6+.4*sin(i*7.3)**2);return g(mv(x+cos(a)*q,y+sin(a)*q+p*p*130,i*50+t*200),el('M-6 -4H6V4H-6Z',['#fa6414','#fff','#88daff','#ffd36b','#4fb573','#a271c7'][i%6]),`opacity="${min(1,(1-p)*2.5).toFixed(2)}"`)}).join('')};
+// figure: body on a spine, arms, legs, face
+const fig=(t,o)=>{const hop=o.hop||0,X=(o.x||200)+(o.dx||0),Y=(o.Y||330)-hop+(o.dip||0),H=o.H||190,s=spine(X,Y,H,{lean:o.lean||0,bend:o.bend||0,sq:o.sq||1+sin(t*2.3)*.018}),{c,d}=o,aw=o.aw||25,lw=o.lw||22,sh=o.sh||[78,-96],lx=o.lx??26,mk=o.mk||1;
+ const SL=s.at(-sh[0],sh[1]),SR=s.at(sh[0],sh[1]),HL=o.L&&s.at(...o.L),HR=o.R&&s.at(...o.R),ac=o.ac||d,ft=o.ft||[[0,0,0],[0,0,0]];
+ const aL=HL?limb(SL,HL,o.kL??-14,ac,aw):'',aR=HR?limb(SR,HR,o.kR??14,ac,aw):'',M=(p,f,h,a)=>!p?'':h=='thumb'?thumb(p,d,f,a,mk):h=='none'?'':mitt(p,a||0,o.hc||d,-f,mk),mL=M(HL,-1,o.hL,o.aL),mR=M(HR,1,o.hR,o.aR);
+ const at=(y,str)=>s.on(0,y,g(`translate(0 ${-y})`,str)),fy=o.fy||-H*.6,b=o.behind||'',legs=lx?[-1,1].map((q,i)=>{const f=[X+q*(o.fx||lx*1.1)+ft[i][0]*(o.dir||1),398-hop*.9+ft[i][1]];return limb([X+q*lx,Y-6],[f[0],f[1]-8],ft[i][3]??(o.lk?q*o.lk:0),o.lc||d,lw)+(o.foot?o.foot(f[0],f[1],q,ft[i][2]):shoe(f[0],f[1],o.dir||q,o.shoe||'#e5484d',o.sole||'#fff',ft[i][2]))}).join(''):'';
+ return wrap((o.noshade?'':shade(X,o.sw||80,1-hop*.006))+(o.back?o.back(s,HL,HR):'')+(b.includes('L')?aL+mL:'')+(b.includes('R')?aR+mR:'')+legs+(o.body?el(s.warp(o.body),c):'')+(o.mark?at(fy,o.mark):'')+(o.skin?o.skin(s):'')+(o.face?at(fy,o.face):'')+(o.top?at(o.top[0],o.top[1]):'')+(b.includes('L')?'':aL)+(b.includes('R')?'':aR)+(o.prop?o.prop(HL,HR,s):'')+(b.includes('L')?'':mL)+(b.includes('R')?'':mR)+(o.front?o.front(s,HL,HR):''))};
+const bare=c=>(x,y,q)=>ov(x+q*6,y-5,20,10,c);

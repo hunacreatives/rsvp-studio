@@ -49,6 +49,14 @@ export default function Privacy() {
           store them. For GCash, Maya and bank transfers, we only keep the reference number you send us.
         </p>
         <p>
+          <strong>The 2027 quiz.</strong> Your answers stay on your device unless you ask for the full report by
+          email. Then we receive your email address and the options you chose (never the words you typed), use
+          them to write and send that one email, and do not add you to any list. We keep a scrambled copy of the
+          address and of your network address, which we use only to stop repeated sending, and delete both after
+          the campaign ends. If you put yourself on the map, we keep your character, the kind of match you are
+          looking for and the country you choose, with nothing that says who you are. We also count how many people reach each page, without names or answers.
+        </p>
+        <p>
           <strong>Technical data.</strong> Our hosting and security services log standard data such as IP
           address, browser type and pages requested, to keep the service secure and working. If something
           breaks on a page, an error report (the page, the error and your browser type) is sent to our

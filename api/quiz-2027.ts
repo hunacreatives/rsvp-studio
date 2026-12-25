@@ -1,0 +1,91 @@
+import type { VercelRequest, VercelResponse } from "@vercel/node";
+import { createHash } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+import { Resend } from "resend";
+import { clean } from "./_lib/email.js";
+import { emailProblem } from "./_lib/email-check.js";
+import { quizPlace, quizReport } from "./_lib/quiz-2027-report.js";
+import { captureError } from "./_lib/sentry.js";
+import { FROM, makeSendMail, STUDIO_INBOX } from "./_lib/support-mail.js";
+
+// The 2027 quiz (thersvpstudio.com/2027, made from quiz-2027/) talks to this.
+//   POST { op: "report", email, adult, a, b, topics } → emails that person their full report, once
+//   POST { op: "join", country, pool, a, b, topics }  → puts a country and a character on the map, gives back the map
+//   POST { op: "count", event }                       → adds one to today's number for that page
+//
+// Only the answers are sent (which option, 0–4) and, for the typed question, the names of the topics the
+// page recognised. The words they typed never leave the phone, so nobody can put their own text in our
+// email. The report is written here from the answers. We keep a scrambled copy of the address (to stop
+// repeats), never the address itself: supabase/quiz-2027.sql.
+
+const supabaseAdmin = createClient(process.env.VITE_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+const sendMail = makeSendMail(process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null);
+
+const EVENTS = ["open", "open_friend", "was", "finish", "report_page", "video", "match", "us", "send", "sent", "map"];
+const scramble = (v: string) => createHash("sha256").update(`quiz-2027:${v}:${process.env.SUPABASE_SERVICE_ROLE_KEY ?? ""}`).digest("hex").slice(0, 40);
+const LIMIT: Record<string, string> = {
+  email: "We already sent this report today. Please check your spam folder.",
+  network: "Too many reports from this network right now. Please try again in an hour.",
+  full: "So many people asked today that we have to pause. Please try again tomorrow.",
+};
+const plain = (html: string) =>
+  html
+    .replace(/<head>[\s\S]*?<\/head>/, "")
+    .replace(/<div style="display:none[\s\S]*?<\/div>/, "")
+    .replace(/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g, (_, url: string, words: string) => { const w = words.replace(/<[^>]+>/g, "").trim(); return w ? `${w} (${url.replace(/&amp;/g, "&")}) ` : ""; })
+    .replace(/<\/(p|div|tr|table)>/g, "\n").replace(/<br>/g, "\n").replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  res.setHeader("Cache-Control", "no-store");
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+  const body = (req.body && typeof req.body === "object" ? req.body : {}) as Record<string, unknown>;
+
+  if (body.op === "count") {
+    if (EVENTS.includes(String(body.event))) {
+      const { error } = await supabaseAdmin.rpc("quiz2027_count", { p_event: String(body.event) });
+      if (error) console.error("quiz-2027 count", error.message);
+    }
+    return res.status(200).json({ ok: true });
+  }
+  if (body.op === "join") {
+    // Who they are and who they match is worked out here from the answers, so nobody can invent a character.
+    const place = quizPlace({ a: body.a, b: body.b, topics: body.topics, country: body.country });
+    if (!place) return res.status(400).json({ error: "Something went wrong. Please try again." });
+    const pool = ["single", "friend", "none"].includes(String(body.pool)) ? String(body.pool) : null;
+    const { data, error } = await supabaseAdmin.rpc("quiz2027_join", { p_country: place.country, p_me: place.me, p_good: place.good, p_pool: pool });
+    if (error) {
+      await captureError(error, "quiz-2027 join");
+      return res.status(500).json({ error: "The map is busy. Please try again." });
+    }
+    return res.status(200).json(data);
+  }
+  if (body.op !== "report") return res.status(400).json({ error: "Something went wrong. Please try again." });
+
+  // Hidden field a person never sees: only bots fill it in.
+  if (clean(body.website, 200)) return res.status(200).json({ ok: true });
+  if (body.adult !== true) return res.status(400).json({ error: "Please tick that you are 18 or older." });
+  const email = clean(body.email, 300).toLowerCase();
+  const problem = await emailProblem(email);
+  if (problem) return res.status(400).json({ error: problem });
+  const report = quizReport({ a: body.a, b: body.b, topics: body.topics });
+  if (!report) return res.status(400).json({ error: "Something went wrong. Please play again." });
+
+  const ip = String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim();
+  const { data, error } = await supabaseAdmin.rpc("quiz2027_claim", { p_email: scramble(email), p_ip: ip ? scramble(ip) : null, p_was: report.was, p_me: report.me });
+  if (error) {
+    await captureError(error, "quiz-2027 claim");
+    return res.status(500).json({ error: "We could not send it. Please try again in a minute." });
+  }
+  const claim = data as { id?: number; stop?: string };
+  if (claim.stop) return res.status(429).json({ error: LIMIT[claim.stop] ?? LIMIT.full });
+  try {
+    await sendMail({ from: FROM, to: email, replyTo: STUDIO_INBOX, subject: report.subject, html: report.html, text: plain(report.html) });
+    return res.status(200).json({ ok: true });
+  } catch (err) {
+    // not sent, so it does not count: they can try again
+    await supabaseAdmin.rpc("quiz2027_release", { p_id: claim.id });
+    await captureError(err, "quiz-2027 send");
+    return res.status(502).json({ error: "We could not send it. Please try again in a minute." });
+  }
+}

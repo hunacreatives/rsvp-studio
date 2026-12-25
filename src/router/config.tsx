@@ -4,6 +4,7 @@ import type { RouteObject } from "react-router-dom";
 // Marketing pages load up front; the dashboard, Studio, builder and invite pages
 // load on demand, so a first visit (or a guest opening an invite) downloads less.
 import NotFound from "../pages/NotFound";
+import LeaveApp from "../pages/LeaveApp";
 import Home from "../pages/home/page";
 import Services from "../pages/services/page";
 import MilestoneEventsWebsite from "../pages/services/milestone/page";
@@ -179,6 +180,9 @@ const routes: RouteObject[] = [
   { path: "/tools/seating-chart-maker", element: <SeatPlannerPage /> },
   { path: "/tools/seating-chart-maker/view/:token", element: <SeatPlanView /> },
   { path: "/tools/seating-chart-maker/day/:token", element: <SeatDayPage /> },
+  // the 2027 quiz is its own page outside this app (public/2027): coming back to it after signing in needs a real page load
+  { path: "/2027", element: <LeaveApp /> },
+  { path: "/2027/:who", element: <LeaveApp /> },
   { path: "/pamasko", element: <PamaskoPage /> },
   { path: "/pamasko/:code", element: <PamaskoTree /> },
   { path: "/build/preview/:templateId", element: <TemplatePreviewPage /> },

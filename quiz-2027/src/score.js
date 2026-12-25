@@ -1,0 +1,11 @@
+// Scoring: 7 answers about 2026 and 6 about 2027 move seven traits each; the nearest character wins. Same maths as roster/scoring.mjs, plus a typed answer.
+const SC=(()=>{const N3=3,CARRY=.35,ALIGN=1.5,SCALE=.85,TY=[16,7],Q6=QS.filter(q=>q[1]==2026),Q7=QS.filter(q=>q[1]==2027);
+ const prep=(qs,ch)=>{const V=qs.map(q=>q[3].map(o=>o[1])),mean=(q,d)=>q.reduce((a,o)=>a+o[d],0)/q.length,D=[0,1,2,3,4,5,6];return{V,mu:D.map(d=>V.reduce((s,q)=>s+mean(q,d),0)),sd:D.map(d=>Math.sqrt(V.reduce((s,q)=>{const m=mean(q,d);return s+q.reduce((a,o)=>a+(o[d]-m)**2,0)/q.length},0))),N:qs.map(q=>q[3].map(o=>ch.map(c=>{const i=o[2].indexOf(c[0]);return i<0?0:N3*(i?.6:1)})))}};
+ const P=prep(Q6,R26),W=prep(Q7,R27),p6=R26.map(c=>c[1].map(x=>x*SCALE)),p7=R27.map(c=>c[1].map(x=>x*SCALE)),cn=R27.map(c=>Math.hypot(...c[3])),nrm=Math.hypot(CARRY,1-CARRY);
+ const best=(s,nud,off)=>{let b=0;for(let i=1;i<s.length;i++){const d=s[i]-s[b];if(d>1e-9||d>-1e-9&&(nud(i)>nud(b)||nud(i)==nud(b)&&off(i)>off(b)))b=i}return b};
+ function year26(a){const z=P.mu.map((m,d)=>(a.reduce((x,o,q)=>x+P.V[q][o][d],0)-m)/P.sd[d]),nu=k=>a.reduce((x,o,q)=>x+P.N[q][o][k],0),s=R26.map((c,k)=>c[2]-z.reduce((x,v,d)=>x+(v-p6[k][d])**2,0)+nu(k)),k=best(s,nu,i=>R26[i][2]);let sd=0,m=-1;for(let d=0;d<7;d++){const e=p6[k][d]*z[d]>0?0:Math.abs(z[d]);if(e>m){m=e;sd=d}}return{k,second:sd*2+(z[sd]>0?1:0),z}}
+ // a typed answer behaves like one more option: it pulls towards the change that its first topic stands for, and names its first two characters
+ const typed=T=>{const k=R27.findIndex(c=>c[0]==T[0]),l=T[1]?R27.findIndex(c=>c[0]==T[1]):-1;return{v:R27[k][3].map(x=>x*3.6/cn[k]),n:R27.map((_,i)=>i==k?TY[0]:i==l?TY[1]:0)}};
+ function year27(z,b){const V=b.map((o,q)=>typeof o=='number'?W.V[q][o]:o.v),Nn=b.map((o,q)=>typeof o=='number'?W.N[q][o]:o.n),w=W.mu.map((m,d)=>(V.reduce((x,o)=>x+o[d],0)-m)/W.sd[d]),t=w.map((x,d)=>d<5?(CARRY*z[d]+(1-CARRY)*x)/nrm:x),wl=Math.hypot(...w)||1,nu=k=>Nn.reduce((x,o)=>x+o[k],0);
+  const s=R27.map((c,k)=>{let q=c[2],dot=0;for(let d=0;d<7;d++){q-=(t[d]-p7[k][d])**2;dot+=w[d]*c[3][d]}return q+ALIGN*2*dot/(wl*cn[k])+nu(k)}),k=best(s,nu,i=>R27[i][2]);let ad=0;for(let d=1;d<7;d++)if(Math.abs(w[d])>Math.abs(w[ad]))ad=d;return{k,aim:ad*2+(w[ad]>0?1:0),t,w,s}}
+ return{Q6,Q7,P,W,year26,year27,typed}})();

@@ -144,6 +144,21 @@
       "destination": "/api/invite-page?op=page&path=seating"
     },
     {
+      "source": "/2027/:one([a-z-]+)-and-:two([a-z-]+)",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|meta-externalagent|Twitterbot|WhatsApp|TelegramBot|Slackbot|Discordbot|LinkedInBot|Viber|SkypeUriPreview|Pinterestbot|redditbot|Snap URL Preview|TikTokSpider|Applebot).*" }],
+      "destination": "/2027/p/:two.html"
+    },
+    {
+      "source": "/2027/:who([a-z-]+)",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|meta-externalagent|Twitterbot|WhatsApp|TelegramBot|Slackbot|Discordbot|LinkedInBot|Viber|SkypeUriPreview|Pinterestbot|redditbot|Snap URL Preview|TikTokSpider|Applebot).*" }],
+      "destination": "/2027/p/:who.html"
+    },
+    { "source": "/2027/:who([a-z-]+)", "destination": "/2027/index.html" },
+    {
+      "source": "/2027",
+      "destination": "/2027/index.html"
+    },
+    {
       "source": "/pamasko",
       "destination": "/api/invite-page?op=page&path=pamasko"
     },
