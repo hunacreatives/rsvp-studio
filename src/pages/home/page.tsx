@@ -3,6 +3,8 @@ import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import ValueProps from "./components/ValueProps";
 import HolidaySlides from "./components/HolidaySlides";
+import QuizBand from "./components/QuizBand";
+import { quizOpen } from "@/lib/quiz2027";
 import IncludedGrid from "./components/IncludedGrid";
 import ImageBand from "./components/ImageBand";
 import HowItWorks from "./components/HowItWorks";
@@ -18,8 +20,8 @@ export default function Home() {
       <Navbar />
       <main>
         <Hero />
-        {/* Pamasko and Bunot as slides, in the pickleball band's place (PickleballBand.tsx, kept); Bunot alone from Christmas. */}
-        <HolidaySlides />
+        {/* The 2027 quiz from Dec 28; until then Bunot (HolidaySlides). PickleballBand.tsx is kept for next time. */}
+        {quizOpen() ? <QuizBand /> : <HolidaySlides />}
         <ValueProps />
         <IncludedGrid />
         <ImageBand

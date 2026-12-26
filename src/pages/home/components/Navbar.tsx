@@ -8,6 +8,7 @@ import AuthModal from "./AuthModal";
 import Snowfall from "./Snowfall";
 import { defaultAvatar } from "@/pages/account/portal/format";
 import { goTo } from "@/lib/goTo";
+import { quizOpen } from "@/lib/quiz2027";
 
 const LOGO = "/brand/logotype-dark.webp";
 
@@ -274,7 +275,7 @@ export default function Navbar({
                   }}
                 >
                   {item.label}
-                  {item.badge ? <span className="ml-1.5 inline-block rounded-full bg-[#fff1cc] px-1.5 py-[1px] align-[2px] text-[10px] font-semibold uppercase tracking-[0.06em] text-[#8a6a10]">{item.badge}</span> : null}
+                  {item.badge ? <span className="ml-1.5 hidden min-[1120px]:inline-block rounded-full bg-[#fff1cc] px-1.5 py-[1px] align-[2px] text-[10px] font-semibold uppercase tracking-[0.06em] text-[#8a6a10]">{item.badge}</span> : null}
                   <span
                     className="absolute left-0 -bottom-[1px] h-[2px] bg-[var(--acc-blue)] transition-all duration-300"
                     style={{ width: highlighted ? "100%" : "0%" }}
@@ -639,6 +640,7 @@ const SEARCH_INDEX = [
   { label: "Prices: Build Your Website", to: "/build#pricing", where: "Page", text: "price prices pricing cost costs how much fee fees peso premium free plan plans" },
   { label: "Get a quote", to: "/enquire#start", where: "Page", text: "price prices pricing cost quote how much package packages custom invitation" },
   { label: "Mesa: free seating charts", to: "/tools/seating-chart-maker", where: "Page", text: "seating chart table plan seat guests mesa" },
+  ...(quizOpen() ? [{ label: "New Year Quiz: who will you be?", to: "/2027", where: "Page", text: "2027 quiz new year character personality test match letter date friend january" }] : []),
   { label: "Pamasko: Christmas gift tree", to: "/pamasko", where: "Page", text: "pamasko christmas tree gift gifts message letter story instagram facebook pasko noche buena midnight" },
   { label: "Bunot: monito monita draw", to: "/tools/bunot", where: "Page", text: "bunot bunutan monito monita manito manita kris kringle secret santa exchange gift christmas party draw names white elephant" },
 ];

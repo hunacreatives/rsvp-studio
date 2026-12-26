@@ -1,3 +1,5 @@
+import { quizOpen } from "@/lib/quiz2027";
+
 export type NavLink = { label: string; to: string; /** A small tag beside the label, e.g. "New". */ badge?: string };
 
 /** A featured collection in a menu's left column: real thumbnails, a title and where it goes. */
@@ -71,7 +73,8 @@ export const NAV_ITEMS: NavItem[] = [
   // Christmas: Pamasko until midnight on Christmas (the visitor's own; trees close then), and Bunot
   // takes Mesa's place in the menu (Mesa stays under Build Your Website).
   ...(Date.now() < new Date(2026, 11, 25).getTime() ? [{ label: "Pamasko", to: "/pamasko", badge: "New" }] : []),
-  { label: "Bunot", to: "/tools/bunot", badge: "Free" },
+  // From Dec 28 the 2027 quiz has Bunot's place (Bunot stays in the footer and the search).
+  quizOpen() ? { label: "New Year Quiz", to: "/2027", badge: "Free" } : { label: "Bunot", to: "/tools/bunot", badge: "Free" },
   {
     label: "Services",
     to: "/services",

@@ -2,10 +2,8 @@ import type { MouseEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { goTo } from "@/lib/goTo";
 import { FACEBOOK_URL, INSTAGRAM_URL, MESSENGER_URL, TIKTOK_URL } from "@/lib/social";
+import { quizOpen } from "@/lib/quiz2027";
 import { BRAND_LINE } from "../../../../api/_lib/brand";
-
-// the 2027 quiz opens to everyone on Dec 28 2026, Manila time
-const QUIZ_OPEN = Date.now() >= Date.UTC(2026, 11, 27, 16);
 
 const COLUMNS: { title: string; links: { label: string; to: string }[] }[] = [
   {
@@ -37,7 +35,7 @@ const COLUMNS: { title: string; links: { label: string; to: string }[] }[] = [
       { label: "Contact us", to: "/contact" },
       { label: "Build your own website", to: "/build" },
       { label: "Mesa: free seating charts", to: "/tools/seating-chart-maker" },
-      ...(QUIZ_OPEN ? [{ label: "Quiz: who will you be in 2027?", to: "/2027" }] : []),
+      ...(quizOpen() ? [{ label: "New Year Quiz: who will you be?", to: "/2027" }] : []),
       { label: "Pamasko: Christmas gift tree", to: "/pamasko" },
       { label: "Bunot: monito monita draw", to: "/tools/bunot" },
       { label: "For coordinators", to: "/partners" },
