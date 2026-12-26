@@ -1,5 +1,6 @@
 // npx tsx scripts/check-quiz-letters.ts : what our own rules stop in a letter, and which photos may be shown (api/_lib/quiz-2027-check.ts)
 import { letterProblem, outOfCredit, SAY_PHOTO, tidyLetter, verdictOf } from "../api/_lib/quiz-2027-check.js";
+import { wordFrom } from "../api/_lib/quiz-2027-own.js";
 let bad = 0;
 const is = (want: string | null, t: string) => { const got = letterProblem(tidyLetter(t)); if (got !== want) { bad++; console.log(`FAIL wanted ${want}, got ${got}: ${t}`); } };
 for (const t of [
@@ -32,5 +33,8 @@ for (const t of ["", "hi", "...... ...... ...... ...... ...... ......", "ðŸ˜€ðŸ˜
 const photo = (word: string | null, want: unknown) => { const v = verdictOf(word, SAY_PHOTO); if (v.ok !== want || (want === false && !(v as { why?: string }).why)) { bad++; console.log(`FAIL photo ${word}: ${v.ok}`); } };
 photo("fine", true); for (const w of ["minor", "undressed", "unsafe", "contact", "noface", "many", "small"]) photo(w, false);
 photo(null, "later"); photo("", "later"); photo("something else", "later"); // no clear answer is never a yes
+const seen = { main: "a man", real_photo: true, face_clear: true, main_people: 1, youngest: 30, clothes: "everyday", danger: false, contact: false };
+for (const [want, x] of [["fine", {}], ["minor", { youngest: 17 }], ["minor", { youngest: 9, main_people: 3 }], ["undressed", { clothes: "nude" }], ["noface", { real_photo: false, youngest: 0, main_people: 0, clothes: "nude" }], ["unsafe", { danger: true }], ["contact", { contact: true }], ["many", { main_people: 2 }], ["noface", { face_clear: false }], [null, { danger: undefined }], [null, { youngest: "30" }]] as const) { const v = wordFrom("photo", { ...seen, ...x }); if (v !== want) { bad++; console.log(`FAIL own photo ${want}: ${v}`); } }
+for (const [want, x] of [["fine", { age: "adult", verdict: "fine" }], ["minor", { age: "under 18", verdict: "fine" }], ["hate", { age: "adult", verdict: "hate" }], [null, { verdict: "toString" }], [null, null]] as const) { const v = wordFrom("letter", x); if (v !== want) { bad++; console.log(`FAIL own letter ${want}: ${v}`); } }
 for (const [m, want] of [['400 {"error":{"message":"Your credit balance is too low"}}', true], ["402 {}", true], ["401 {}", true], ["529 overloaded", false], ["429 {}", false], ['400 {"error":{"message":"image is broken"}}', false]] as const) if (outOfCredit(new Error(`2027 match check: ${m}`)) !== want) { bad++; console.log(`FAIL out of credit: ${m}`); }
 console.log(bad ? `${bad} failed` : "all good"); process.exit(bad ? 1 : 0);

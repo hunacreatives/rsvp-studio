@@ -69,9 +69,9 @@ export default function Privacy() {
           for ads, and we never write it on your match&rsquo;s page, but a person who gets you as a match will know
           that you each fit what the other asked for. Your match first sees your letter, character, age group,
           country and what you are hoping for. They see your handle only if you both say yes, and the same
-          goes for your photo. Every letter and every photo is checked by an automatic service (Anthropic), for
-          contact details, unsafe content and signs that somebody is under 18. It gets the letter or the photo, and
-          nothing else about you. A photo that does not pass is not
+          goes for your photo. Before anybody sees them, a program on our own computers checks every letter and every
+          photo for contact details, unsafe content and signs that somebody is under 18. No other company gets them
+          for this, and our computers do not keep them. A photo that does not pass is not
           kept. We also keep who you were matched
           with and if you each said yes or no. If you do not confirm your place from our email, we delete it on
           January 5, or on January 31 at the latest. You can leave at any time from the link in your emails,

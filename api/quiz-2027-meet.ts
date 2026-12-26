@@ -7,8 +7,9 @@ import { clean } from "./_lib/email.js";
 import { emailProblem, inbox } from "./_lib/email-check.js";
 import { bandOf, cleanHandle, makeMeets, nextRound, ROUNDS, TELL, WIPE, type Person } from "./_lib/quiz-2027-meet.js";
 import { stateOf, type View } from "./_lib/quiz-2027-meet-state.js";
-import { checkLetter, checkPhoto, LETTER_MAX, LETTER_MIN, outOfCredit, photosOn, tidyLetter } from "./_lib/quiz-2027-check.js";
-import { goneMail, meetMail, openMail, type MailKind } from "./_lib/quiz-2027-meet-mail.js";
+import { checkLetter, checkPhoto, LETTER_MAX, LETTER_MIN, outOfCredit, ownChecker, photosOn, SAY, SAY_PHOTO, tidyLetter, verdictOf } from "./_lib/quiz-2027-check.js";
+import { JOB, wordFrom, type Job } from "./_lib/quiz-2027-own.js";
+import { againMail, goneMail, meetMail, openMail, type MailKind } from "./_lib/quiz-2027-meet-mail.js";
 import { quizConfirm, quizPerson } from "./_lib/quiz-2027-report.js";
 import { captureError } from "./_lib/sentry.js";
 import { FROM, makeSendMail, STUDIO_INBOX } from "./_lib/support-mail.js";
@@ -25,6 +26,7 @@ import { FROM, makeSendMail, STUDIO_INBOX } from "./_lib/support-mail.js";
 //   POST { op: "report", key, group, ref } → before both said yes: that letter is hidden. After: that person is out at once, for everyone
 //   POST { op: "leave", key }             → deletes this person
 //   POST { op: "remove", net, handle }    → "this is my handle, take it off", no account needed
+//   POST { op: "work" | "verdict", secret } → only our own computers: takes letters and photos that wait for a check, and brings the answer
 //   GET  (Vercel Cron, every minute)      → on December 28, tells everyone who asked that the quiz is open. Then makes the matches when sign-ups close, sends what is due, tells us how it went, deletes it all on Jan 31
 //
 // The key in an email is the person's id with our signature, so it cannot be guessed. A handle leaves
@@ -53,6 +55,8 @@ const dropPhotos = async (names: (string | null | undefined)[]) => {
   const l = names.filter((x): x is string => !!x);
   if (l.length) { const { error } = await files().remove(l); if (error) await captureError(error, "quiz-2027 meet photo off"); }
 };
+// a photo that was not checked yet has this in front of its file name. Until it is off, nobody but its owner knows the photo is there
+const WAIT_ = "wait-", waits = (name: string | null | undefined) => !!name?.startsWith(WAIT_);
 const may = (key: string, max: number, hours: number) => rpc<boolean>("quiz2027_meet_may", { p_key: key, p_max: max, p_hours: hours });
 const count = (event: string) => supabaseAdmin.rpc("quiz2027_count", { p_event: event }).then(() => undefined, () => undefined);
 async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
@@ -86,12 +90,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       for (const to of gone.emails) await sendMail({ from: FROM, to, replyTo: STUDIO_INBOX, subject: m.subject, html: m.html, text: plain(m.html) }).catch((e) => captureError(e, "quiz-2027 meet gone"));
       return res.status(200).json({ ok: true });
     }
+    if (body.op === "work" || body.op === "verdict") {
+      if (!ownChecker() || !same(body.secret, process.env.QUIZ_CHECKER_SECRET!)) return no(401, "Not allowed.");
+      return res.status(200).json(body.op === "work" ? await work(body.who === "pc" ? "pc" : "mac") : await verdict(body));
+    }
     const id = idOf(body.key);
     if (!id) return no(400, "This link does not work. Open the one in your email.");
     const group = Number.isInteger(body.group) ? body.group : -1;
     if (body.op === "face") {
       const name = await rpc<string | null>("quiz2027_meet_photo", { p_id: id, p_group: group, p_ref: clean(body.ref, 12) });
-      const { data, error } = name ? await files().download(name) : { data: null, error: null };
+      const { data, error } = name && !waits(name) ? await files().download(name) : { data: null, error: null };
       if (error) throw error;
       if (!data) return no(404, "There is no photo to show.");
       res.setHeader("Cache-Control", "private, no-store");
@@ -126,6 +134,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!view) return res.status(200).json({ state: "gone" });
     const state = stateOf(view, Date.now());
     if (view.first) await count("meet_in");
+    // a photo that still waits for its check: for the other person it is not there yet
+    if (state.state === "both") for (const p of state.people) if (p.photo && waits(await rpc<string | null>("quiz2027_meet_photo", { p_id: id, p_group: state.group, p_ref: p.ref }))) p.photo = false;
     return res.status(200).json({ ...state, photos: photosOn() });
   } catch (err) {
     await captureError(err, "quiz-2027 meet");
@@ -139,7 +149,7 @@ async function checkFailed(e: unknown, what: "letter" | "photo") {
   console.error(`quiz-2027 ${what} check:`, e instanceof Error ? e.message : e); // the reason only: never the letter, the photo or a name
   await captureError(e, `quiz-2027 ${what} check`);
   if (outOfCredit(e)) await tell(`claude-${new Date(Date.now() + 8 * HOUR).toISOString().slice(0, 10)}`, "2027 match: Claude has stopped checking letters and photos",
-    "The Claude account for the website has run out of credit, or its key does not work. People can still join and their letters are kept, but photos are not saved. Please add credit at platform.claude.com, under Billing. Letters are checked by themselves after that, and people are asked for their photo again on their match page.");
+    "The Claude account for the website has run out of credit, or its key does not work. People can still join, and their letters and photos are kept, but nobody sees them until they are checked. Please add credit at platform.claude.com, under Billing. Everything that waits is checked by itself after that.");
 }
 /** The letter as we keep it, or what is wrong with it. ok: null means the check did not answer, so the timed job asks again. */
 async function readLetter(raw: unknown, ip: string | null): Promise<{ text: string; ok: true | null } | { why: string }> {
@@ -171,8 +181,8 @@ async function edit(id: string, body: Record<string, unknown>, ip: string | null
   return out.stop === "blocked" ? `You cannot use this handle. Email ${STUDIO_INBOX} if this is a mistake.` : null;
 }
 
-/** Draws the photo again, so where it was taken and everything else hidden in the file is gone, and checks it. jpeg: null means the check did not answer. */
-async function readPhoto(raw: unknown, who: string, ip: string | null): Promise<{ jpeg: Buffer | null } | { why: string }> {
+/** Draws the photo again, so where it was taken and everything else hidden in the file is gone, and checks it. ok: false means nobody checked it yet. */
+async function readPhoto(raw: unknown, who: string, ip: string | null): Promise<{ jpeg: Buffer; ok: boolean } | { why: string }> {
   if (typeof raw !== "string" || raw.length < 100) return { why: "Please add a photo of you." };
   if (raw.length > 4_000_000) return { why: "This photo is too big. Please choose another one." };
   if (!(await may(`photo:${who}`, 8, 24)) || !(await may(`photo-net:${ip ?? "-"}`, 400, 1)) || !(await may("photo", 8000, 24))) return { why: "Too many photos were tried today. Please try again tomorrow." };
@@ -185,10 +195,10 @@ async function readPhoto(raw: unknown, who: string, ip: string | null): Promise<
     return { why: "We could not open this photo. Please choose another one." };
   }
   const v = await checkPhoto(jpeg, (e) => checkFailed(e, "photo"));
-  return v.ok === "later" ? { jpeg: null } : v.ok ? { jpeg } : { why: v.why }; // one that is not fine is never kept
+  return v.ok === false ? { why: v.why } : { jpeg, ok: v.ok === true }; // one that is not fine is never kept
 }
-async function keepPhoto(id: string, jpeg: Buffer) {
-  const name = `${randomUUID()}.jpg`, { error } = await files().upload(name, jpeg, { contentType: "image/jpeg", cacheControl: "0" });
+async function keepPhoto(id: string, { jpeg, ok }: { jpeg: Buffer; ok: boolean }) {
+  const name = `${ok ? "" : WAIT_}${randomUUID()}.jpg`, { error } = await files().upload(name, jpeg, { contentType: "image/jpeg", cacheControl: "0" });
   if (error) throw error;
   const out = await rpc<{ old?: string | null; stop?: string }>("quiz2027_meet_edit", { p_id: id, p: { photo: name }, p_key: "" });
   await dropPhotos([out.stop ? name : out.old]);
@@ -198,8 +208,7 @@ async function photo(id: string, raw: unknown, ip: string | null): Promise<strin
   if (!photosOn()) return "Photos are not open right now.";
   const p = await readPhoto(raw, id, ip);
   if ("why" in p) return p.why;
-  if (!p.jpeg) return "We could not check your photo just now. Please try again in a few minutes.";
-  await keepPhoto(id, p.jpeg);
+  await keepPhoto(id, p);
   return null;
 }
 /** The photos of people who never confirmed. */
@@ -237,8 +246,8 @@ async function join(body: Record<string, unknown>, ip: string | null, res: Verce
     // after the claim, so nobody can use the letter check for free
     const letter = await readLetter(body.letter, ip);
     if ("why" in letter) { await release(); return res.status(400).json({ error: letter.why, at: "letter" }); }
-    const pic = photosOn() ? await readPhoto(body.photo, mailKey(email), ip) : { jpeg: null };
-    if ("why" in pic) { await release(); return res.status(400).json({ error: pic.why, at: "photo" }); }
+    const pic = photosOn() ? await readPhoto(body.photo, mailKey(email), ip) : null;
+    if (pic && "why" in pic) { await release(); return res.status(400).json({ error: pic.why, at: "photo" }); }
     // signing up again before confirming starts over: the photo of the first try goes too
     const { data: first, error: lost } = await supabaseAdmin.from("quiz2027_meet_people").select("photo").eq("email", email).is("confirmed_at", null).maybeSingle();
     if (lost) throw lost;
@@ -252,10 +261,9 @@ async function join(body: Record<string, unknown>, ip: string | null, res: Verce
       await release();
       return no(429, seat.stop === "email" ? "We just emailed you. Please check your spam folder." : "Too many people from this network right now. Please try again in an hour.");
     }
-    // somebody who is already in keeps the photo they have: anyone could have typed their email here. No photo because the check did not
-    // answer: they are asked for it again when they confirm
+    // somebody who is already in keeps the photo they have: anyone could have typed their email here
     if (!seat.known) await dropPhotos([first?.photo]);
-    if (pic.jpeg && !seat.known) await keepPhoto(seat.id, pic.jpeg);
+    if (pic && !seat.known) await keepPhoto(seat.id, pic);
     const mail = quizConfirm(answers, linkOf(seat.id), round.day);
     if (!mail) throw new Error("no report for these answers");
     // someone who is already in gets their own link again, and the page says the same thing either way
@@ -268,14 +276,92 @@ async function join(body: Record<string, unknown>, ip: string | null, res: Verce
   }
 }
 
-/** Letters that came in while the check did not answer. One that is not fine is simply never shown. */
-async function readLate() {
-  const list = await rpc<{ id: string; letter: string }[]>("quiz2027_meet_unread", { p_limit: 20 });
-  await Promise.all(list.map(async (l) => {
-    const v = await checkLetter(l.letter, (e) => checkFailed(e, "letter"));
-    if (v.ok !== "later") await rpc("quiz2027_meet_read", { p_id: l.id, p_letter: l.letter, p_ok: v.ok });
-  }));
+const same = (a: unknown, b: string) => typeof a === "string" && timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
+type Wait = { id: string; letter: string | null; photo: string | null; email: string; me: string; confirmed_at: string | null };
+/** What still waits for a check. People who confirmed go first. */
+async function waiting(what: "letter" | "photo", limit: number): Promise<Wait[]> {
+  const q = supabaseAdmin.from("quiz2027_meet_people").select("id,letter,photo,email,me,confirmed_at").is("reported_at", null);
+  const { data, error } = await (what === "letter" ? q.not("letter", "is", null).is("letter_ok", null) : q.like("photo", `${WAIT_}%`)).order("confirmed_at", { ascending: true, nullsFirst: false }).order("id").limit(limit);
+  if (error) throw error;
+  return (data ?? []) as Wait[];
 }
+/** The answer for one letter or photo. Nothing happens when it was changed or taken away meanwhile, or when the other computer was first. */
+async function settle(what: "letter" | "photo", w: Wait, word: string) {
+  const v = verdictOf(word, what === "letter" ? SAY : SAY_PHOTO);
+  if (v.ok === "later") return;
+  const q = supabaseAdmin.from("quiz2027_meet_people"), good = v.ok === true;
+  let done: boolean;
+  if (what === "letter") {
+    const { data, error } = await q.update({ letter_ok: good }).eq("id", w.id).eq("letter", w.letter!).is("letter_ok", null).select("id");
+    if (error) throw error;
+    done = !!data?.length;
+  } else {
+    const name = good ? w.photo!.slice(WAIT_.length) : null;
+    if (name) { const { error } = await files().copy(w.photo!, name); if (error && !/exist|duplicate/i.test(error.message)) throw error; }
+    const { data, error } = await q.update({ photo: name }).eq("id", w.id).eq("photo", w.photo!).select("id");
+    if (error) throw error;
+    done = !!data?.length;
+    if (done) await dropPhotos([w.photo]);
+  }
+  // before they confirm, the page tells them. After that they may not come back by themselves, so they get an email
+  if (done && !v.ok && w.confirmed_at) {
+    const m = againMail(what, v.why, w.me, linkOf(w.id));
+    await sendMail({ from: FROM, to: w.email, replyTo: STUDIO_INBOX, subject: m.subject, html: m.html, text: plain(m.html) }, `quiz-2027-meet-again-${scramble(`${w.id}:${what === "letter" ? w.letter : w.photo}`)}`).catch((e) => captureError(e, "quiz-2027 meet again"));
+  }
+}
+/**
+ * Work for one of our computers: some letters or some photos, never both, because changing models takes time. The Mac takes
+ * letters first and the PC photos first, from different ends of the line, so they rarely read the same thing.
+ */
+async function work(who: "mac" | "pc") {
+  await beat(who);
+  const [letters, photos] = await Promise.all([waiting("letter", 40), waiting("photo", 20)]), pick = <T,>(l: T[], n: number) => (who === "pc" ? [...l].reverse() : l).slice(0, n);
+  const jobs: (Job & { what: "letter" | "photo"; id: string; of: string; ask: string; image?: string })[] = [];
+  if (letters.length && (who === "mac" || !photos.length)) for (const l of pick(letters, 12)) jobs.push({ ...JOB.letter, what: "letter", id: l.id, of: scramble(l.letter!), ask: `<letter>\n${l.letter!.replace(/<\/?letter>/gi, "")}\n</letter>` });
+  else for (const p of pick(photos, 4)) {
+    const { data, error } = await files().download(p.photo!);
+    if (error || !data) { await captureError(error ?? new Error("no file"), "quiz-2027 meet work photo"); continue; }
+    const small = await sharp(Buffer.from(await data.arrayBuffer())).resize(896, 896, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 88 }).toBuffer();
+    jobs.push({ ...JOB.photo, what: "photo", id: p.id, of: p.photo!, ask: "Report on this photo.", image: small.toString("base64") });
+  }
+  return { jobs };
+}
+async function verdict(body: Record<string, unknown>) {
+  const what = body.what === "photo" ? "photo" : "letter", id = clean(body.id, 36), word = wordFrom(what, body.answer);
+  if (!/^[0-9a-f-]{36}$/.test(id) || !word) return { ok: false };
+  const { data, error } = await supabaseAdmin.from("quiz2027_meet_people").select("id,letter,photo,email,me,confirmed_at").eq("id", id).maybeSingle();
+  if (error) throw error;
+  const w = data as Wait | null;
+  if (!w || (what === "letter" ? !w.letter || scramble(w.letter) !== body.of : !waits(w.photo) || w.photo !== body.of)) return { ok: false }; // gone, or changed meanwhile
+  await settle(what, w, word);
+  return { ok: true };
+}
+/** When our computers last asked for work, noted at most once a minute. */
+async function lastBeat(who?: string): Promise<number> {
+  const { data, error } = await supabaseAdmin.from("quiz2027_meet_checks").select("created_at").in("key", who ? [`beat:${who}`] : ["beat:mac", "beat:pc"]).order("created_at", { ascending: false }).limit(1);
+  if (error) throw error;
+  return data?.[0] ? Date.parse(data[0].created_at as string) : 0;
+}
+async function beat(who: string) {
+  if (Date.now() - (await lastBeat(who)) < 60_000) return;
+  const { error } = await supabaseAdmin.from("quiz2027_meet_checks").insert({ key: `beat:${who}`, created_at: new Date().toISOString() });
+  if (error) throw error;
+}
+/** Every minute: letters and photos that still wait. With our own computers we only look if they are awake. */
+async function readLate() {
+  if (ownChecker()) {
+    const [l, p] = await Promise.all([waiting("letter", 1), waiting("photo", 1)]), last = await lastBeat();
+    if ((l.length || p.length) && Date.now() - last > 10 * 60_000) await tell(`asleep-${Math.floor(Date.now() / (6 * HOUR))}`, "2027 match: both computers have stopped checking",
+      "Letters and photos are waiting, but neither the Mac nor the PC has asked for work in the last 10 minutes. Please wake one of them and open the checker. Nothing is lost: people can still join, and everything that waits is checked as soon as one computer is back.");
+    return;
+  }
+  const [l, p] = await Promise.all([waiting("letter", 20), waiting("photo", 5)]);
+  await Promise.all([
+    ...l.map(async (w) => { const v = await checkLetter(w.letter!, (e) => checkFailed(e, "letter")); if (v.ok !== "later") await settle("letter", w, v.ok ? "fine" : wordOf(SAY, v.why)); }),
+    ...p.map(async (w) => { const { data } = await files().download(w.photo!); if (!data) return; const v = await checkPhoto(Buffer.from(await data.arrayBuffer()), (e) => checkFailed(e, "photo")); if (v.ok !== "later") await settle("photo", w, v.ok ? "fine" : wordOf(SAY_PHOTO, v.why)); }),
+  ]);
+}
+const wordOf = (say: Record<string, string>, why: string) => Object.keys(say).find((k) => say[k] === why) ?? "";
 
 /** Sends the emails that are due. A failed one is taken again after 3 minutes; Resend drops a repeat with the same key. */
 async function sendDue(limit: number, until: number, group: number | null = null) {

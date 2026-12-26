@@ -73,6 +73,14 @@ export function openMail(): { subject: string; html: string } {
   };
 }
 
+/** The check came back after they were already in: the letter or photo has to change before anybody sees it. */
+export function againMail(what: "letter" | "photo", why: string, me: string, link: string): { subject: string; html: string } {
+  return {
+    subject: what === "letter" ? "Your letter needs a change" : "Please choose another photo",
+    html: mail({ bg: quizLook(me).bg, who: [me], lead: "The 2027 match", title: what === "letter" ? "Please change your letter" : "Please change your photo", text: why, button: what === "letter" ? "Change my letter" : "Change my photo", link, foot: `You are still in. Nobody has seen this ${what}, and nobody will.` }),
+  };
+}
+
 /** Anyone can take a handle off without an account, so the person whose place it was hears about it. */
 export function goneMail(handle: string): { subject: string; html: string } {
   return {
