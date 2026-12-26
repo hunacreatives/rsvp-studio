@@ -11,7 +11,7 @@ export type View = {
   hope?: number;
   t?: number[];
   bio?: Bio | null;
-  own?: { net: string; handle: string; letter?: string | null; letterOk?: boolean | null; photo?: boolean } | null;
+  own?: { net: string; handle: string; letter?: string | null; letterOk?: boolean | null; photo?: boolean; country?: string } | null;
   group: { id: number; round: number; kind: "date" | "friend"; answer: "yes" | "no" | null; people: { ref: string; n: string; band: number; country: string; hope: number; net: string | null; handle: string | null; t?: number[]; bio?: Bio | null; letter?: string | null; photo?: boolean }[] } | null;
 };
 

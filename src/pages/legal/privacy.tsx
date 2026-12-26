@@ -49,15 +49,19 @@ export default function Privacy() {
           store them. For GCash, Maya and bank transfers, we only keep the reference number you send us.
         </p>
         <p>
-          <strong>The 2027 quiz.</strong> Your answers stay on your device unless you ask for the full report by
-          email. Then we receive your email address and the options you chose (never the words you typed), use
+          <strong>The 2027 quiz.</strong> Your answers stay on your device until you finish. Then we use them to
+          work out your character for the map, and keep two of them for it, as described below. We also use your answers when we send you the full report by
+          email, because you ask for it or because you already gave us your email address for the quiz on the same device. Then we also receive your email address and the options you chose (never the words you typed), use
           them to write and send that one email, and do not add you to any list. We keep a scrambled copy of the
           address and of your network address, which we use only to stop repeated sending, and delete both after
-          the campaign ends. If you put yourself on the map, we keep your character
-          and the country you choose, with nothing that says who you are, and your
-          browser remembers both so you are added only once. We also count how many people reach each page, without names or answers.
+          the campaign ends. When you finish the quiz, we put your character on a
+          map of everyone who played. Anyone can open that map. For it we keep your character, your country (the one you
+          choose, or the one that fits your device&rsquo;s time zone) and two of your quiz answers, with nothing that says
+          who you are and nothing you typed, and your browser remembers both so
+          you are added only once. If you tell us you are under 18, you are not added. We also count how many people reach each page, without names or answers.
           If you ask us to tell you when the quiz opens, we keep your email address and a scrambled copy of your
-          network address until that one email is sent, and then delete both.
+          network address until that email is sent, and then delete both. Your browser remembers the
+          email address you typed, so you do not have to type it again and we can send your results there.
         </p>
         <p>
           <strong>The 2027 match.</strong> This is optional and only for people who are 18 or older. If you join, we

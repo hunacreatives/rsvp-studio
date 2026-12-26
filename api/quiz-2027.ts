@@ -11,7 +11,8 @@ import { FROM, makeSendMail, STUDIO_INBOX } from "./_lib/support-mail.js";
 
 // The 2027 quiz (thersvpstudio.com/2027, made from quiz-2027/) talks to this.
 //   POST { op: "report", email, adult, a, b, topics } → emails that person their full report, once
-//   POST { op: "join", country, pool, a, b, topics }  → puts a country and a character on the map, gives back the map
+//   POST { op: "crowd" }                             → the map as it is now
+//   POST { op: "join", country, pool, a, b, topics }  → puts a country, a character and two answers on the map, gives back the map (supabase/quiz-2027-map.sql)
 //   POST { op: "notify", email, adult }                → before December 28: one email when the quiz opens (supabase/quiz-2027-notify.sql)
 //   POST { op: "count", event }                       → adds one to today's number for that page
 //
@@ -38,6 +39,14 @@ const plain = (html: string) =>
     .replace(/<\/(p|div|tr|table)>/g, "\n").replace(/<br>/g, "\n").replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 
+// What the map says about a person: one answer about their 2026 and one about their 2027, picked by chance (the lines are in
+// quiz-2027/src/said.js). The other answers are not kept
+const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)];
+const twoAnswers = (a: unknown[], b: unknown[]) => {
+  const codes = (v: unknown[], from: number, use: number[]) => use.filter((q) => typeof v[q - from] === "number").map((q) => `${q}.${v[q - from]}`);
+  return `${pick(codes(a, 0, [1, 2, 3, 5]))},${pick(codes(b, 7, [7, 8, 9, 10, 11]))}`;
+};
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
@@ -50,29 +59,32 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     return res.status(200).json({ ok: true });
   }
-  if (body.op === "join") {
-    // Who they are and who they match is worked out here from the answers, so nobody can invent a character.
-    const place = quizPlace({ a: body.a, b: body.b, topics: body.topics, country: body.country });
-    if (!place) return res.status(400).json({ error: "Something went wrong. Please try again." });
-    const pool = ["single", "friend", "none"].includes(String(body.pool)) ? String(body.pool) : null;
-    const { data, error } = await supabaseAdmin.rpc("quiz2027_join", { p_country: place.country, p_me: place.me, p_good: place.good, p_pool: pool });
+  if (body.op === "crowd" || body.op === "join") {
+    // Who they are is worked out here from the answers, so nobody can invent a character. No pool: they only look, and nothing is added
+    const joins = body.op === "join" && ["single", "friend", "none"].includes(String(body.pool));
+    const place = joins ? quizPlace({ a: body.a, b: body.b, topics: body.topics, country: body.country }) : null;
+    if (joins && !place) return res.status(400).json({ error: "Something went wrong. Please try again." });
+    const said = place ? twoAnswers(body.a as unknown[], body.b as unknown[]) : null;
+    let { data, error } = await supabaseAdmin.rpc("quiz2027_map", { p_add: joins, p_country: place?.country ?? null, p_me: place?.me ?? null, p_said: said });
+    // before supabase/quiz-2027-map.sql is run: the map without the answers
+    if (error?.code === "PGRST202") ({ data, error } = await supabaseAdmin.rpc("quiz2027_join", { p_country: place?.country ?? "", p_me: place?.me ?? "", p_good: "", p_pool: joins ? "none" : null }));
     if (error) {
-      await captureError(error, "quiz-2027 join");
+      await captureError(error, "quiz-2027 map");
       return res.status(500).json({ error: "The map is busy. Please try again." });
     }
-    return res.status(200).json(data);
+    return res.status(200).json({ ...(data as object), said });
   }
   if (body.op === "notify") {
     if (clean(body.website, 200)) return res.status(200).json({ ok: true }); // only bots fill it in
     if (Date.now() >= OPENS) return res.status(200).json({ ok: true, open: true }); // it is open: the page just starts
-    if (body.adult !== true) return res.status(400).json({ error: "Please tick that you are 18 or older." });
+    if (body.adult !== true) return res.status(400).json({ error: "Please tick that you’re 18 or older." });
     const email = clean(body.email, 300).toLowerCase(), problem = await emailProblem(email);
     if (problem) return res.status(400).json({ error: problem });
     const network = String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim();
     const { data, error } = await supabaseAdmin.rpc("quiz2027_notify_add", { p_email: email, p_key: scramble(`mail:${inbox(email)}`), p_ip: network ? scramble(network) : null });
     if (error) {
       await captureError(error, "quiz-2027 notify");
-      return res.status(500).json({ error: "We could not save it. Please try again in a minute." });
+      return res.status(500).json({ error: "We couldn’t save it. Please try again in a minute." });
     }
     if (data === "network" || data === "full") return res.status(429).json({ error: "Too many people right now. Please try again in an hour." });
     return res.status(200).json({ ok: true }); // the same answer for an address that is already on the list
@@ -81,7 +93,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   // Hidden field a person never sees: only bots fill it in.
   if (clean(body.website, 200)) return res.status(200).json({ ok: true });
-  if (body.adult !== true) return res.status(400).json({ error: "Please tick that you are 18 or older." });
+  if (body.adult !== true) return res.status(400).json({ error: "Please tick that you’re 18 or older." });
   const email = clean(body.email, 300).toLowerCase();
   const problem = await emailProblem(email);
   if (problem) return res.status(400).json({ error: problem });
@@ -92,7 +104,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const { data, error } = await supabaseAdmin.rpc("quiz2027_claim", { p_email: scramble(inbox(email)), p_ip: ip ? scramble(ip) : null, p_was: report.was, p_me: report.me });
   if (error) {
     await captureError(error, "quiz-2027 claim");
-    return res.status(500).json({ error: "We could not send it. Please try again in a minute." });
+    return res.status(500).json({ error: "We couldn’t send it. Please try again in a minute." });
   }
   const claim = data as { id?: number; stop?: string };
   if (claim.stop) return res.status(429).json({ error: LIMIT[claim.stop] ?? LIMIT.full });
@@ -103,6 +115,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // not sent, so it does not count: they can try again
     await supabaseAdmin.rpc("quiz2027_release", { p_id: claim.id });
     await captureError(err, "quiz-2027 send");
-    return res.status(502).json({ error: "We could not send it. Please try again in a minute." });
+    return res.status(502).json({ error: "We couldn’t send it. Please try again in a minute." });
   }
 }

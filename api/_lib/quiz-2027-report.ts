@@ -38,30 +38,30 @@ const G27=[
 ['Peace','Someone calm',[
  ['Calm One','I stopped rushing.','You will breathe first and answer later.','stays calm'],
  ['Rested One','I slept eight hours. Often.','You will sleep well and feel no guilt.','knows when to stop'],
- ['Healthy One','I took care of my body.','You will finally look after yourself.','eats the vegetables'],
- ['Gardener','I started small and watched it grow.','You will start something small and give it time to grow.','is patient'],
+ ['Healthy One','I took care of my body.','You will eat a vegetable. On purpose.','eats the vegetables'],
+ ['Gardener','I started small and watched it grow.','You will plant one thing and not kill it.','is patient'],
  ['Runner','I kept going, even on slow days.','You will keep going, one step at a time.','keeps going']]],
 ['Courage','Someone brave',[
  ['Brave One','I did the thing that scared me.','You will be scared, and you will do it anyway.','goes first'],
  ['One Who Speaks Up','I said what I really think.','You will finally say what you think.','says it out loud'],
  ['Confident One','I stopped saying sorry for being me.','You will walk in like you belong there.','walks in like they belong'],
  ['Famous One','People know my name now.','People will notice you, and you will enjoy it.','gets the attention'],
- ['Boss','I\'m in charge of my own life.','You will make your own decisions.','makes the decisions']]],
+ ['Boss','I\'m in charge of my own life.','You will decide. Everyone else will get an email.','makes the decisions']]],
 ['Fun','Someone fun',[
  ['Fun One','I went to more parties.','You will be the reason people stay late.','brings the party'],
- ['Happy One','I laughed every day.','You will find something good in every day.','sees the good side'],
+ ['Happy One','I laughed every day.','You will find the good part. Even on Mondays.','sees the good side'],
  ['Dancer','I danced, even when people looked.','You will dance first and care later.','starts dancing'],
  ['Traveler','I used my passport.','You will go to the places you saved on your phone.','books the tickets'],
  ['Free One','I let go of what was heavy.','You will let go of something that has been bothering you.','lets things go']]],
 ['Love, and a little luck','Someone kind',[
  ['One in Love','I found my person.','You will love someone, and it will be easy.','brings the love'],
- ['Kind One','I was gentle, even on bad days.','You will be kind, to other people and to yourself.','checks on everyone'],
- ['Good Friend','I was there for my friends.','You will be the friend everyone needs.','always shows up'],
+ ['Kind One','I was gentle, even on bad days.','You will be kind to everyone. Even to yourself.','checks on everyone'],
+ ['Good Friend','I was there for my friends.','You will show up. With food.','always shows up'],
  ['Cook','I fed the people I love.','You will feed everyone, and they will come back.','makes the food'],
  ['Lucky One','Somehow, it all worked out.','Things will go your way for once.','brings the luck']]],
 ['Progress','Someone who gets things done',[
  ['Rich One','I saved real money.','You will check your balance and smile.','pays for dinner'],
- ['Learner','I learned something hard.','You will get good at something new.','reads the instructions'],
+ ['Learner','I learned something hard.','You will watch the tutorial. All of it.','reads the instructions'],
  ['Focused One','I finished what I started.','You will finish it. All of it.','gets it done'],
  ['Early One','I was on time. Every time.','You will be there before everyone else.','is always on time'],
  ['Creative One','I made something that is mine.','You will finally make the thing you keep talking about.','has the ideas']]]];
@@ -157,7 +157,7 @@ ${row('#ffd9d1',T('What could get in your way',26)+P(BLOCK[pull[1]*2+pull[2]],N)
 ${row('#eceaf6',T('Two things for January',26,N,'0 0 14px')+todo(1,cap(STEP[me.n]))+todo(2,top?DO[top.d*2+(top.dir>0?1:0)]:cap(STEP[near.n])),'30px 32px 34px')}
 ${row('#ffffff',`${tab}><tr><td align="center" bgcolor="${N}" style="background:${N};border-radius:40px;"><a href="https://${SITE}/${slug(me.n)}" style="${F}display:block;padding:19px 20px;font-size:19px;font-weight:700;color:#ffffff !important;text-decoration:none;">Send the quiz to a friend</a></td></tr></table>`,'30px 32px 26px')}
 ${row('#ffffff',`<p style="${F}margin:0;font-size:15px;line-height:1.5;font-weight:500;color:#000727 !important;text-align:center;text-wrap:balance;"><b>Celebrating something in&nbsp;2027?</b> Make an event website with RSVPs. <a href="${U}/build${ref}&amp;event=birthday" style="color:#2f61d5 !important;font-weight:700;">It is free to&nbsp;start</a></p>`,'0 32px 32px')}
-${row('#000727',`<img src="${U}/brand/logotype-white.png" width="84" alt="The RSVP Studio" style="display:block;width:84px;height:auto;border:0;margin:0 0 16px;"><p style="margin:0;font-family:-apple-system,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.7;color:#c9c8e6 !important;"><a href="${U}/${ref}" ${mt}>thersvpstudio.com</a> &nbsp; <a href="https://www.instagram.com/rsvpstudioo/" ${mt}>Instagram</a> &nbsp; <a href="https://www.facebook.com/thersvpstudio/" ${mt}>Facebook</a><br>You asked for this email, so we send it once. The quiz is for fun, not a clinical&nbsp;test.<br>The RSVP Studio, a Huna Creatives brand, Philippines</p>`,'28px 32px 34px')}
+${row('#000727',`<img src="${U}/brand/logotype-white.png" width="84" alt="The RSVP Studio" style="display:block;width:84px;height:auto;border:0;margin:0 0 16px;"><p style="margin:0;font-family:-apple-system,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.7;color:#c9c8e6 !important;"><a href="${U}/${ref}" ${mt}>thersvpstudio.com</a> &nbsp; <a href="https://www.instagram.com/rsvpstudioo/" ${mt}>Instagram</a> &nbsp; <a href="https://www.facebook.com/thersvpstudio/" ${mt}>Facebook</a><br>It’s a quiz, not a&nbsp;diagnosis.<br>The RSVP Studio, a Huna Creatives brand, Philippines</p>`,'28px 32px 34px')}
 </table></td></tr></table></body></html>`}}
 
 const pic=(n,role)=>`<img src="https://thersvpstudio.com/2027/mail/${slug(n)}.gif" width="${role=='hero'?150:112}" alt="The ${n}" style="display:block;width:${role=='hero'?150:112}px;max-width:100%;height:auto;border:0;">`;
@@ -177,8 +177,8 @@ export function quizReport(d:Answers):{subject:string;preview:string;html:string
 /** The same report, with a dark block on top that asks them to confirm their place for January 1. known: this email is in the match already, so what they just wrote was not saved. */
 export function quizConfirm(d:Answers,link:string,day:string,known=false):{subject:string;html:string}|null{
  const r=read(d);if(!r)return null;
- const top=({T,N})=>T(known?'You are already in the match':'Your letter is not sent yet',28,'#ffffff')+`<p style="font-family:Lora,Georgia,'Times New Roman',serif;margin:10px 0 20px;font-size:17px;line-height:1.45;font-weight:500;color:#dcdbf2 !important;">${known?'You joined before with this email, so the letter and photo you just added were not saved. You can add or change them on your page.':'Tap this button, then tap “Yes” on the page. We send your letter on '+day+'.'}</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="#ffd36b" style="background:#ffd36b;border-radius:40px;"><a href="${link}" style="font-family:Lora,Georgia,'Times New Roman',serif;display:block;padding:19px 20px;font-size:19px;font-weight:700;color:${N} !important;text-decoration:none;">${known?'Open my page':'Confirm my letter'}</a></td></tr></table><p style="font-family:Lora,Georgia,'Times New Roman',serif;margin:14px 0 0;font-size:14px;line-height:1.45;font-weight:500;color:#c9c8e6 !important;text-align:center;">${known?'We delete everything on January&nbsp;31.':'Not you? Ignore this. We delete it on January&nbsp;5.'}</p>`;
- return makeReport({a:d.a,b:r.B,topics:r.T?.map(n=>TOPIC[n])},pic,{top,subject:known?'You are already in the match':'Your letter is not sent yet',pre:known?'Open your page to see or change your letter and photo.':'Tap the button, then tap Yes. We send your letter on '+day+'.'});
+ const top=({T,N})=>T(known?'You’re already in the match':'Confirm your letter',28,'#ffffff')+`<p style="font-family:Lora,Georgia,'Times New Roman',serif;margin:10px 0 20px;font-size:17px;line-height:1.45;font-weight:500;color:#dcdbf2 !important;">${known?'You joined before with this email, so the letter and photo you just added were not saved. You can add or change them on your page.':'It goes out on '+day+', once you confirm.'}</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="#ffd36b" style="background:#ffd36b;border-radius:40px;"><a href="${link}" style="font-family:Lora,Georgia,'Times New Roman',serif;display:block;padding:19px 20px;font-size:19px;font-weight:700;color:${N} !important;text-decoration:none;">${known?'Open my page':'Confirm my letter'}</a></td></tr></table><p style="font-family:Lora,Georgia,'Times New Roman',serif;margin:14px 0 0;font-size:14px;line-height:1.45;font-weight:500;color:#c9c8e6 !important;text-align:center;">${known?'We delete everything on January&nbsp;31.':'Not you? Ignore this. We delete it on January&nbsp;5.'}</p>`;
+ return makeReport({a:d.a,b:r.B,topics:r.T?.map(n=>TOPIC[n])},pic,{top,subject:known?'You’re already in the match':'Confirm your letter',pre:known?'Open your page to see or change your letter and photo.':'It goes out on '+day+', once you confirm.'});
 }
 /** What the matchmaker needs to know about one person, worked out from the answers. */
 export function quizPerson(d:Answers&{country:unknown}):{country:string;me:string;t:number[]}|null{

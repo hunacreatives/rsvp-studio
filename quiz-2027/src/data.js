@@ -35,30 +35,30 @@ const G27=[
 ['Peace','Someone calm',[
  ['Calm One','I stopped rushing.','You will breathe first and answer later.','stays calm'],
  ['Rested One','I slept eight hours. Often.','You will sleep well and feel no guilt.','knows when to stop'],
- ['Healthy One','I took care of my body.','You will finally look after yourself.','eats the vegetables'],
- ['Gardener','I started small and watched it grow.','You will start something small and give it time to grow.','is patient'],
+ ['Healthy One','I took care of my body.','You will eat a vegetable. On purpose.','eats the vegetables'],
+ ['Gardener','I started small and watched it grow.','You will plant one thing and not kill it.','is patient'],
  ['Runner','I kept going, even on slow days.','You will keep going, one step at a time.','keeps going']]],
 ['Courage','Someone brave',[
  ['Brave One','I did the thing that scared me.','You will be scared, and you will do it anyway.','goes first'],
  ['One Who Speaks Up','I said what I really think.','You will finally say what you think.','says it out loud'],
  ['Confident One','I stopped saying sorry for being me.','You will walk in like you belong there.','walks in like they belong'],
  ['Famous One','People know my name now.','People will notice you, and you will enjoy it.','gets the attention'],
- ['Boss','I\'m in charge of my own life.','You will make your own decisions.','makes the decisions']]],
+ ['Boss','I\'m in charge of my own life.','You will decide. Everyone else will get an email.','makes the decisions']]],
 ['Fun','Someone fun',[
  ['Fun One','I went to more parties.','You will be the reason people stay late.','brings the party'],
- ['Happy One','I laughed every day.','You will find something good in every day.','sees the good side'],
+ ['Happy One','I laughed every day.','You will find the good part. Even on Mondays.','sees the good side'],
  ['Dancer','I danced, even when people looked.','You will dance first and care later.','starts dancing'],
  ['Traveler','I used my passport.','You will go to the places you saved on your phone.','books the tickets'],
  ['Free One','I let go of what was heavy.','You will let go of something that has been bothering you.','lets things go']]],
 ['Love, and a little luck','Someone kind',[
  ['One in Love','I found my person.','You will love someone, and it will be easy.','brings the love'],
- ['Kind One','I was gentle, even on bad days.','You will be kind, to other people and to yourself.','checks on everyone'],
- ['Good Friend','I was there for my friends.','You will be the friend everyone needs.','always shows up'],
+ ['Kind One','I was gentle, even on bad days.','You will be kind to everyone. Even to yourself.','checks on everyone'],
+ ['Good Friend','I was there for my friends.','You will show up. With food.','always shows up'],
  ['Cook','I fed the people I love.','You will feed everyone, and they will come back.','makes the food'],
  ['Lucky One','Somehow, it all worked out.','Things will go your way for once.','brings the luck']]],
 ['Progress','Someone who gets things done',[
  ['Rich One','I saved real money.','You will check your balance and smile.','pays for dinner'],
- ['Learner','I learned something hard.','You will get good at something new.','reads the instructions'],
+ ['Learner','I learned something hard.','You will watch the tutorial. All of it.','reads the instructions'],
  ['Focused One','I finished what I started.','You will finish it. All of it.','gets it done'],
  ['Early One','I was on time. Every time.','You will be there before everyone else.','is always on time'],
  ['Creative One','I made something that is mine.','You will finally make the thing you keep talking about.','has the ideas']]]];

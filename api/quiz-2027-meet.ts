@@ -84,7 +84,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!handle) return no(400, "Please check the handle.");
       if (Date.now() >= WIPE) return res.status(200).json({ ok: true }); // nobody is in the match any more, and we keep nothing
       const gone = await rpc<{ emails: string[]; photos: string[] } | null>("quiz2027_meet_takedown", { p_net: net, p_handle: handle, p_key: scramble(`${net}:${handle}`), p_ip: ip });
-      if (!gone) return no(429, `Too many today. Email ${STUDIO_INBOX} and we will help.`);
+      if (!gone) return no(429, `Too many today. Email ${STUDIO_INBOX} and we’ll help.`);
       await dropPhotos(gone.photos);
       const m = goneMail(handle);
       for (const to of gone.emails) await sendMail({ from: FROM, to, replyTo: STUDIO_INBOX, subject: m.subject, html: m.html, text: plain(m.html) }).catch((e) => captureError(e, "quiz-2027 meet gone"));
@@ -95,7 +95,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(200).json(body.op === "work" ? await work(body.who === "pc" ? "pc" : "mac") : await verdict(body));
     }
     const id = idOf(body.key);
-    if (!id) return no(400, "This link does not work. Open the one in your email.");
+    if (!id) return no(400, "This link doesn’t work. Open the one in your email.");
     const group = Number.isInteger(body.group) ? body.group : -1;
     if (body.op === "face") {
       const name = await rpc<string | null>("quiz2027_meet_photo", { p_id: id, p_group: group, p_ref: clean(body.ref, 12) });
@@ -112,7 +112,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const now = stateOf(was, Date.now());
       // the letter somebody said yes to must stay the letter they read. A photo may still come after both said yes
       const open = now.state === "in" || (now.state === "none" && !!now.next);
-      if (!open && !(body.op === "photo" && (now.state === "both" || now.state === "match" || now.state === "yes"))) return no(409, "You cannot change this now.");
+      if (!open && !(body.op === "photo" && (now.state === "both" || now.state === "match" || now.state === "yes"))) return no(409, "You can’t change this now.");
       const bad = body.op === "photo" ? await photo(id, body.data, ip) : await edit(id, body, ip);
       if (bad) return no(400, bad);
     } else if (body.op === "answer") {
@@ -121,7 +121,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     } else if (body.op === "report") {
       const who = await rpc<{ letter?: true; net: string; handle: string; email: string } | null>("quiz2027_meet_report", { p_id: id, p_group: group, p_ref: clean(body.ref, 12) });
       // the note never holds the letter itself: our inbox is not emptied on January 31
-      if (who?.letter) await tell(`letter-${group}-${clean(body.ref, 12)}`, "2027 match: a letter was reported", "Somebody reported the letter they got. It is hidden now, and the person who wrote it is asked to write a new one. Nothing for you to do.");
+      if (who?.letter) await tell(`letter-${group}-${clean(body.ref, 12)}`, "2027 match: a letter was reported", "Somebody reported the letter they got. It’s hidden now, and the person who wrote it’s asked to write a new one. Nothing for you to do.");
       else if (who) { await block(scramble(`${who.net}:${who.handle}`)); await block(mailKey(who.email)); }
     } else if (body.op === "leave") {
       // after a match, the same person cannot come back under another handle and meet the same people again
@@ -136,10 +136,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (view.first) await count("meet_in");
     // a photo that still waits for its check: for the other person it is not there yet
     if (state.state === "both") for (const p of state.people) if (p.photo && waits(await rpc<string | null>("quiz2027_meet_photo", { p_id: id, p_group: state.group, p_ref: p.ref }))) p.photo = false;
-    return res.status(200).json({ ...state, photos: photosOn() });
+    // where they stand on the map at the end
+    let own = state.own;
+    if (own && state.state === "in") {
+      const { data } = await supabaseAdmin.from("quiz2027_meet_people").select("country").eq("id", id).maybeSingle();
+      own = { ...own, country: data?.country as string | undefined };
+    }
+    return res.status(200).json({ ...state, own, photos: photosOn() });
   } catch (err) {
     await captureError(err, "quiz-2027 meet");
-    return no(500, "We could not reach the match. Please try again in a minute.");
+    return no(500, "We couldn’t reach the match. Please try again in a minute.");
   }
 }
 
@@ -149,7 +155,7 @@ async function checkFailed(e: unknown, what: "letter" | "photo") {
   console.error(`quiz-2027 ${what} check:`, e instanceof Error ? e.message : e); // the reason only: never the letter, the photo or a name
   await captureError(e, `quiz-2027 ${what} check`);
   if (outOfCredit(e)) await tell(`claude-${new Date(Date.now() + 8 * HOUR).toISOString().slice(0, 10)}`, "2027 match: Claude has stopped checking letters and photos",
-    "The Claude account for the website has run out of credit, or its key does not work. People can still join, and their letters and photos are kept, but nobody sees them until they are checked. Please add credit at platform.claude.com, under Billing. Everything that waits is checked by itself after that.");
+    "The Claude account for the website has run out of credit, or its key doesn’t work. People can still join, and their letters and photos are kept, but nobody sees them until they are checked. Please add credit at platform.claude.com, under Billing. Everything that waits is checked by itself after that.");
 }
 /** The letter as we keep it, or what is wrong with it. ok: null means the check did not answer, so the timed job asks again. */
 async function readLetter(raw: unknown, ip: string | null): Promise<{ text: string; ok: true | null } | { why: string }> {
@@ -178,7 +184,7 @@ async function edit(id: string, body: Record<string, unknown>, ip: string | null
   }
   if (!Object.keys(p).length) return SORRY;
   const out = await rpc<{ stop?: string }>("quiz2027_meet_edit", { p_id: id, p, p_key: key });
-  return out.stop === "blocked" ? `You cannot use this handle. Email ${STUDIO_INBOX} if this is a mistake.` : null;
+  return out.stop === "blocked" ? `You can’t use this handle. Email ${STUDIO_INBOX} if this is a mistake.` : null;
 }
 
 /** Draws the photo again, so where it was taken and everything else hidden in the file is gone, and checks it. ok: false means nobody checked it yet. */
@@ -192,7 +198,7 @@ async function readPhoto(raw: unknown, who: string, ip: string | null): Promise<
     if (small.info.width < 300 || small.info.height < 300) return { why: "This photo is too small. Please choose a bigger one." };
     jpeg = small.data;
   } catch {
-    return { why: "We could not open this photo. Please choose another one." };
+    return { why: "We couldn’t open this photo. Please choose another one." };
   }
   const v = await checkPhoto(jpeg, (e) => checkFailed(e, "photo"));
   return v.ok === false ? { why: v.why } : { jpeg, ok: v.ok === true }; // one that is not fine is never kept
@@ -205,7 +211,7 @@ async function keepPhoto(id: string, { jpeg, ok }: { jpeg: Buffer; ok: boolean }
 }
 /** A new photo from their own page. There is no taking it away: everyone in the match has one, and whoever does not want that can leave. */
 async function photo(id: string, raw: unknown, ip: string | null): Promise<string | null> {
-  if (!photosOn()) return "Photos are not open right now.";
+  if (!photosOn()) return "Photos aren’t open right now.";
   const p = await readPhoto(raw, id, ip);
   if ("why" in p) return p.why;
   await keepPhoto(id, p);
@@ -259,7 +265,7 @@ async function join(body: Record<string, unknown>, ip: string | null, res: Verce
     });
     if (!seat.id) {
       // this try counts, so nobody can go through a list of people. A handle that is already in is never mentioned at all
-      if (seat.stop === "blocked") return no(409, `You cannot join the match with these details. Email ${STUDIO_INBOX} if this is a mistake.`);
+      if (seat.stop === "blocked") return no(409, `You can’t join the match with these details. Email ${STUDIO_INBOX} if this is a mistake.`);
       await release();
       return no(429, seat.stop === "email" ? "We just emailed you. Please check your spam folder." : "Too many people from this network right now. Please try again in an hour.");
     }
@@ -420,7 +426,7 @@ const NOTE = 30 * 60_000, HOUR = 3_600_000, WAIT = 23 * HOUR, NUDGE = 28 * HOUR;
 
 async function cron(req: VercelRequest, res: VercelResponse) {
   const secret = process.env.CRON_SECRET;
-  if (!secret) return res.status(500).json({ error: "CRON_SECRET is not set" });
+  if (!secret) return res.status(500).json({ error: "CRON_SECRET isn’t set" });
   if (req.headers.authorization !== `Bearer ${secret}`) return res.status(401).json({ error: "Unauthorized" });
   const now = Date.now();
   try {
@@ -451,7 +457,7 @@ async function cron(req: VercelRequest, res: VercelResponse) {
       const { data, error } = await supabaseAdmin.from("quiz2027_meet_rounds").select("round").eq("round", round.round).maybeSingle();
       if (error) throw error;
       if (!data) {
-        if (now > round.close + 10 * 60_000) await tell(`late-${round.round}`, `2027 match: ${round.day} is not ready yet`, `The matches for ${round.day} should have been made at noon, Manila time, and they are not there yet. The job tries again every minute. If no second email says they are ready, ask Claude to look at it.`);
+        if (now > round.close + 10 * 60_000) await tell(`late-${round.round}`, `2027 match: ${round.day} isn’t ready yet`, `The matches for ${round.day} should have been made at noon, Manila time, and they aren’t there yet. The job tries again every minute. If no second email says they are ready, ask Claude to look at it.`);
         const pool = await rpc<{ people: Person[]; twice: string[]; met: [string, string][] }>("quiz2027_meet_pool"), r = makeMeets(pool.people, pool.met);
         r.left.push(...pool.twice);
         const loose = round.round === ROUNDS.length ? await unconfirmedPhotos() : []; // their places are deleted in the next line
@@ -466,7 +472,7 @@ async function cron(req: VercelRequest, res: VercelResponse) {
     if (round && now >= round.open + NOTE && now < round.open + NOTE + 5 * 60_000) {
       const { count: waiting, error } = await supabaseAdmin.from("quiz2027_meet_mail").select("person_id", { count: "exact", head: true }).eq("round", round.round).is("sent_at", null);
       if (error) throw error;
-      await tell(`sent-${round.round}`, `2027 match: ${waiting ? `${waiting} emails still waiting` : "all emails are out"}`, waiting ? `It is 8:30 PM and ${waiting} emails for ${round.day} have not gone out yet. The job keeps trying for about 3 hours.` : `It is 8:30 PM and every email for ${round.day} has gone out.`);
+      await tell(`sent-${round.round}`, `2027 match: ${waiting ? `${waiting} emails still waiting` : "all emails are out"}`, waiting ? `It’s 8:30 PM and ${waiting} emails for ${round.day} haven’t gone out yet. The job keeps trying for about 3 hours.` : `It’s 8:30 PM and every email for ${round.day} has gone out.`);
     }
     if (mail.errors.length) await captureError(new Error(`${mail.errors.length} match emails failed: ${mail.errors[0]}`), "quiz-2027 meet mail");
     return res.status(200).json({ told, made, ...mail });
