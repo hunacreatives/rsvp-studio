@@ -22,6 +22,7 @@ import { safariTemplateDefinition } from "../templates/safari";
 import { levelUpTemplateDefinition } from "../templates/levelup";
 import { lastSaveTemplateDefinition } from "../templates/lastsave";
 import { jci36TemplateDefinition } from "../templates/jci36";
+import { suraltaTemplateDefinition } from "../templates/suralta";
 import { xmasDeskTemplateDefinition } from "../templates/xmas-desk";
 import { xmasTableTemplateDefinition } from "../templates/xmas-table";
 import { xmasRaffleTemplateDefinition } from "../templates/xmas-raffle";
@@ -240,6 +241,8 @@ export const templateRegistry: Record<string, TemplateDefinition<any>> = {
   lastsave: lastSaveTemplateDefinition,
   // bespoke (JCI Zugbuana 36th Induction): hidden, one event only
   jci36: jci36TemplateDefinition,
+  // bespoke (Suralta year-end party and retirement, Dec 29 2026): hidden, one event only
+  suralta: suraltaTemplateDefinition,
   // Christmas party invites (Dec 2026), offered by Bunot after an exchange is set up
   "xmas-desk": xmasDeskTemplateDefinition,
   "xmas-table": xmasTableTemplateDefinition,

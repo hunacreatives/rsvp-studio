@@ -156,6 +156,12 @@ export const palettes: PaletteOption[] = [
     swatches: ["#d1096c", "#f8ede7", "#2b634e"],
   },
   {
+    // Suralta year-end (bespoke): olive dusk, ivory words, champagne gold (Fretz's own palette).
+    id: "suralta",
+    label: "Olive and Champagne",
+    swatches: ["#485245", "#f0ede3", "#bca274"],
+  },
+  {
     // Last Save (bespoke, Francis at 29): off-white words on a walnut table at night.
     id: "lastsave",
     label: "Walnut Night",
