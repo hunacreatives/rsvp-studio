@@ -136,6 +136,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 const LETTER_LONG = `Your letter needs ${LETTER_MIN} to ${LETTER_MAX} characters.`, BUSY = "Too many tries right now. Please try again in an hour.";
 /** Claude did not answer. When the reason is the bill or the key, waiting does not help, so we also email ourselves, once a day. */
 async function checkFailed(e: unknown, what: "letter" | "photo") {
+  console.error(`quiz-2027 ${what} check:`, e instanceof Error ? e.message : e); // the reason only: never the letter, the photo or a name
   await captureError(e, `quiz-2027 ${what} check`);
   if (outOfCredit(e)) await tell(`claude-${new Date(Date.now() + 8 * HOUR).toISOString().slice(0, 10)}`, "2027 match: Claude has stopped checking letters and photos",
     "The Claude account for the website has run out of credit, or its key does not work. People can still join and their letters are kept, but photos are not saved. Please add credit at platform.claude.com, under Billing. Letters are checked by themselves after that, and people are asked for their photo again on their match page.");

@@ -86,7 +86,7 @@ async function askClaude(system: string, words: string[], content: unknown, effo
   });
   if (!r.ok) throw new Error(`2027 match check: ${r.status} ${(await r.text()).slice(0, 300)}`);
   const out = (await r.json()) as { stop_reason?: string; content?: { type: string; text?: string }[] };
-  if (out.stop_reason !== "end_turn") return null;
+  if (out.stop_reason !== "end_turn") { console.error("quiz-2027 check: no answer,", out.stop_reason); return null; }
   const v = (JSON.parse(out.content?.find((c) => c.type === "text")?.text ?? "{}") as { verdict?: string }).verdict;
   return v && words.includes(v) ? v : null;
 }
