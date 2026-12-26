@@ -48,8 +48,8 @@ export function meetMail(what: MailKind, d: { round: number; kind: "date" | "fri
   }
   if (what === "wait") {
     return {
-      subject: `Your letter is not sealed yet`,
-      html: mail({ bg: quizLook(d.me).bg, who: [d.me], lead: `Letters open on ${r.day}`, title: "Your letter is not sealed yet", text: `One tap and it goes to your match on ${r.day}. Without it, we cannot look for anyone.`, button: "Confirm my place", link: d.link, foot: "Not you? Ignore this. We delete it on January 5." }),
+      subject: `Reminder: your letter is not sent yet`,
+      html: mail({ bg: quizLook(d.me).bg, who: [d.me], lead: `Letters open on ${r.day}`, title: "Your letter is not sent yet", text: `Tap the button, then tap “Yes” on the page. We send your letter on ${r.day}. Until you do, we cannot look for anyone.`, button: "Confirm my letter", link: d.link, foot: "Not you? Ignore this. We delete it on January 5." }),
     };
   }
   if (what === "nudge") {
@@ -69,7 +69,7 @@ export function meetMail(what: MailKind, d: { round: number; kind: "date" | "fri
 export function openMail(): { subject: string; html: string } {
   return {
     subject: "The 2027 quiz is open",
-    html: mail({ bg: PAIR, who: ["Learner", "Kind One"], widths: [182, 154], lead: "You asked us to tell you", title: "The quiz is open", text: "Find out who you will be in 2027. If you are single, you can also meet your match on January 1.", button: "Start the quiz", link: `${SITE}/2027`, foot: "It is free, and there is no sign-up.", why: "You get this because you left your email at thersvpstudio.com/2027. This is the only one, and we have now deleted your address." }),
+    html: mail({ bg: PAIR, who: ["Learner", "Kind One"], widths: [182, 154], lead: "You asked us to tell you", title: "The quiz is open", text: "Find out who you will be in 2027. You can also meet your match, or a pen pal, on January 1.", button: "Start the quiz", link: `${SITE}/2027`, foot: "It is free, and there is no sign-up.", why: "You get this because you left your email at thersvpstudio.com/2027. This is the only one, and we have now deleted your address." }),
   };
 }
 

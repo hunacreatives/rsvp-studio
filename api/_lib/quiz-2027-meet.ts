@@ -31,7 +31,20 @@ export type Person = {
   country: string;
   /** the seven 2027 traits, from the 13 answers */
   t: number[];
+  /** null: joined before we asked */
+  bio?: Bio | null;
 };
+/** What they do, what they look for (the choices differ for a date and a friend, so kind says which), and what they can talk about for hours.
+ *  Numbers only: the words are in quiz-2027/src/meet.js, in the same order. New choices go at the end. */
+export type Bio = { job: number; goal: number; talk: number[]; kind: "date" | "friend"; /** false: look in my country first. true: anywhere */ far: boolean };
+const JOBS = 16, GOALS = 3, TALKS = ["food", "coffee", "music", "movies", "K-dramas", "anime", "games", "sports", "fitness", "travel", "the beach", "books", "art", "photography", "business", "tech", "family", "pets"];
+export function cleanBio(raw: unknown, kind: "date" | "friend"): Bio | null {
+  const b = (raw ?? {}) as Record<string, unknown>, pick = (v: unknown, n: number): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) < n;
+  if (!pick(b.job, JOBS) || !pick(b.goal, GOALS) || !Array.isArray(b.talk) || b.talk.length > 5 || typeof b.far !== "boolean") return null;
+  const talk = [...new Set(b.talk)].filter((v): v is number => pick(v, TALKS.length));
+  return talk.length && talk.length === b.talk.length ? { job: b.job, goal: b.goal, talk, kind, far: b.far } : null;
+}
+const shared = (a?: Bio | null, b?: Bio | null) => (a && b ? a.talk.filter((x) => b.talk.includes(x)) : []);
 export type Meet = { kind: "date" | "friend"; people: string[] };
 
 /** The oldest birth year that is surely 18 is counted, not the youngest: some people born in 2008 are still 17. */
@@ -56,12 +69,15 @@ export const canBefriend = (a: Person, b: Person) => close(a, b) && okFriend(a, 
 // what each hope looks for in the other person: calm, makes me laugh, brave, kind, big plans
 const HOPE: ((t: number[]) => number)[] = [(t) => t[4], (t) => t[2], (t) => t[0], (t) => t[3], (t) => (t[1] + t[5]) / 2];
 const clamp = (v: number) => Math.max(-2, Math.min(2, v || 0));
-/** Higher is better. Country first, then age, what each hoped for, and the 13 answers: same values, balancing energy. */
+/** A little: the same thing in mind (for a date, something serious and good company pull apart), and things to talk about. */
+const little = (a?: Bio | null, b?: Bio | null) => (!a || !b ? 0 : Math.min(3, shared(a, b).length) * 2 + (a.kind !== b.kind ? 0 : a.goal === b.goal ? 5 : a.kind === "date" && Math.abs(a.goal - b.goal) === 2 ? -5 : 0));
+/** Higher is better. Country first, then age, what each hoped for, what they told us about themselves, and the 13 answers: same values, balancing energy. */
 export function fit(a: Person, b: Person): number {
   const s = a.t, t = b.t;
   const hopes = clamp(HOPE[a.hope]?.(t) ?? 0) + clamp(HOPE[b.hope]?.(s) ?? 0);
   const apart = (s[0] - t[0]) ** 2 + (s[3] - t[3]) ** 2 + 0.5 * (s[1] - t[1]) ** 2 + 0.8 * ((s[2] + t[2]) * 0.6) ** 2;
-  return (a.country === b.country ? 100 : 0) - gap(a, b) * 2 + hopes * 2.5 - Math.min(20, apart);
+  // near is a wish, never a wall: nobody is left alone because of a border. When both said anywhere, only the fit decides
+  return (a.country !== b.country || (a.bio?.far && b.bio?.far) ? 0 : 100) - gap(a, b) * 2 + hopes * 2.5 + little(a.bio, b.bio) - Math.min(20, apart);
 }
 
 const key = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
@@ -133,13 +149,14 @@ export function makeMeets(people: Person[], met: [string, string][] = []): { mee
 }
 
 // The seven traits, in words that finish "You are both …" (low, high), and what each hope looks for, as they said it.
-const BOTH = [["happier with what you know", "curious"], ["fine without a plan", "good at finishing things"], ["quiet at first", "at your best around people"], ["honest, even when it is not easy", "soft with people"], ["people who feel things deeply", "calm when others are not"], ["taking 2027 slowly", "working hard on something"], ["protecting your own time", "happiest with your own people"]];
+const BOTH = [["happier with what you already know", "curious"], ["fine without a plan", "good at finishing things"], ["quiet at first", "at your best around people"], ["honest, even when it is not easy", "gentle with people"], ["people who feel things deeply", "calm when others are not"], ["taking 2027 slowly", "working hard on something"], ["protecting your own time", "happiest with your own people"]];
 const HOPED = ["someone calm", "someone who makes them laugh", "someone brave", "someone kind", "someone with big plans"], MINE = ["someone calm", "someone who makes you laugh", "someone brave", "someone kind", "someone with big plans"];
 /** Why these two, in at most two true sentences. Nothing is said when the answers do not show it. */
-export function whyTwo(me: { t: number[]; hope: number }, them: { t: number[]; hope: number }): string[] {
-  const out: string[] = [], shows = (h: number, t: number[]) => (HOPE[h]?.(t) ?? 0) >= 0.5;
-  if (shows(them.hope, me.t)) out.push(`They hope for ${HOPED[them.hope]}. Your answers say that is you.`);
-  if (shows(me.hope, them.t)) out.push(`You hope for ${MINE[me.hope]}. Their answers say that is them.`);
+export function whyTwo(me: { t: number[]; hope: number; bio?: Bio | null }, them: { t: number[]; hope: number; bio?: Bio | null }): string[] {
+  const out: string[] = [], both = shared(me.bio, them.bio).slice(0, 2).map((x) => TALKS[x]), shows = (h: number, t: number[]) => (HOPE[h]?.(t) ?? 0) >= 0.5;
+  if (both.length) out.push(`You can both talk for hours about ${both.join(" and ")}.`);
+  if (shows(them.hope, me.t)) out.push(`They want ${HOPED[them.hope]}, and that sounds like you.`);
+  if (shows(me.hope, them.t)) out.push(`You want ${MINE[me.hope]}, and that sounds like them.`);
   const same = me.t.map((v, i) => ({ i, v: v * them.t[i] > 0 ? Math.min(Math.abs(v), Math.abs(them.t[i])) : 0, up: v > 0 })).sort((a, b) => b.v - a.v)[0];
   if (out.length < 2 && same && same.v >= 0.5) out.push(`You are both ${BOTH[same.i][same.up ? 1 : 0]}.`);
   return out.slice(0, 2);

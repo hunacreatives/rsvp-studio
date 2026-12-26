@@ -5,7 +5,7 @@ import { Resend } from "resend";
 import sharp from "sharp";
 import { clean } from "./_lib/email.js";
 import { emailProblem, inbox } from "./_lib/email-check.js";
-import { bandOf, cleanHandle, makeMeets, nextRound, ROUNDS, TELL, WIPE, type Person } from "./_lib/quiz-2027-meet.js";
+import { bandOf, cleanBio, cleanHandle, makeMeets, nextRound, ROUNDS, TELL, WIPE, type Person } from "./_lib/quiz-2027-meet.js";
 import { stateOf, type View } from "./_lib/quiz-2027-meet-state.js";
 import { checkLetter, checkPhoto, LETTER_MAX, LETTER_MIN, outOfCredit, ownChecker, photosOn, SAY, SAY_PHOTO, tidyLetter, verdictOf } from "./_lib/quiz-2027-check.js";
 import { JOB, wordFrom, type Job } from "./_lib/quiz-2027-own.js";
@@ -233,6 +233,8 @@ async function join(body: Record<string, unknown>, ip: string | null, res: Verce
   if (band === null || body.agree !== true) return no(400, "The match is for people who are 18 or older.");
   const kind = body.kind === "friend" ? "friend" : "date", iam = ["w", "m", "n"].includes(String(body.iam)) ? body.iam : null, want = ["w", "m", "n", "any"].includes(String(body.want)) ? body.want : null;
   if (!iam || !want || !Number.isInteger(body.hope) || (body.hope as number) < 0 || (body.hope as number) > 4) return no(400, SORRY);
+  // null: a page that was opened before we asked. Their letter still goes, without these lines
+  const bio = cleanBio(body.bio, kind);
   const net = body.net === "tiktok" ? "tiktok" : "instagram", handle = cleanHandle(body.handle);
   if (!handle) return no(400, `Please check your ${net === "tiktok" ? "TikTok" : "Instagram"} handle.`);
   const email = clean(body.email, 300).toLowerCase(), problem = await emailProblem(email);
@@ -252,7 +254,7 @@ async function join(body: Record<string, unknown>, ip: string | null, res: Verce
     const { data: first, error: lost } = await supabaseAdmin.from("quiz2027_meet_people").select("photo").eq("email", email).is("confirmed_at", null).maybeSingle();
     if (lost) throw lost;
     const seat = await rpc<{ id?: string; known?: boolean; stop?: string }>("quiz2027_meet_join", {
-      p: { email, net, handle, kind, backup: kind === "date" && body.backup === true, band, born: body.year, iam, want, letter: letter.text, letter_ok: letter.ok, hope: body.hope, country: person.country, me: person.me, t: person.t, mail_key: mailKey(email) },
+      p: { email, net, handle, kind, backup: kind === "date" && body.backup === true, band, born: body.year, iam, want, letter: letter.text, letter_ok: letter.ok, hope: body.hope, bio, country: person.country, me: person.me, t: person.t, mail_key: mailKey(email) },
       p_key: scramble(`${net}:${handle}`), p_ip: ip,
     });
     if (!seat.id) {

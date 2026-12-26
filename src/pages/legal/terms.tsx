@@ -103,6 +103,13 @@ export default function Terms() {
           what you can use the finished designs for is set out in your project agreement. Please don&rsquo;t copy our
           designs or templates for other uses without permission.
         </p>
+        {/* The hand in public/2027/preview*.jpg: its licence (CC BY 4.0) requires this credit. Keep it while the picture is used. */}
+        <p>
+          The link picture of our 2027 quiz uses{' '}
+          <a href="https://sketchfab.com/3d-models/hand-a43c9c9059b24e2aa4af08d1a76f0916" target="_blank" rel="noopener noreferrer">a 3D hand</a>{' '}
+          by kevinruiz, licensed under{' '}
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, modified.
+        </p>
       </div>
 
       <div>

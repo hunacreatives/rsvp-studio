@@ -38,6 +38,8 @@ alter table quiz2027_meet_people add column if not exists born smallint check (b
 alter table quiz2027_meet_people add column if not exists letter text check (length(letter) <= 400);
 alter table quiz2027_meet_people add column if not exists letter_ok boolean;
 alter table quiz2027_meet_people add column if not exists photo text;
+-- What they do, what they look for and what they can talk about for hours, as numbers. Null: joined before we asked.
+alter table quiz2027_meet_people add column if not exists bio jsonb check (jsonb_typeof(bio) = 'object');
 create table if not exists quiz2027_meet_checks (key text not null, created_at timestamptz not null default now());
 create index if not exists quiz2027_meet_checks_key on quiz2027_meet_checks (key, created_at);
 alter table quiz2027_meet_checks enable row level security;
@@ -107,9 +109,9 @@ begin
   if old.id is not null and old.created_at > now() - interval '1 minute' then return json_build_object('stop', 'email'); end if;
   -- an unconfirmed place holds nothing
   delete from quiz2027_meet_people where confirmed_at is null and email = p->>'email';
-  insert into quiz2027_meet_people (email, net, handle, kind, backup, band, born, iam, want, hope, country, me, t, letter, letter_ok, ip_hash)
+  insert into quiz2027_meet_people (email, net, handle, kind, backup, band, born, iam, want, hope, country, me, t, letter, letter_ok, bio, ip_hash)
   values (p->>'email', p->>'net', p->>'handle', p->>'kind', coalesce((p->>'backup')::boolean, false), (p->>'band')::smallint, (p->>'born')::smallint, p->>'iam', p->>'want',
-    (p->>'hope')::smallint, p->>'country', left(p->>'me', 40), (select array_agg(x::real order by i) from jsonb_array_elements_text(p->'t') with ordinality e(x, i)), p->>'letter', (p->>'letter_ok')::boolean, p_ip)
+    (p->>'hope')::smallint, p->>'country', left(p->>'me', 40), (select array_agg(x::real order by i) from jsonb_array_elements_text(p->'t') with ordinality e(x, i)), p->>'letter', (p->>'letter_ok')::boolean, nullif(p->'bio', 'null'::jsonb), p_ip)
   returning id into new_id;
   return json_build_object('id', new_id);
 end;
@@ -128,9 +130,9 @@ begin
   select answer into mine from quiz2027_meet_seats where group_id = g.id and person_id = p_id;
   return json_build_object('me', me.me, 'kind', me.kind, 'reported', me.reported_at is not null, 'first', false,
     'confirmed', floor(extract(epoch from me.confirmed_at) * 1000),
-    'hope', me.hope, 't', me.t, 'own', json_build_object('net', me.net, 'handle', me.handle, 'letter', me.letter, 'letterOk', me.letter_ok, 'photo', me.photo is not null),
+    'hope', me.hope, 't', me.t, 'bio', me.bio, 'own', json_build_object('net', me.net, 'handle', me.handle, 'letter', me.letter, 'letterOk', me.letter_ok, 'photo', me.photo is not null),
     'group', case when g.id is null then null else json_build_object('id', g.id, 'round', g.round, 'kind', g.kind, 'answer', mine, 'people', coalesce((
-      select json_agg(json_build_object('ref', left(md5(o.id::text || g.id), 12), 'n', o.me, 'band', o.band, 'country', o.country, 'hope', o.hope, 't', o.t, 'letter', case when o.letter_ok then o.letter end,
+      select json_agg(json_build_object('ref', left(md5(o.id::text || g.id), 12), 'n', o.me, 'band', o.band, 'country', o.country, 'hope', o.hope, 't', o.t, 'bio', o.bio, 'letter', case when o.letter_ok then o.letter end,
         'photo', mine = 'yes' and s.answer = 'yes' and o.photo is not null,
         'net', case when mine = 'yes' and s.answer = 'yes' then o.net end,
         'handle', case when mine = 'yes' and s.answer = 'yes' then o.handle end) order by o.id)
@@ -161,7 +163,7 @@ language sql stable security definer set search_path = public as $$
       row_number() over (partition by p.net, p.handle order by exists (select 1 from quiz2027_meet_seats s where s.person_id = p.id) desc, p.confirmed_at desc, p.id) as nth
     from quiz2027_meet_people p where p.confirmed_at is not null and p.reported_at is null
   ), pool as (
-    select p.id, p.kind, p.backup and not exists (select 1 from quiz2027_meet_seats s where s.person_id = p.id and s.answer = 'no') as backup, p.band, p.born, p.iam, p.want, p.hope, p.country, p.t from everyone p
+    select p.id, p.kind, p.backup and not exists (select 1 from quiz2027_meet_seats s where s.person_id = p.id and s.answer = 'no') as backup, p.band, p.born, p.iam, p.want, p.hope, p.country, p.t, p.bio from everyone p
     where p.nth = 1
       and not exists (
         select 1 from quiz2027_meet_seats s
@@ -171,7 +173,7 @@ language sql stable security definer set search_path = public as $$
         where s.person_id = p.id and ((s.answer = 'no' and not (p.kind = 'date' and g.kind = 'friend')) or (s.answer = 'yes' and x.yes > 0) or (s.answer is null and x.here > 0)))
   )
   select json_build_object(
-    'people', coalesce((select json_agg(json_build_object('id', id, 'kind', kind, 'backup', backup, 'band', band, 'born', born, 'iam', iam, 'want', want, 'hope', hope, 'country', country, 't', t) order by id) from pool), '[]'::json),
+    'people', coalesce((select json_agg(json_build_object('id', id, 'kind', kind, 'backup', backup, 'band', band, 'born', born, 'iam', iam, 'want', want, 'hope', hope, 'country', country, 't', t, 'bio', bio) order by id) from pool), '[]'::json),
     'twice', coalesce((select json_agg(id) from everyone where nth > 1 and not had), '[]'::json),
     'met', coalesce((select json_agg(json_build_array(a.person_id, b.person_id)) from quiz2027_meet_seats a join quiz2027_meet_seats b on b.group_id = a.group_id and b.person_id > a.person_id), '[]'::json));
 $$;

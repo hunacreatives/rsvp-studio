@@ -62,13 +62,14 @@ export default function Privacy() {
         <p>
           <strong>The 2027 match.</strong> This is optional and only for people who are 18 or older. If you join, we
           keep your email address, your Instagram or TikTok handle, your year of birth, your country, your character
-          and scores from the quiz, what kind of person you hope to meet, the letter you write, the photo you add,
+          and scores from the quiz, what kind of person you hope to meet, the kind of work you do, what you are looking
+          for, what you like to talk about, how far away we may look, the letter you write, the photo you add,
           and a scrambled copy of your network address, which we use only to stop repeated sign-ups. We also
           keep your gender, the gender you hope to meet, and if you would like a friend when there is no date. That
           is sensitive information: we use it only with your consent and only to find your match. We never use it
           for ads, and we never write it on your match&rsquo;s page, but a person who gets you as a match will know
           that you each fit what the other asked for. Your match first sees your letter, character, age group,
-          country and what you are hoping for. They see your handle only if you both say yes, and the same
+          country, what you are hoping for, the kind of work you do and what you like to talk about. They see your handle only if you both say yes, and the same
           goes for your photo. Before anybody sees them, a program on our own computers checks every letter and every
           photo for contact details, unsafe content and signs that somebody is under 18. No other company gets them
           for this, and our computers do not keep them. A photo that does not pass is not

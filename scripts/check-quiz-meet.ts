@@ -1,5 +1,6 @@
 // npx tsx scripts/check-quiz-meet.ts : who meets whom on January 1 (api/_lib/quiz-2027-meet.ts)
-import { bandOf, canDate, cleanHandle, makeMeets, nextRound, type Person } from "../api/_lib/quiz-2027-meet.js";
+import fs from "node:fs";
+import { bandOf, canDate, cleanBio, cleanHandle, fit, makeMeets, nextRound, whyTwo, type Bio, type Person } from "../api/_lib/quiz-2027-meet.js";
 import { stateOf, type View } from "../api/_lib/quiz-2027-meet-state.js";
 let bad = 0;
 const is = (what: string, ok: boolean) => { if (!ok) { bad++; console.log("FAIL", what); } };
@@ -54,6 +55,21 @@ see("both", v({ group: g(1, "yes", [{ ...other, net: "instagram", handle: "ben" 
 see("said no", v({ group: g(1, "no") }), "2027-01-02T12:00", "no", null);
 see("wanted a date, said no to a friend", v({ group: { ...g(1, "no")!, kind: "friend" } }), "2027-01-02T12:00", "none", "January 5");
 see("and again on January 5", v({ group: { ...g(2, "no")!, kind: "friend" } }), "2027-01-05T13:00", "no", null);
+// what they told us about themselves
+const bio = (job: number, goal: number, talk: number[], kind: "date" | "friend" = "date", far = true): Bio => ({ job, goal, talk, kind, far }), T0 = [0, 0, 0, 0, 0, 0, 0];
+is("bio: only choices that exist", !!cleanBio({ job: 15, goal: 2, talk: [0, 17, 5, 7, 8], far: false }, "date") && [null, {}, { job: 16, goal: 0, talk: [1], far: true }, { job: 0, goal: 3, talk: [1], far: true }, { job: 0, goal: 0, talk: [], far: true }, { job: 0, goal: 0, talk: [1, 2, 3, 4, 5, 6], far: true }, { job: 0, goal: 0, talk: [1, 1], far: true }, { job: 0, goal: 0, talk: [18], far: true }, { job: "0", goal: 0, talk: [1], far: true }, { job: 0, goal: 0, talk: "123", far: true }, { job: 0, goal: 0, talk: [1] }].every((x) => cleanBio(x, "date") === null));
+is("bio: the page and the server name the same topics, in the same order", (() => { const m = fs.readFileSync("quiz-2027/src/meet.js", "utf8"), l = /const TALK_=\[(.*?)\]/.exec(m)![1].split(",").map((x) => x.slice(1, -1).toLowerCase()); return l.length === 18 && l.every((w, i) => whyTwo({ t: T0, hope: 0, bio: bio(0, 0, [i]) }, { t: T0, hope: 0, bio: bio(0, 0, [i]) })[0].toLowerCase() === `you can both talk for hours about ${w}.`); })());
+is("bio: a shared topic is said first", whyTwo({ t: T0, hope: 0, bio: bio(0, 0, [0, 9]) }, { t: T0, hope: 0, bio: bio(1, 0, [9, 0, 2]) })[0] === "You can both talk for hours about food and travel.");
+is("bio: nothing is said without one", whyTwo({ t: T0, hope: 0, bio: bio(0, 0, [1]) }, { t: T0, hope: 0, bio: bio(1, 0, [2]) }).length === 0 && whyTwo({ t: T0, hope: 0 }, { t: T0, hope: 0, bio: bio(1, 0, [2]) }).length === 0);
+const d1 = (b: Bio | null): Person => ({ ...f("a"), kind: b?.kind ?? "date", bio: b });
+is("bio: same goal fits better, and people without one still count", fit(d1(bio(0, 0, [1])), d1(bio(0, 0, [1]))) > fit(d1(bio(0, 0, [1])), d1(bio(0, 2, [2]))) && Number.isFinite(fit(d1(null), d1(bio(0, 0, [1])))) && fit(d1(null), d1(null)) === fit(f("a"), f("b")));
+const home = bio(0, 0, [1, 2, 3], "date", false), away = (b: Bio | null) => ({ ...d1(b), id: "b", country: "CA" });
+is("far: the same country wins when one of them wants somebody near", fit(d1(home), d1(bio(0, 2, [5]))) > fit(d1(home), away(bio(0, 0, [1, 2, 3]))) + 50 && fit(d1(null), d1(null)) >= 100);
+is("far: nobody is left alone because of a border", makeMeets([d1(home), away(bio(0, 0, [1], "date", false))]).meets.length === 1);
+is("far: when both said anywhere, the better fit wins", fit(d1(bio(0, 0, [1, 2, 3])), away(bio(0, 0, [1, 2, 3]))) > fit(d1(bio(0, 0, [1, 2, 3])), d1(bio(0, 2, [5]))));
+const peep = (k: "date" | "friend", b: Bio) => { const s = stateOf(v({ bio: bio(1, 1, [0]), t: T0, group: { ...g(1, null, [{ ...other, t: T0, bio: b }])!, kind: k } }), at("2027-01-01T12:00")) as unknown as { people: { bio: { goal: number | null; job: number; kind?: string }; why: string[] }[] }; return s.people[0]; };
+is("bio: the page gets it", peep("date", bio(4, 0, [0])).bio.goal === 0 && peep("date", bio(4, 0, [0])).bio.job === 4 && peep("date", bio(4, 0, [0])).why[0].includes("food"));
+is("bio: a friend never reads what somebody wants in a date", peep("friend", bio(4, 0, [0])).bio.goal === null && peep("friend", bio(4, 0, [0])).bio.kind === undefined);
 is("too late says so", (stateOf(v({ group: g(1, null) }), at("2027-01-04T17:00")) as { missed?: boolean }).missed === true);
 see("no answer in time", v({ group: g(1, null) }), "2027-01-04T17:00", "none", null);
 see("yes, and nothing back", v({ group: g(1, "yes") }), "2027-01-04T17:00", "none", "January 5");

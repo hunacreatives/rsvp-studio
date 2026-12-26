@@ -1,4 +1,4 @@
-import { nextRound, ROUNDS, whyTwo } from "./quiz-2027-meet.js";
+import { nextRound, ROUNDS, whyTwo, type Bio } from "./quiz-2027-meet.js";
 
 // What the match page shows one person at this moment. Pure, so every moment can be tested
 // (scripts/check-quiz-meet.ts). Two promises are kept here: nobody sees a match before the hour it
@@ -10,8 +10,9 @@ export type View = {
   confirmed: number | null;
   hope?: number;
   t?: number[];
+  bio?: Bio | null;
   own?: { net: string; handle: string; letter?: string | null; letterOk?: boolean | null; photo?: boolean } | null;
-  group: { id: number; round: number; kind: "date" | "friend"; answer: "yes" | "no" | null; people: { ref: string; n: string; band: number; country: string; hope: number; net: string | null; handle: string | null; t?: number[]; letter?: string | null; photo?: boolean }[] } | null;
+  group: { id: number; round: number; kind: "date" | "friend"; answer: "yes" | "no" | null; people: { ref: string; n: string; band: number; country: string; hope: number; net: string | null; handle: string | null; t?: number[]; bio?: Bio | null; letter?: string | null; photo?: boolean }[] } | null;
 };
 
 /**
@@ -28,7 +29,9 @@ export function stateOf(v: View, now: number) {
   const opened = [...ROUNDS].reverse().find((r) => now >= r.open), making = ROUNDS.find((r) => now >= r.close && now < r.open);
   // matches are made some hours before anyone may see them: until then the group does not exist for the page
   const g = v.group && opened && v.group.round <= opened.round ? v.group : null;
-  const people = (g?.people ?? []).map(({ t, ...p }) => ({ ...p, why: t && v.t ? whyTwo({ t: v.t, hope: v.hope ?? -1 }, { t, hope: p.hope }) : [] })), both = people.filter((p) => p.handle), hidden = people.map((p) => ({ ...p, net: null, handle: null, photo: false }));
+  // somebody who wanted a date and got a friend: what they look for in a date is not for this friend to read
+  const about = (b: Bio | null | undefined) => (b ? { job: b.job, talk: b.talk, goal: b.kind === g?.kind ? b.goal : null } : null);
+  const people = (g?.people ?? []).map(({ t, bio, ...p }) => ({ ...p, bio: about(bio), why: t && v.t ? whyTwo({ t: v.t, hope: v.hope ?? -1, bio: v.bio }, { t, hope: p.hope, bio }) : [] })), both = people.filter((p) => p.handle), hidden = people.map((p) => ({ ...p, net: null, handle: null, photo: false }));
   if (g && both.length) return { ...base, state: "both" as const, group: g.id, groupKind: g.kind, people: both };
   if (g && opened && g.round === opened.round && now < opened.until && people.length) {
     if (!g.answer) return { ...base, state: "match" as const, group: g.id, groupKind: g.kind, until: opened.until, more: opened.round < ROUNDS.length, people: hidden };
