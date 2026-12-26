@@ -4,40 +4,40 @@
 // name, answer shown in the quiz, line on the result
 const G26=[
 ['It was a lot.','#ffd36b','Busy One','It\'s Monday morning. What\'s happening?',[
- ['Tired One','I\'m still tired from last Monday.','You kept going, even when you were exhausted.'],
- ['Busy One','I\'m doing four things at once.','You did everything, mostly at the same time.'],
- ['Coffee One','I\'m on my third cup.','You ran on coffee all year.'],
- ['Last-Minute One','It\'s due in ten minutes. I just started.','You started late, and somehow it still got done.'],
+ ['Tired One','I\'m still tired from last Monday.','You kept going, even with nothing left.'],
+ ['Busy One','I\'m doing four things at once.','You did everything. Mostly at the same time.'],
+ ['Coffee One','I\'m on my third cup.','You were not calm. You were caffeinated.'],
+ ['Last-Minute One','It\'s due in ten minutes. I just started.','You were late, and somehow it still worked.'],
  ['Broke One','I\'m checking my bank balance with one eye closed.','You had big plans and a small bank balance.']]],
 ['Loud, inside my head.','#88daff','Overthinker','It\'s 2 a.m. and you are awake. Why?',[
- ['Overthinker','I\'m thinking about something I said in March.','You thought about it, then you thought about it again.'],
- ['Worrier','I\'m sure something will go wrong.','You worried about things that never happened.'],
- ['Crier','A video about a dog made me cry.','You cried when you needed to, and you felt better after.'],
- ['Lost One','I don\'t know what I\'m doing with my life.','You were not sure where you were going, but you kept going.'],
- ['Planner','I\'m writing a list for tomorrow.','You had a list for everything.']]],
+ ['Overthinker','I\'m thinking about something I said in March.','You thought about it. Then you thought about it again.'],
+ ['Worrier','I\'m sure something will go wrong.','You prepared for things that never happened.'],
+ ['Crier','A video about a dog made me cry.','You felt everything, and you let it out.'],
+ ['Lost One','I don\'t know what I\'m doing with my life.','You did not have the map. You kept walking.'],
+ ['Planner','I\'m writing a list for tomorrow.','You had a list. You had a list of your lists.']]],
 ['Quiet, and I liked it.','#ff8d7a','Homebody','You have a free Saturday. What do you do?',[
- ['Homebody','Blanket. Tea. Nowhere to be.','You got invited out, but you were happier at home.'],
- ['Quiet One','I see one friend, or nobody.','You did not say much, but you noticed everything.'],
- ['Dreamer','I imagine a completely different life.','You spent a lot of the year imagining a different life.'],
+ ['Homebody','Blanket. Tea. Nowhere to be.','You were invited. You were happier at home.'],
+ ['Quiet One','I see one friend, or nobody.','You said little, and you noticed everything.'],
+ ['Dreamer','I imagine a completely different life.','You were here, but your mind was far away.'],
  ['Patient One','I wait. Something good is coming.','You waited longer than most people would.'],
- ['Snacker','I check the fridge. Then I check it again.','You had “just a small snack” all year long.']]],
+ ['Snacker','I check the fridge. Then I check it again.','You had a small snack. All year.']]],
 ['Mostly on my phone.','#f8add2','Scroller','Your phone lights up. What do you do?',[
- ['Late Replier','I reply. Three days later.','You meant to reply. You just forgot.'],
- ['Group Chat Ghost','I read everything and say nothing.','You read every message and answered none of them.'],
- ['Scroller','I look for one minute. An hour passes.','You said “one minute” and an hour passed.'],
+ ['Late Replier','I reply. Three days later.','You meant to answer. You really did.'],
+ ['Group Chat Ghost','I read everything and say nothing.','You saw every message. Nobody saw you.'],
+ ['Scroller','I look for one minute. An hour passes.','You only opened your phone for a minute.'],
  ['Online Shopper','My parcel is here. I forgot what I ordered.','You bought it because it was on sale.'],
- ['Night Owl','I answer. It\'s 3 a.m.','You were wide awake when everyone else was asleep.']]],
+ ['Night Owl','I answer. It\'s 3 a.m.','You came alive when everyone else was asleep.']]],
 ['I was there for everyone.','#4fb573','Helper','A friend calls you for help. What do you do?',[
  ['One Who Always Says Yes','I say yes before they finish asking.','You said yes to everyone except yourself.'],
  ['Helper','I\'m already on my way.','You helped when people needed you, and they remember.'],
- ['Strong One','I carry it, and I don\'t mention mine.','You took care of everything, and nobody saw how hard it was.'],
+ ['Strong One','I carry it, and I don\'t mention mine.','You carried everything. Nobody knew it was heavy.'],
  ['Funny One','I make them laugh first.','You made everyone laugh, even on your bad days.'],
  ['Survivor','I tell them I got through worse this year.','You got through hard things that most people did not see.']]]];
 // name, answer, line on the result, sentence used when two people match
 const G27=[
 ['Peace','Someone calm',[
- ['Calm One','I stopped rushing.','You will think first and answer later.','stays calm'],
- ['Rested One','I slept eight hours. Often.','You will sleep well and not feel guilty about it.','knows when to stop'],
+ ['Calm One','I stopped rushing.','You will breathe first and answer later.','stays calm'],
+ ['Rested One','I slept eight hours. Often.','You will sleep well and feel no guilt.','knows when to stop'],
  ['Healthy One','I took care of my body.','You will finally look after yourself.','eats the vegetables'],
  ['Gardener','I started small and watched it grow.','You will start something small and give it time to grow.','is patient'],
  ['Runner','I kept going, even on slow days.','You will keep going, one step at a time.','keeps going']]],
@@ -50,7 +50,7 @@ const G27=[
 ['Fun','Someone fun',[
  ['Fun One','I went to more parties.','You will be the reason people stay late.','brings the party'],
  ['Happy One','I laughed every day.','You will find something good in every day.','sees the good side'],
- ['Dancer','I danced, even when people looked.','You will dance, even when people are looking.','starts dancing'],
+ ['Dancer','I danced, even when people looked.','You will dance first and care later.','starts dancing'],
  ['Traveler','I used my passport.','You will go to the places you saved on your phone.','books the tickets'],
  ['Free One','I let go of what was heavy.','You will let go of something that has been bothering you.','lets things go']]],
 ['Love, and a little luck','Someone kind',[
@@ -62,27 +62,27 @@ const G27=[
 ['Progress','Someone who gets things done',[
  ['Rich One','I saved real money.','You will check your balance and smile.','pays for dinner'],
  ['Learner','I learned something hard.','You will get good at something new.','reads the instructions'],
- ['Focused One','I finished what I started.','You will finish what you start.','gets it done'],
+ ['Focused One','I finished what I started.','You will finish it. All of it.','gets it done'],
  ['Early One','I was on time. Every time.','You will be there before everyone else.','is always on time'],
  ['Creative One','I made something that is mine.','You will finally make the thing you keep talking about.','has the ideas']]]];
 // closing line for two groups together
 const PAIR={
-'00':['Your year will be quiet, and you will love it.','You will not have one loud argument all year.','You will cancel plans together, and nobody will be hurt.'],
-'01':['One of you jumps in. The other reads the instructions first.','You will be brave together, and still get enough sleep.','One of you will forget the keys, and the other will have them.'],
-'02':['You will have fun and still be home by ten.','You will always leave the party at the right time.','You will dance all night, and also drink enough water.'],
-'03':['You will look after each other well.','You will both ask “did you eat?” first.','There will always be an extra blanket.'],
-'04':['You will get far, and you will not burn out.','You will get a lot done, with plenty of breaks.','You will make big plans, and also take naps.'],
-'11':['Nobody will be able to stop you.','Somebody should warn your group chat.','You will both want to go first. Good luck with that.'],
-'12':['You will have the best stories of the year.','It will start with “what if we just go?”','You will book the trip first and plan it later.'],
-'13':['You will be honest with each other, and still be friends.','You will argue, and then you will eat cake.','You will stand up for each other.'],
-'14':['If you start something together, it will happen.','You will say “why not?” and actually do it.','You will press send before you feel ready.'],
+'00':['Your year will be quiet, and you will love it.','Nobody will raise their voice until 2028.','You will cancel plans together, and nobody will be hurt.'],
+'01':['One of you jumps. The other brings the parachute.','One of you says it. The other says it nicely.','One of you opens the door. The other remembers the keys.'],
+'02':['You will have fun and still be home by ten.','One of you picks the song. The other picks when to leave.','One of you starts the party. The other brings water.'],
+'03':['You will look after each other well.','You will both ask “did you eat?” first.','Somebody will always have a blanket.'],
+'04':['You will get far, and you will not burn out.','One of you makes the list. The other makes the tea.','Big plans, with naps.'],
+'11':['Nobody will be able to stop you.','Somebody should warn your group chat.','You will both want to go first. Work that out.'],
+'12':['You will have the best stories of the year.','It will start with “what if we just go?”','One of you has the idea. The other has already left.'],
+'13':['You will be bold, and nobody will get hurt.','You will say the hard thing, and then hug.','One of you picks the fight. The other brings cake after.'],
+'14':['If you start something together, it will happen.','One of you says “why not?” The other has a spreadsheet.','You will press send before you feel ready.'],
 '22':['Someone should tell the neighbors now.','Nobody will go home early.','One of you has to be the responsible one. Good luck.'],
-'23':['Everyone will want to sit at your table.','There will be food, and there will be dancing.','You will never forget a birthday.'],
-'24':['You will work hard and celebrate properly.','You will finish the work, then book the table.','You will meet the deadline and still make it to the party.'],
+'23':['Everyone will want to sit at your table.','There will be food, and there will be dancing.','You will remember every birthday, loudly.'],
+'24':['You will work hard and celebrate properly.','One of you finishes the work. The other books the table.','You will meet the deadline and still make it to the party.'],
 '33':['You will both say “no, you go first” all year.','You will argue about who pays, and both will pay.','You will both cry at the airport.'],
-'34':['You will make something good, and share it.','There will be a plan, and there will be lunch.','You will get it done, and everyone will be invited.'],
-'44':['You will be done by February.','You have already made a list about this.','You will share a calendar, and you will love it.'],
-same:['Two of the same. Good luck to everyone else.','You are basically the same person.','You will agree on everything, and it will be strange.']};
+'34':['You will make something good, and share it.','One of you makes the plan. The other makes lunch.','You will get it done, and everyone will be invited.'],
+'44':['You will be done by February.','You have already made a list about this.','Your shared calendar will be a work of art.'],
+same:['Two of the same. Good luck to everyone else.','The same person, with two phones.','You will agree on everything. It will be strange.']};
 
 // made by rosterjs.mjs from roster/roster.json and roster/questions.json
 const R26=[["Tired One",[0,0,-1,1,-1,2,0],3.21],["Busy One",[0,1,1,0,-1,2,-2],-3.16],["Coffee One",[0,0,1,-1,-1,1,1],1.95],["Last-Minute One",[1,-2,1,0,0,2,-1],3.26],["Broke One",[1,-1,1,1,-1,0,2],4.27],["Overthinker",[1,0,-1,1,-2,0,0],-0.17],["Worrier",[-1,1,-1,0,-2,1,0],0.33],["Crier",[1,-1,0,2,-2,0,0],2.03],["Lost One",[2,-1,0,0,-1,0,0],3.82],["Planner",[-1,2,0,0,0,0,-1],-5],["Homebody",[-1,0,-2,0,1,-2,1],-3.84],["Quiet One",[0,1,-2,1,1,-1,-1],0],["Dreamer",[2,-1,-1,0,1,-1,1],1.05],["Patient One",[0,1,-1,1,2,-1,-1],-1.97],["Snacker",[-1,-1,0,0,1,-1,2],-1.59],["Late Replier",[0,-2,-1,-1,0,1,0],2.13],["Group Chat Ghost",[0,0,-2,-1,0,0,1],-1.75],["Scroller",[0,-1,-1,0,-1,-1,2],-3.62],["Online Shopper",[1,-1,0,0,0,0,2],1.76],["Night Owl",[2,0,-1,-1,0,1,1],5],["One Who Always Says Yes",[0,-1,1,2,-1,2,0],4.08],["Helper",[0,1,1,2,1,1,-1],-1.35],["Strong One",[0,2,-1,1,1,2,-1],0.3],["Funny One",[1,-1,2,1,0,0,0],-0.96],["Survivor",[1,0,0,0,1,2,-1],1.4],["Proud One",[0,1,1,0,2,-1,-1],-3.25],["Grumpy One",[-1,0,1,-2,-1,0,0],-3.6],["New One",[2,0,1,0,0,1,-1],-0.8],["Loud One",[0,-1,2,-1,1,-1,0],-3.51]],
@@ -107,11 +107,11 @@ const matchOf=w=>{const t=w.t;let b=-1,bs=-1e9;R27.forEach((r,c)=>{if(c==w.k||r[
 
 // what the page says. Order of the 14: traits O C E A S + two more, low then high.
 const SIDE=['a practical side','a curious side','a messy side','a careful side','a quiet side','a social side','a blunt side','a soft side','a sensitive side','a steady side','a light side','a hard-working side','a disciplined side','a cozy side'],
-SIDE26=['You also stuck with what already works.','You also stayed curious, even when it was not useful.','You also made it up as you went.','You also kept your promises, even the small ones.','You also needed time alone to feel like yourself.','You also got your energy from other people.','You also said what other people only think.','You also put other people first.','You also felt more than you showed.','You also stayed steady when other people did not.','You also made some time to rest.','You also did more than you told anyone.','You also did not take the easy way out.','You also found comfort in small things.'],
+SIDE26=['You also trusted what already works.','You also stayed curious, even when it was not useful.','You also made it up as you went.','You also kept your promises, even the small ones.','You also needed time alone to feel like yourself.','You also got your energy from other people.','You also said what other people only think.','You also put other people first.','You also felt more than you showed.','You also stayed steady when other people did not.','You also made some time to rest.','You also did more than you told anyone.','You also did not take the easy way out.','You also found comfort in small things.'],
 AIM27=['more of what already works','something new','to be less strict with yourself','to finish what you start','more quiet time','more people around you','to stop putting yourself last','to be softer with people','to show how you feel','to worry less','to slow down','to get ahead','time that is only yours','to be closer to your family and friends'],
 STEP={'Calm One':'before you answer the next hard message, take three slow breaths.','Rested One':'tonight, charge your phone in another room.','Healthy One':'put one walk in your calendar this week.','Gardener':'choose one small habit and do it after breakfast.','Runner':'go out for ten minutes. Going slow is fine.','Brave One':'do one small thing this week that makes you nervous.','One Who Speaks Up':'tell someone what you really think this week.','Confident One':'the next time someone compliments you, just say thank you.','Famous One':'show one thing you made to someone new.','Boss':'write down one decision that is yours, and make it by Friday.','Fun One':'invite someone out today. Do not wait to be invited.','Happy One':'before bed, write down one good thing from the day.','Dancer':'play one song in the kitchen and dance.','Traveler':'pick one place and look up what it costs.','Free One':'write down what is bothering you, then throw the paper away.','One in Love':'ask someone you like one real question.','Kind One':'give one honest compliment today.','Good Friend':'call one friend you have not talked to in a while.','Cook':'invite one person to eat with you this month.','Lucky One':'say yes to one thing you would usually skip.','Rich One':'move a small amount to savings on the day you get paid.','Learner':'give one new thing ten minutes a day, for one week.','Focused One':'choose one thing to finish before you start another.','Early One':'write tomorrow\'s list tonight.','Creative One':'make something small this week. It does not have to be good.','Offline One':'keep your phone off the table at your next meal.','One Who Says No':'say “let me check first” before your next yes.'};
-const NEW26={'Proud One':'You had a good year, and you did not brag about it.','Grumpy One':'You did not like it, and you said so.','New One':'You started over with something new, and you did it.','Loud One':'Everyone knew you were there, and so did the neighbors.'},
-NEW27={'Offline One':['You will spend less time on your phone, and you will like it.','puts the phone away',0],'One Who Says No':['You will say no, and nothing bad will happen.','protects the weekend',1]};
+const NEW26={'Proud One':'You had a good year. You said it quietly.','Grumpy One':'You did not like it. You said so.','New One':'New place, new people, new password. You did it.','Loud One':'Everyone knew you were there. So did the neighbors.'},
+NEW27={'Offline One':['You will spend less time on your phone, and you will like it.','puts the phone away',0],'One Who Says No':['You will say no, and the world will not end.','protects the weekend',1]};
 const LINE26={...Object.fromEntries(G26.flatMap(g=>g[4].map(c=>[c[0],c[2]]))),...NEW26};
 
 // shared by the page and by the server that writes the email
@@ -174,11 +174,11 @@ type Answers={a:unknown;b:unknown;topics?:unknown};
 export function quizReport(d:Answers):{subject:string;preview:string;html:string;was:string;me:string}|null{
  const r=read(d);return r&&{...makeReport({a:d.a,b:r.B,topics:r.T?.map(n=>TOPIC[n])},pic),was:R26[r.y.k][0],me:A27[r.w.k].n};
 }
-/** The same report, with a dark block on top that asks them to confirm their place for January 1. */
-export function quizConfirm(d:Answers,link:string,day:string):{subject:string;html:string}|null{
+/** The same report, with a dark block on top that asks them to confirm their place for January 1. known: this email is in the match already, so what they just wrote was not saved. */
+export function quizConfirm(d:Answers,link:string,day:string,known=false):{subject:string;html:string}|null{
  const r=read(d);if(!r)return null;
- const top=({T,N})=>T('Your letter is not sent yet',28,'#ffffff')+`<p style="font-family:Lora,Georgia,'Times New Roman',serif;margin:10px 0 20px;font-size:17px;line-height:1.45;font-weight:500;color:#dcdbf2 !important;">Tap this button, then tap “Yes” on the page. We send your letter on ${day}.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="#ffd36b" style="background:#ffd36b;border-radius:40px;"><a href="${link}" style="font-family:Lora,Georgia,'Times New Roman',serif;display:block;padding:19px 20px;font-size:19px;font-weight:700;color:${N} !important;text-decoration:none;">Confirm my letter</a></td></tr></table><p style="font-family:Lora,Georgia,'Times New Roman',serif;margin:14px 0 0;font-size:14px;line-height:1.45;font-weight:500;color:#c9c8e6 !important;text-align:center;">Not you? Ignore this. We delete it on January&nbsp;5.</p>`;
- return makeReport({a:d.a,b:r.B,topics:r.T?.map(n=>TOPIC[n])},pic,{top,subject:'Your letter is not sent yet',pre:'Tap the button, then tap Yes. We send your letter on '+day+'.'});
+ const top=({T,N})=>T(known?'You are already in the match':'Your letter is not sent yet',28,'#ffffff')+`<p style="font-family:Lora,Georgia,'Times New Roman',serif;margin:10px 0 20px;font-size:17px;line-height:1.45;font-weight:500;color:#dcdbf2 !important;">${known?'You joined before with this email, so the letter and photo you just added were not saved. You can add or change them on your page.':'Tap this button, then tap “Yes” on the page. We send your letter on '+day+'.'}</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="#ffd36b" style="background:#ffd36b;border-radius:40px;"><a href="${link}" style="font-family:Lora,Georgia,'Times New Roman',serif;display:block;padding:19px 20px;font-size:19px;font-weight:700;color:${N} !important;text-decoration:none;">${known?'Open my page':'Confirm my letter'}</a></td></tr></table><p style="font-family:Lora,Georgia,'Times New Roman',serif;margin:14px 0 0;font-size:14px;line-height:1.45;font-weight:500;color:#c9c8e6 !important;text-align:center;">${known?'We delete everything on January&nbsp;31.':'Not you? Ignore this. We delete it on January&nbsp;5.'}</p>`;
+ return makeReport({a:d.a,b:r.B,topics:r.T?.map(n=>TOPIC[n])},pic,{top,subject:known?'You are already in the match':'Your letter is not sent yet',pre:known?'Open your page to see or change your letter and photo.':'Tap the button, then tap Yes. We send your letter on '+day+'.'});
 }
 /** What the matchmaker needs to know about one person, worked out from the answers. */
 export function quizPerson(d:Answers&{country:unknown}):{country:string;me:string;t:number[]}|null{

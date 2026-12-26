@@ -266,9 +266,9 @@ async function join(body: Record<string, unknown>, ip: string | null, res: Verce
     // somebody who is already in keeps the photo they have: anyone could have typed their email here
     if (!seat.known) await dropPhotos([first?.photo]);
     if (pic && !seat.known) await keepPhoto(seat.id, pic);
-    const mail = quizConfirm(answers, linkOf(seat.id), round.day);
+    const mail = quizConfirm(answers, linkOf(seat.id), round.day, seat.known === true);
     if (!mail) throw new Error("no report for these answers");
-    // someone who is already in gets their own link again, and the page says the same thing either way
+    // someone who is already in gets their own link again. The page says the same thing either way; only the email, which is theirs, tells them
     await sendMail({ from: FROM, to: email, replyTo: STUDIO_INBOX, subject: mail.subject, html: mail.html, text: plain(mail.html) });
     await count("meet_join");
     return res.status(200).json({ ok: true, day: round.day });
