@@ -678,6 +678,19 @@ export async function loadQuizUsage(): Promise<QuizUsage | null> {
   return data as QuizUsage;
 }
 
+// Who left their email before the quiz opened (api/_lib/quiz-waiting-handler.ts). people is null for anyone but the owner.
+export type QuizWaiting = { count: number; people: { email: string; created_at: string }[] | null };
+/** null = couldn't load. */
+export async function loadQuizWaiting(): Promise<QuizWaiting | null> {
+  const { data } = await supabase.auth.getSession();
+  try {
+    const res = await fetch("/api/pay-checkout?op=quiz-waiting", { headers: { Authorization: `Bearer ${data.session?.access_token ?? ""}` } });
+    return res.ok ? ((await res.json()) as QuizWaiting) : null;
+  } catch {
+    return null;
+  }
+}
+
 // The match on January 1 (supabase/quiz-2027-meet.sql). Numbers only: no names, emails or handles ever come here.
 export type QuizMeet = { joined: number; waiting: number; date: number; friend: number; women: number; men: number; nonbinary: number; bands: number[]; meets: number; both_yes: number; left_over: number; reported: number; unsent: number; failed?: number };
 

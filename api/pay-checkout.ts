@@ -7,6 +7,7 @@ import { domainSearchHandler, domainStatusHandler } from "./_lib/domain-handlers
 import { uploadUrlHandler } from "./_lib/media-handlers.js";
 import { captureError } from "./_lib/sentry.js";
 import { siteHealthHandler } from "./_lib/health-handler.js";
+import { quizWaitingHandler } from "./_lib/quiz-waiting-handler.js";
 import { isSmsPack, SMS_PACKS, smsLive } from "./_lib/sms.js";
 
 // Start a checkout for the signed-in customer — our own page, /pay/:id (src/pages/pay/PayPage.tsx),
@@ -45,6 +46,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.query.op === "domain-search") return domainSearchHandler(req, res);
   if (req.query.op === "domain-status") return domainStatusHandler(req, res);
   if (req.query.op === "site-health") return siteHealthHandler(req, res);
+  if (req.query.op === "quiz-waiting") return quizWaitingHandler(req, res);
   // Is texting switched on (SEMAPHORE_API_KEY in Vercel)? The builder hides the texts card until it is.
   if (req.query.op === "sms-status") return res.status(200).json({ enabled: smsLive() });
   if (["pay-config", "paypal-order", "paypal-capture", "manual-claim", "manual-confirm", "manual-reject"].includes(String(req.query.op))) return payHandler(req, res);

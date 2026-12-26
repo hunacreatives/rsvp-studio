@@ -10,7 +10,7 @@ import { projectFromLead } from "../leads";
 import * as studio from "../studioApi";
 import { linkHost, wishParts } from "@/pages/tools/bunot/api";
 import { StudioHeader, useStudio } from "../StudioLayout";
-import { DEMO_BUNOT, DEMO_MESA, DEMO_QUIZ, DEMO_TOOLS } from "../toolsDemo";
+import { DEMO_BUNOT, DEMO_MESA, DEMO_QUIZ, DEMO_TOOLS, DEMO_WAITING } from "../toolsDemo";
 import PamaskoUsage from "./PamaskoUsage";
 import QuizUsage from "./QuizUsage";
 
@@ -159,7 +159,7 @@ export default function ProjectsPage() {
       {filter === "pamasko" ? (
         <PamaskoUsage data={pamasko} />
       ) : filter === "quiz" ? (
-        <QuizUsage data={quiz} />
+        <QuizUsage data={quiz} waiting={demo ? DEMO_WAITING : undefined} />
       ) : toolTab ? (
         <ToolList which={filter as "bunot" | "mesa"} tools={tools} demo={demo} />
       ) : filter === "deleted" ? (

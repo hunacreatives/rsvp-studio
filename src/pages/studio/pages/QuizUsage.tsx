@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { formatDate } from "@/pages/account/portal/format";
+import { formatDate, inboxStamp } from "@/pages/account/portal/format";
 import * as studio from "../studioApi";
 
 // Studio → Projects → 2027 quiz: how many people used thersvpstudio.com/2027. Counts only: no
-// names, email addresses or answers (supabase/studio-quiz-2027.sql never returns them).
+// names or answers (supabase/studio-quiz-2027.sql never returns them). The one exception is the
+// waiting list before December 28, whose addresses only the owner sees.
 
 const n = (v: number) => v.toLocaleString("en-PH");
 const plural = (v: number, one: string, many = `${one}s`) => `${n(v)} ${v === 1 ? one : many}`;
@@ -30,6 +31,39 @@ function TopList({ title, rows, empty }: { title: string; rows: { label: string;
       ) : (
         <p className="mt-3 text-[14px] text-[var(--slate)]">{empty}</p>
       )}
+    </div>
+  );
+}
+
+/** Everyone who asked for the "it's open" email. The list empties itself on December 28, then this goes away. */
+function Waiting({ demo }: { demo?: studio.QuizWaiting }) {
+  const [w, setW] = useState<studio.QuizWaiting | null | undefined>(demo);
+  useEffect(() => {
+    if (demo) return;
+    let on = true;
+    studio.loadQuizWaiting().then((d) => on && setW(d));
+    return () => { on = false; };
+  }, [demo]);
+  const opened = Date.now() >= Date.parse("2026-12-28T00:00:00+08:00");
+  if (w === undefined || (opened && !w?.count)) return null;
+  if (w === null) return <p className="text-[14px] text-[var(--slate)]">Couldn’t load the waiting list. Refresh to try again.</p>;
+  return (
+    <div className="rounded-[22px] border border-[var(--line)] bg-white px-5 py-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <p className="text-[17px] font-semibold text-[var(--ink)]">{w.count === 1 ? "1 person is" : `${n(w.count)} people are`} waiting for the quiz</p>
+        <p className="text-[13px] text-[var(--slate)]">One email on December 28 at 8 AM, then we delete their address.</p>
+      </div>
+      {w.people && w.people.length > 0 && (
+        <ul className="mt-3 max-h-[320px] divide-y divide-[var(--line)] overflow-y-auto">
+          {w.people.map((p) => (
+            <li key={p.email} className="flex justify-between gap-4 py-2.5 text-[14px]">
+              <span className="min-w-0 truncate text-[var(--ink)]">{p.email}</span>
+              <span className="shrink-0 text-[13px] text-[var(--slate)] [font-variant-numeric:tabular-nums]">{inboxStamp(p.created_at)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {w.people && w.count > w.people.length && <p className="mt-2 text-[13px] text-[var(--slate)]">Showing the newest {n(w.people.length)}.</p>}
     </div>
   );
 }
@@ -72,7 +106,7 @@ function Match() {
   );
 }
 
-export default function QuizUsage({ data }: { data: studio.QuizUsage | null | undefined }) {
+export default function QuizUsage({ data, waiting }: { data: studio.QuizUsage | null | undefined; waiting?: studio.QuizWaiting }) {
   if (data === undefined) return <p className="text-[14px] text-[var(--slate)]">Loading…</p>;
   if (data === null) return <p className="text-[14px] text-[var(--slate)]">Couldn’t load this. Run supabase/studio-quiz-2027.sql on the live database first.</p>;
 
@@ -94,6 +128,8 @@ export default function QuizUsage({ data }: { data: studio.QuizUsage | null | un
 
   return (
     <section className="space-y-4">
+      <Waiting demo={waiting} />
+
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {tiles.map((x) => (
           <div key={x.label} className="min-w-0 rounded-[20px] border border-[var(--line)] bg-white px-4 py-3.5 sm:px-5 sm:py-4">

@@ -58,3 +58,12 @@ export const DEMO_QUIZ: import("./studioApi").QuizUsage = {
   countries: [["PH", 402], ["US", 121], ["CA", 64], ["AE", 58], ["SG", 41], ["AU", 33], ["GB", 25]].map(([country, n]) => ({ country: String(country), n: Number(n) })),
   characters: [["Gardener", 61], ["Traveler", 55], ["Runner", 52], ["Rich One", 44], ["Calm One", 38], ["One Who Says No", 31]].map(([name, n]) => ({ name: String(name), n: Number(n) })),
 };
+
+export const DEMO_WAITING: import("./studioApi").QuizWaiting = {
+  count: 3,
+  people: [
+    { email: "mia.delacruz@example.com", created_at: new Date(Date.now() - 40 * 60_000).toISOString() },
+    { email: "paolo.reyes@example.com", created_at: new Date(Date.now() - 5 * 3_600_000).toISOString() },
+    { email: "a.very.long.address.for.the.small.screen@example.com", created_at: new Date(Date.now() - 26 * 3_600_000).toISOString() },
+  ],
+};
