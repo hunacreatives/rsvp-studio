@@ -23,19 +23,21 @@ function mail(o: { bg: string; who: string[]; lead: string; title: string; text:
 </table></td></tr></table></body></html>`;
 }
 
+/** match: your letter is here · none · both: you both said yes · third: the other friend too · wait: you have not confirmed · nudge: you have not answered */
+export type MailKind = "match" | "none" | "both" | "third" | "wait" | "nudge";
 /** kind: what this group is. others: their characters. */
-export function meetMail(what: "match" | "none" | "both" | "third", d: { round: number; kind: "date" | "friend"; me: string; others: string[]; link: string }): { subject: string; html: string } {
+export function meetMail(what: MailKind, d: { round: number; kind: "date" | "friend"; me: string; others: string[]; link: string }): { subject: string; html: string } {
   const r = ROUNDS.find((x) => x.round === d.round) ?? ROUNDS[0], more = ROUNDS.find((x) => x.round === d.round + 1), names = d.others.map((n) => `The ${n}`), many = d.others.length > 1, all = many ? "all" : "both";
   if (what === "both") {
     return {
       subject: `You ${all} said yes`,
-      html: mail({ bg: quizLook(d.others[0] ?? d.me).bg, who: [d.me, ...d.others], lead: "Good news", title: many ? "All of you said yes" : "You both said yes", text: `${and(["You", ...names])} want to meet. Open your page to see how to say hello.`, button: "Say hello", link: d.link, foot: "Meet in a public place the first time, and tell a friend where you are." }),
+      html: mail({ bg: quizLook(d.others[0] ?? d.me).bg, who: [d.me, ...d.others], lead: "Good news", title: many ? "All of you said yes" : "You both said yes", text: `${and(["You", ...names])} want to meet. Open your page to see who wrote to you.`, button: "See who it is", link: d.link, foot: "Meet in a public place the first time, and tell a friend where you are." }),
     };
   }
   if (what === "third") {
     return {
       subject: "Your other friend said yes too",
-      html: mail({ bg: PAIR, who: [d.me, ...d.others], lead: "More good news", title: "All of you said yes", text: `${and(["You", ...names])} all want to meet now. Open your page to see how to say hello.`, button: "Say hello", link: d.link, foot: "Meet in a public place the first time, and tell a friend where you are." }),
+      html: mail({ bg: PAIR, who: [d.me, ...d.others], lead: "More good news", title: "All of you said yes", text: `${and(["You", ...names])} all want to meet now. Open your page to see how to say hello.`, button: "See who it is", link: d.link, foot: "Meet in a public place the first time, and tell a friend where you are." }),
     };
   }
   if (what === "none") {
@@ -44,9 +46,22 @@ export function meetMail(what: "match" | "none" | "both" | "third", d: { round: 
       html: mail({ bg: quizLook(d.me).bg, who: [d.me], lead: d.round === 1 ? "Happy New Year" : "About your match", title: "Not this time", text: more ? `Nobody was the right fit yet. You are still in, and we look again on ${more.day}.` : "Nobody was the right fit this time. Thank you for playing.", button: more ? "Bring a friend" : "Open my page", link: d.link, foot: more ? "More people means a better match." : "We delete your details on January 31." }),
     };
   }
+  if (what === "wait") {
+    return {
+      subject: `Your letter is not sealed yet`,
+      html: mail({ bg: quizLook(d.me).bg, who: [d.me], lead: `Letters open on ${r.day}`, title: "Your letter is not sealed yet", text: `One tap and it goes to your match on ${r.day}. Without it, we cannot look for anyone.`, button: "Confirm my place", link: d.link, foot: "Not you? Ignore this. We delete it on January 5." }),
+    };
+  }
+  if (what === "nudge") {
+    return {
+      subject: "Somebody is waiting for your answer",
+      html: mail({ bg: quizLook(d.me).bg, who: [d.me], lead: many ? "Your letters are still open" : "Your letter is still open", title: "Somebody wrote to you", text: `Say yes or no by 11:59 PM on ${r.last}, Manila time. After that the letter closes.`, button: many ? "Read the letters" : "Read the letter", link: d.link, foot: "If it is a no, they are never told." }),
+    };
+  }
   return {
-    subject: d.kind === "date" ? "Your 2027 match is here" : many ? "Your 2027 friends are here" : "Your 2027 friend is here",
-    html: mail({ bg: quizLook(d.others[0] ?? d.me).bg, who: d.others, lead: `${d.round === 1 ? "Happy New Year. " : ""}${d.kind === "date" ? "Your match is" : many ? "Two friends for 2027" : "Your new friend is"}`, title: and(names) || "waiting", text: `A real person, picked from your answers. Say yes or no by 11:59 PM on ${r.last}, Manila time. ${many ? "We introduce only the people who say yes." : "We only introduce you if you both say yes."}`, button: d.kind === "date" ? "Meet your match" : "Meet them", link: d.link, foot: "If it is a no, they are never told." }),
+    subject: many ? "Two letters are here for you" : "A letter is here for you",
+    // who wrote it is for the page to show
+    html: mail({ bg: quizLook(d.me).bg, who: [d.me], lead: d.round === 1 ? "Happy New Year" : "Your match", title: many ? "Two letters are here for you" : "A letter is here for you", text: `Read it first. Then say yes or no by 11:59 PM on ${r.last}, Manila time. ${many ? "We introduce only the people who say yes." : "We only introduce you if you both say yes."}`, button: many ? "Open the letters" : "Open the letter", link: d.link, foot: "If it is a no, they are never told." }),
   };
 }
 

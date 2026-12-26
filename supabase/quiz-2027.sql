@@ -37,7 +37,7 @@ alter table quiz2027_reports enable row level security;
 alter table quiz2027_counts enable row level security;
 revoke all on quiz2027_reports, quiz2027_counts, quiz2027_people from anon, authenticated;
 
--- One report: 2 a day for each address, 60 an hour for each network (many phones share one), 20,000 a day in all.
+-- One report: 2 a day for each address, 300 an hour for each network (a mobile company puts many phones behind one), 20,000 a day in all.
 create or replace function quiz2027_claim(p_email text, p_ip text, p_was text, p_me text) returns json
 language plpgsql security definer set search_path = public as $$
 declare new_id bigint;
@@ -46,7 +46,7 @@ begin
   if (select count(*) from quiz2027_reports where email_hash = p_email and created_at > now() - interval '24 hours') >= 2 then
     return json_build_object('stop', 'email');
   end if;
-  if p_ip is not null and (select count(*) from quiz2027_reports where ip_hash = p_ip and created_at > now() - interval '1 hour') >= 60 then
+  if p_ip is not null and (select count(*) from quiz2027_reports where ip_hash = p_ip and created_at > now() - interval '1 hour') >= 300 then
     return json_build_object('stop', 'network');
   end if;
   if (select count(*) from quiz2027_reports where created_at > now() - interval '24 hours') >= 20000 then

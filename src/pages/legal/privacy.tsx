@@ -61,16 +61,20 @@ export default function Privacy() {
         </p>
         <p>
           <strong>The 2027 match.</strong> This is optional and only for people who are 18 or older. If you join, we
-          keep your email address, your Instagram or TikTok handle, your age group (not your birth year), your
-          country, your character and scores from the quiz, what kind of person you hope to meet, and a scrambled
-          copy of your network address, which we use only to stop repeated sign-ups. If you ask for a date, we also
+          keep your email address, your Instagram or TikTok handle, your year of birth, your country, your character
+          and scores from the quiz, what kind of person you hope to meet, the letter you write, the photo you add,
+          and a scrambled copy of your network address, which we use only to stop repeated sign-ups. We also
           keep your gender, the gender you hope to meet, and if you would like a friend when there is no date. That
           is sensitive information: we use it only with your consent and only to find your match. We never use it
-          for ads, and we never write it on your match&rsquo;s page, but a person who gets you as a date will know
-          that you each fit what the other asked for. Your match first sees your character, age group, country and
-          what you are hoping for. They see your handle only if you both say yes. We also keep who you were matched
-          with and if you each said yes or no. If you do not confirm your place from our email, we delete it after
-          about two days, or on January 31 at the latest. You can leave at any time from the link in your emails,
+          for ads, and we never write it on your match&rsquo;s page, but a person who gets you as a match will know
+          that you each fit what the other asked for. Your match first sees your letter, character, age group,
+          country and what you are hoping for. They see your handle only if you both say yes, and the same
+          goes for your photo. Every letter and every photo is checked by an automatic service (Anthropic), for
+          contact details, unsafe content and signs that somebody is under 18. It gets the letter or the photo, and
+          nothing else about you. A photo that does not pass is not
+          kept. We also keep who you were matched
+          with and if you each said yes or no. If you do not confirm your place from our email, we delete it on
+          January 5, or on January 31 at the latest. You can leave at any time from the link in your emails,
           which deletes all of this right away, and anyone can take a handle off at{" "}
           <a href="/2027?remove=1">thersvpstudio.com/2027?remove=1</a>. We keep a scrambled copy of handles and
           email addresses that were removed or reported, or that left after a match, only so they cannot be added

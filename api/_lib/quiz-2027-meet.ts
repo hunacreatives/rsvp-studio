@@ -22,6 +22,9 @@ export type Person = {
   backup: boolean;
   /** 0: 18–24, 1: 25–34, 2: 35–44, 3: 45 or older */
   band: number;
+  /** null: joined before we kept the year */
+  born?: number | null;
+  /** friends may leave these two empty: then anyone is fine */
   iam: Gender | null;
   want: Want | null;
   hope: number;
@@ -39,20 +42,26 @@ export function bandOf(year: unknown): number | null {
   return age < 25 ? 0 : age < 35 ? 1 : age < 45 ? 2 : 3;
 }
 
-const close = (a: Person, b: Person) => Math.abs(a.band - b.band) <= 1;
+/** Nobody is matched with somebody more than this many years older or younger. */
+export const YEARS = 10;
+const gap = (a: Person, b: Person) => (a.born && b.born ? Math.abs(a.born - b.born) : Math.abs(a.band - b.band) * 6);
+const close = (a: Person, b: Person) => (a.born && b.born ? gap(a, b) <= YEARS : Math.abs(a.band - b.band) <= 1);
 const wants = (a: Person, b: Person) => a.want === "any" || (a.want !== null && a.want === b.iam);
 /** The rules that never bend: both must want to meet the other, and be close in age. */
 export const canDate = (a: Person, b: Person) => wants(a, b) && wants(b, a) && close(a, b);
+/** Somebody who came for a friend may say who. Somebody who came for a date and takes a friend instead did not. */
+const okFriend = (a: Person, b: Person) => a.kind === "date" || a.want === null || wants(a, b);
+export const canBefriend = (a: Person, b: Person) => close(a, b) && okFriend(a, b) && okFriend(b, a);
 
 // what each hope looks for in the other person: calm, makes me laugh, brave, kind, big plans
 const HOPE: ((t: number[]) => number)[] = [(t) => t[4], (t) => t[2], (t) => t[0], (t) => t[3], (t) => (t[1] + t[5]) / 2];
 const clamp = (v: number) => Math.max(-2, Math.min(2, v || 0));
-/** Higher is better. Country first, then what each hoped for, then the 13 answers: same values, balancing energy. */
+/** Higher is better. Country first, then age, what each hoped for, and the 13 answers: same values, balancing energy. */
 export function fit(a: Person, b: Person): number {
   const s = a.t, t = b.t;
   const hopes = clamp(HOPE[a.hope]?.(t) ?? 0) + clamp(HOPE[b.hope]?.(s) ?? 0);
   const apart = (s[0] - t[0]) ** 2 + (s[3] - t[3]) ** 2 + 0.5 * (s[1] - t[1]) ** 2 + 0.8 * ((s[2] + t[2]) * 0.6) ** 2;
-  return (a.country === b.country ? 100 : 0) - Math.abs(a.band - b.band) * 6 + hopes * 2.5 - Math.min(20, apart);
+  return (a.country === b.country ? 100 : 0) - gap(a, b) * 2 + hopes * 2.5 - Math.min(20, apart);
 }
 
 const key = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
@@ -86,6 +95,15 @@ function pairUp(pool: Person[], ok: (a: Person, b: Person) => boolean): { pairs:
       if (!ok(pool[old], pool[i])) dead[old] = 1;
     }
   }
+  // two pairs trade partners when that is better for the four of them together. A very large crowd stops after a while
+  const end = Date.now() + 15_000, two = mate.flatMap((m, i) => (i < m ? [[i, m] as [number, number]] : [])), v = (a: number, b: number) => fit(pool[a], pool[b]);
+  for (let turn = 0, again = true; again && turn < 6; turn++) {
+    again = false;
+    for (let x = 0; x < two.length && Date.now() < end; x++) for (let y = x + 1; y < two.length; y++) {
+      const [a, b] = two[x], [c, d] = two[y], now = v(a, b) + v(c, d);
+      for (const [p, q, s, t] of [[a, c, b, d], [a, d, b, c]]) if (ok(pool[p], pool[q]) && ok(pool[s], pool[t]) && v(p, q) + v(s, t) > now + 1e-6) { join(p, q); join(s, t); two[x] = [p, q]; two[y] = [s, t]; again = true; break; }
+    }
+  }
   const pairs: [Person, Person][] = [], left: Person[] = [];
   mate.forEach((m, i) => { if (m < 0) left.push(pool[i]); else if (i < m) pairs.push([pool[i], pool[m]]); });
   return { pairs, left };
@@ -96,7 +114,7 @@ export function makeMeets(people: Person[], met: [string, string][] = []): { mee
   const before = new Set(met.map(([a, b]) => key(a, b)));
   const fresh = (a: Person, b: Person) => !before.has(key(a.id, b.id));
   const dates = pairUp(people.filter((p) => p.kind === "date"), (a, b) => fresh(a, b) && canDate(a, b));
-  const friends = pairUp([...people.filter((p) => p.kind === "friend"), ...dates.left.filter((p) => p.backup)], (a, b) => fresh(a, b) && close(a, b));
+  const friends = pairUp([...people.filter((p) => p.kind === "friend"), ...dates.left.filter((p) => p.backup)], (a, b) => fresh(a, b) && canBefriend(a, b));
   const meets: Meet[] = [
     ...dates.pairs.map((p) => ({ kind: "date" as const, people: p.map((x) => x.id) })),
     ...friends.pairs.map((p) => ({ kind: "friend" as const, people: p.map((x) => x.id) })),
@@ -106,12 +124,25 @@ export function makeMeets(people: Person[], met: [string, string][] = []): { mee
   const byId = new Map(people.map((p) => [p.id, p]));
   for (const p of friends.left) {
     const spot = meets
-      .filter((m) => m.kind === "friend" && m.people.length === 2 && m.people.every((id) => fresh(p, byId.get(id)!) && close(p, byId.get(id)!)))
+      .filter((m) => m.kind === "friend" && m.people.length === 2 && m.people.every((id) => fresh(p, byId.get(id)!) && canBefriend(p, byId.get(id)!)))
       .map((m) => ({ m, v: m.people.reduce((x, id) => x + fit(p, byId.get(id)!), 0) }))
       .sort((a, b) => b.v - a.v)[0];
     if (spot) spot.m.people.push(p.id); else left.push(p.id);
   }
   return { meets, left };
+}
+
+// The seven traits, in words that finish "You are both …" (low, high), and what each hope looks for, as they said it.
+const BOTH = [["happier with what you know", "curious"], ["fine without a plan", "good at finishing things"], ["quiet at first", "at your best around people"], ["honest, even when it is not easy", "soft with people"], ["people who feel things deeply", "calm when others are not"], ["taking 2027 slowly", "working hard on something"], ["protecting your own time", "happiest with your own people"]];
+const HOPED = ["someone calm", "someone who makes them laugh", "someone brave", "someone kind", "someone with big plans"], MINE = ["someone calm", "someone who makes you laugh", "someone brave", "someone kind", "someone with big plans"];
+/** Why these two, in at most two true sentences. Nothing is said when the answers do not show it. */
+export function whyTwo(me: { t: number[]; hope: number }, them: { t: number[]; hope: number }): string[] {
+  const out: string[] = [], shows = (h: number, t: number[]) => (HOPE[h]?.(t) ?? 0) >= 0.5;
+  if (shows(them.hope, me.t)) out.push(`They hope for ${HOPED[them.hope]}. Your answers say that is you.`);
+  if (shows(me.hope, them.t)) out.push(`You hope for ${MINE[me.hope]}. Their answers say that is them.`);
+  const same = me.t.map((v, i) => ({ i, v: v * them.t[i] > 0 ? Math.min(Math.abs(v), Math.abs(them.t[i])) : 0, up: v > 0 })).sort((a, b) => b.v - a.v)[0];
+  if (out.length < 2 && same && same.v >= 0.5) out.push(`You are both ${BOTH[same.i][same.up ? 1 : 0]}.`);
+  return out.slice(0, 2);
 }
 
 /** "@Ana.Reyes " or a pasted profile link → "ana.reyes". null when it cannot be a handle. */
