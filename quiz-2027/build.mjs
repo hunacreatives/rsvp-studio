@@ -41,7 +41,7 @@ const pic=(n,role)=>\`<img src="https://thersvpstudio.com/2027/mail/\${slug(n)}.
 const five=v=>Number.isInteger(v)&&v>=0&&v<5,PLACES=new Set(${JSON.stringify(places)});
 // the same answers give the same person here and on the page. null when the answers are not possible
 function read({a,b,topics}){
- if(!Array.isArray(a)||a.length!==7||!a.every(five)||!Array.isArray(b)||b.length!==6||!b.slice(1).every(five))return null;
+ if(!Array.isArray(a)||a.length!==7||!a.every(five)||!Array.isArray(b)||b.length!==5||!b.slice(1).every(five))return null;
  let T=null,b0=b[0];
  if(!five(b0)){if(!Array.isArray(topics)||!topics.length||topics.length>8||!topics.every(n=>typeof n=='string'&&Object.hasOwn(TOPIC,n)))return null;T=[...topics];b0=SC.typed(T)}
  const B=[b0,...b.slice(1)],y=SC.year26(a),w=SC.year27(y.z,B);return{B,T,y,w}

@@ -29,7 +29,7 @@ export type Person = {
   want: Want | null;
   hope: number;
   country: string;
-  /** the seven 2027 traits, from the 13 answers */
+  /** the seven 2027 traits, from the 12 answers */
   t: number[];
   /** null: joined before we asked */
   bio?: Bio | null;
@@ -71,7 +71,7 @@ const HOPE: ((t: number[]) => number)[] = [(t) => t[4], (t) => t[2], (t) => t[0]
 const clamp = (v: number) => Math.max(-2, Math.min(2, v || 0));
 /** A little: the same thing in mind (for a date, something serious and good company pull apart), and things to talk about. */
 const little = (a?: Bio | null, b?: Bio | null) => (!a || !b ? 0 : Math.min(3, shared(a, b).length) * 2 + (a.kind !== b.kind ? 0 : a.goal === b.goal ? 5 : a.kind === "date" && Math.abs(a.goal - b.goal) === 2 ? -5 : 0));
-/** Higher is better. Country first, then age, what each hoped for, what they told us about themselves, and the 13 answers: same values, balancing energy. */
+/** Higher is better. Country first, then age, what each hoped for, what they told us about themselves, and the 12 answers: same values, balancing energy. */
 export function fit(a: Person, b: Person): number {
   const s = a.t, t = b.t;
   const hopes = clamp(HOPE[a.hope]?.(t) ?? 0) + clamp(HOPE[b.hope]?.(s) ?? 0);

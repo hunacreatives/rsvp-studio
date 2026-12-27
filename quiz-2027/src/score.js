@@ -1,4 +1,4 @@
-// Scoring: 7 answers about 2026 and 6 about 2027 move seven traits each; the nearest character wins. Same maths as roster/scoring.mjs, plus a typed answer.
+// Scoring: 7 answers about 2026 and 5 about 2027 move seven traits each; the nearest character wins. Same maths as roster/scoring.mjs, plus a typed answer.
 const SC=(()=>{const N3=3,CARRY=.35,ALIGN=1.5,SCALE=.85,TY=[16,7],Q6=QS.filter(q=>q[1]==2026),Q7=QS.filter(q=>q[1]==2027);
  const prep=(qs,ch)=>{const V=qs.map(q=>q[3].map(o=>o[1])),mean=(q,d)=>q.reduce((a,o)=>a+o[d],0)/q.length,D=[0,1,2,3,4,5,6];return{V,mu:D.map(d=>V.reduce((s,q)=>s+mean(q,d),0)),sd:D.map(d=>Math.sqrt(V.reduce((s,q)=>{const m=mean(q,d);return s+q.reduce((a,o)=>a+(o[d]-m)**2,0)/q.length},0))),N:qs.map(q=>q[3].map(o=>ch.map(c=>{const i=o[2].indexOf(c[0]);return i<0?0:N3*(i?.6:1)})))}};
  const P=prep(Q6,R26),W=prep(Q7,R27),p6=R26.map(c=>c[1].map(x=>x*SCALE)),p7=R27.map(c=>c[1].map(x=>x*SCALE)),cn=R27.map(c=>Math.hypot(...c[3])),nrm=Math.hypot(CARRY,1-CARRY);
