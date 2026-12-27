@@ -74,10 +74,12 @@ export function openMail(): { subject: string; html: string } {
 }
 
 /** The check came back after they were already in: the letter or photo has to change before anybody sees it. */
-export function againMail(what: "letter" | "photo", why: string, me: string, link: string): { subject: string; html: string } {
+/** in_: did they confirm already? If not, somebody else may have typed this email. */
+export function againMail(what: "letter" | "photo", why: string, me: string, link: string, in_: boolean): { subject: string; html: string } {
   return {
     subject: what === "letter" ? "Your letter needs a change" : "Please choose another photo",
-    html: mail({ bg: quizLook(me).bg, who: [me], lead: "The 2027 match", title: what === "letter" ? "Please change your letter" : "Please change your photo", text: why, button: what === "letter" ? "Change my letter" : "Change my photo", link, foot: `You’re still in. Nobody has seen this ${what}, and nobody will.` }),
+    html: mail({ bg: quizLook(me).bg, who: [me], lead: "The 2027 match", title: what === "letter" ? "Please change your letter" : "Please change your photo", text: why, button: what === "letter" ? "Change my letter" : "Change my photo", link, foot: `${in_ ? "You’re still in. " : ""}Nobody has seen this ${what}, and nobody will.${in_ ? "" : " Not you? Ignore this email."}`,
+      why: in_ ? undefined : "You get this because this email address was used to join the 2027 match at thersvpstudio.com/2027. It isn’t confirmed yet. If nobody confirms it, we delete it on January&nbsp;5." }),
   };
 }
 

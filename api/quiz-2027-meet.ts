@@ -311,9 +311,9 @@ async function settle(what: "letter" | "photo", w: Wait, word: string) {
     done = !!data?.length;
     if (done) await dropPhotos([w.photo]);
   }
-  // before they confirm, the page tells them. After that they may not come back by themselves, so they get an email
-  if (done && !v.ok && w.confirmed_at) {
-    const m = againMail(what, v.why, w.me, linkOf(w.id));
+  // the check comes after they left the page, so the reason goes by email, also to people who did not confirm yet: most are refused before they do
+  if (done && !v.ok) {
+    const m = againMail(what, v.why, w.me, linkOf(w.id), !!w.confirmed_at);
     await sendMail({ from: FROM, to: w.email, replyTo: STUDIO_INBOX, subject: m.subject, html: m.html, text: plain(m.html) }, `quiz-2027-meet-again-${scramble(`${w.id}:${what === "letter" ? w.letter : w.photo}`)}`).catch((e) => captureError(e, "quiz-2027 meet again"));
   }
 }
