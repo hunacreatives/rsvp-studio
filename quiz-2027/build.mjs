@@ -62,6 +62,8 @@ export function quizPerson(d:Answers&{country:unknown}):{country:string;me:strin
  const r=read(d);return r&&typeof d.country=='string'&&PLACES.has(d.country)?{country:d.country,me:A27[r.w.k].n,t:r.w.t.map(x=>+x.toFixed(3))}:null;
 }
 /** The colour of one character, and its short web name. */
+/** Every character of 2027, the way it is written in an address. */
+export const QUIZ_ME:string[]=R27.map(r=>slug(r[0]));
 export const quizLook=(n:string):{bg:string;slug:string}=>({bg:BG[n]??'#ffd36b',slug:slug(n)});
 /** Their character, the character they match, and a country that exists. */
 export function quizPlace(d:Answers&{country:unknown}):{country:string;me:string;good:string}|null{

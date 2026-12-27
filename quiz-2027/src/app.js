@@ -58,7 +58,8 @@ function was(again){st.r6=SC.year26(st.a);ahead(['a-'+slug(old26()),'music']);co
  on(s,'.btn',on_);s.querySelector('.btn b').onanimationend=()=>{if(s.isConnected&&!s.inert)on_()};
  // the shape keeps changing: nobody knows yet who it will be
  const sil=s.querySelector('.sil');let k=0;if(!calm_)tick=t=>{const i=Math.floor(Math.max(0,t-T0)/900)%pool.length;if(i!=k){k=i;const e=live.find(x=>x[1]==sil);if(e)e[0]=C(pool[i]);sil.classList.remove('sw_');void sil.offsetWidth;sil.classList.add('sw_')}}}
-function done(){count('finish');solve();ahead([...piecesOf(storyOf()),'music']);canMeet()?single():will()}
+// who they got is counted here, once a visit like "finish", so both numbers agree. Only the character's name
+function done(){const n=!told.has('finish');count('finish');solve();if(n)count('is:'+slug(A27[st.me].n));ahead([...piecesOf(storyOf()),'music']);canMeet()?single():will()}
 function will(again){save('will');if(canMeet()&&!st.no&&!st.joined)keepIt(DONE,carry().slice(2));const c=A27[st.me],s=page(`<p class="lead"><span class="ln">You were The ${old26()}.</span><span class="ln">In 2027, you will be</span></p>`+name(c.n),c.n,`<h2>${c.line}</h2><p class="t2">Your first step: ${STEP[c.n]}</p><button class="btn go2">${fr!=null?'See you two together':'See my video'}</button>`,C(c.n).bg,null,again?null:pickReel(A27.map(c=>c.n),c.n,1));s.classList.add('mean','two_');on(s,'.go2',next_);BK=()=>canMeet()?single():go(11)}
 // ---- talking to our server. Only on the website: a copy of this file on a computer sends nothing
 const LIVE=location.protocol.startsWith('http'),API='/api/quiz-2027';

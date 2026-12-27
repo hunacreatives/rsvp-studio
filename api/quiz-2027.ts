@@ -5,7 +5,7 @@ import { Resend } from "resend";
 import { clean } from "./_lib/email.js";
 import { emailProblem, inbox } from "./_lib/email-check.js";
 import { OPENS } from "./_lib/quiz-2027-meet.js";
-import { quizPlace, quizReport } from "./_lib/quiz-2027-report.js";
+import { QUIZ_ME, quizPlace, quizReport } from "./_lib/quiz-2027-report.js";
 import { captureError } from "./_lib/sentry.js";
 import { FROM, makeSendMail, STUDIO_INBOX } from "./_lib/support-mail.js";
 
@@ -24,7 +24,7 @@ import { FROM, makeSendMail, STUDIO_INBOX } from "./_lib/support-mail.js";
 const supabaseAdmin = createClient(process.env.VITE_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
 const sendMail = makeSendMail(process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null);
 
-const EVENTS = ["soon", "open", "open_friend", "start", "was", "finish", "report_page", "video", "photo", "match", "us", "send", "sent", "map", "meet", "meet_join", "meet_in", "meet_both"];
+const EVENTS = ["soon", "open", "open_friend", "start", "was", "finish", "report_page", "video", "photo", "match", "us", "send", "sent", "map", "meet", "meet_join", "meet_in", "meet_both", ...QUIZ_ME.map((who) => `is:${who}`)]; // is: who somebody got, counted when they finish
 const scramble = (v: string) => createHash("sha256").update(`quiz-2027:${v}:${process.env.SUPABASE_SERVICE_ROLE_KEY ?? ""}`).digest("hex").slice(0, 40);
 const LIMIT: Record<string, string> = {
   email: "We already sent this report today. Please check your spam folder.",

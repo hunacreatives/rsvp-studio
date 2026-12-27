@@ -59,7 +59,7 @@ export default function Privacy() {
           choose, or the one that fits your device&rsquo;s time zone) and two of your quiz answers, with nothing that says
           who you are and nothing you typed, and your browser remembers both so
           you are added only once. Your browser also remembers the options you chose (never the words you typed), so you can come back to your
-          result, until you join the match, say no to it, or play again. If you tell us you are under 18, you are not added. We also count how many people reach each page, without names or answers.
+          result, until you join the match, say no to it, or play again. If you tell us you are under 18, you are not added. We also count how many people reach each page and how many get each character, without names or answers.
           If you ask us to tell you when the quiz opens, we keep your email address and a scrambled copy of your
           network address until that email is sent, and then delete both. Your browser remembers the
           email address you typed, so you do not have to type it again and we can send your results there.

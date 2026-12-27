@@ -11,7 +11,7 @@ const plural = (v: number, one: string, many = `${one}s`) => `${n(v)} ${v === 1 
 const names = typeof Intl.DisplayNames === "function" ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
 const place = (code: string) => names?.of(code) ?? code;
 
-function TopList({ title, rows, empty }: { title: string; rows: { label: string; n: number }[]; empty: string }) {
+function TopList({ title, rows, empty, note }: { title: string; rows: { label: string; n: number }[]; empty: string; note?: string }) {
   const peak = Math.max(1, ...rows.map((r) => r.n));
   return (
     <div className="min-w-0 rounded-[22px] border border-[var(--line)] bg-white px-5 py-4">
@@ -31,11 +31,12 @@ function TopList({ title, rows, empty }: { title: string; rows: { label: string;
       ) : (
         <p className="mt-3 text-[14px] text-[var(--slate)]">{empty}</p>
       )}
+      {note && <p className="mt-3 text-[13px] text-[var(--slate)]">{note}</p>}
     </div>
   );
 }
 
-/** Everyone who asked for the "it's open" email. The list empties itself on December 28, then this goes away. */
+/** Everyone who asked for the "it's open" email. The list empties itself once the quiz is open, then this goes away. */
 function Waiting({ demo }: { demo?: studio.QuizWaiting }) {
   const [w, setW] = useState<studio.QuizWaiting | null | undefined>(demo);
   useEffect(() => {
@@ -44,14 +45,14 @@ function Waiting({ demo }: { demo?: studio.QuizWaiting }) {
     studio.loadQuizWaiting().then((d) => on && setW(d));
     return () => { on = false; };
   }, [demo]);
-  const opened = Date.now() >= Date.parse("2026-12-28T00:00:00+08:00");
+  const opened = Date.now() >= Date.parse("2026-12-27T22:10:00+08:00");
   if (w === undefined || (opened && !w?.count)) return null;
   if (w === null) return <p className="text-[14px] text-[var(--slate)]">Couldn’t load the waiting list. Refresh to try again.</p>;
   return (
     <div className="rounded-[22px] border border-[var(--line)] bg-white px-5 py-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <p className="text-[17px] font-semibold text-[var(--ink)]">{w.count === 1 ? "1 person is" : `${n(w.count)} people are`} waiting for the quiz</p>
-        <p className="text-[13px] text-[var(--slate)]">One email on December 28 at 8 AM, then we delete their address.</p>
+        <p className="text-[13px] text-[var(--slate)]">One email each, then we delete their address.</p>
       </div>
       {w.people && w.people.length > 0 && (
         <ul className="mt-3 max-h-[320px] divide-y divide-[var(--line)] overflow-y-auto">
@@ -123,6 +124,15 @@ export default function QuizUsage({ data, waiting }: { data: studio.QuizUsage | 
     { label: "On the map", value: data.on_map, sub: `from ${plural(data.countries.length, "country", "countries")}` },
     { label: "Said yes to a match", value: c("meet"), sub: `${n(c("meet_join"))} left their email` },
   ];
+  // who they got, counted when they finish ("is:the-name"). Before that was counted, only people on the map were known
+  const got = new Map(data.characters.map((r) => [r.name, r.n]));
+  for (const [event, v] of Object.entries(data.totals)) {
+    if (!event.startsWith("is:")) continue;
+    const name = event.slice(3).split("-").map((w) => (w === "in" ? w : w[0].toUpperCase() + w.slice(1))).join(" ");
+    got.set(name, Math.max(v, got.get(name) ?? 0));
+  }
+  const characters = [...got].map(([name, v]) => ({ label: `The ${name}`, n: v })).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label));
+  const unknown = finished - characters.reduce((sum, r) => sum + r.n, 0);
   const days = data.days.slice(-21);
   const peak = Math.max(1, ...days.map((d) => d.opened));
 
@@ -169,7 +179,7 @@ export default function QuizUsage({ data, waiting }: { data: studio.QuizUsage | 
 
       <div className="grid gap-4 md:grid-cols-2">
         <TopList title="Countries on the map" rows={data.countries.map((r) => ({ label: place(r.country), n: r.n }))} empty="Nobody on the map yet." />
-        <TopList title="Who they will be in 2027" rows={data.characters.map((r) => ({ label: `The ${r.name}`, n: r.n }))} empty="Nobody on the map yet." />
+        <TopList title="Who they will be in 2027" rows={characters} empty="Nobody has finished yet." note={unknown > 0 ? `${plural(unknown, "person", "people")} finished before we counted this.` : ""} />
       </div>
     </section>
   );
