@@ -72,7 +72,7 @@ export default function Privacy() {
           keep your gender, the gender you hope to meet, and if you would like a friend when there is no date. That
           is sensitive information: we use it only with your consent and only to find your match. We never use it
           for ads, and we never write it on your match&rsquo;s page, but a person who gets you as a match will know
-          that you each fit what the other asked for. Your match first sees your letter, character, age group,
+          that you each fit what the other asked for. Your match first sees your letter, character, age,
           country, what you are hoping for, the kind of work you do and what you like to talk about. They see your handle only if you both say yes, and the same
           goes for your photo. Before anybody sees them, a program on our own computers checks every letter and every
           photo for contact details, unsafe content and signs that somebody is under 18. No other company gets them

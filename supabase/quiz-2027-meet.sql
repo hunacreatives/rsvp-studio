@@ -132,7 +132,7 @@ begin
     'confirmed', floor(extract(epoch from me.confirmed_at) * 1000),
     'hope', me.hope, 't', me.t, 'bio', me.bio, 'own', json_build_object('net', me.net, 'handle', me.handle, 'letter', me.letter, 'letterOk', me.letter_ok, 'photo', me.photo is not null),
     'group', case when g.id is null then null else json_build_object('id', g.id, 'round', g.round, 'kind', g.kind, 'answer', mine, 'people', coalesce((
-      select json_agg(json_build_object('ref', left(md5(o.id::text || g.id), 12), 'n', o.me, 'band', o.band, 'country', o.country, 'hope', o.hope, 't', o.t, 'bio', o.bio, 'letter', case when o.letter_ok then o.letter end,
+      select json_agg(json_build_object('ref', left(md5(o.id::text || g.id), 12), 'n', o.me, 'band', o.band, 'age', 2026 - o.born, 'country', o.country, 'hope', o.hope, 't', o.t, 'bio', o.bio, 'letter', case when o.letter_ok then o.letter end,
         'photo', mine = 'yes' and s.answer = 'yes' and o.photo is not null,
         'net', case when mine = 'yes' and s.answer = 'yes' then o.net end,
         'handle', case when mine = 'yes' and s.answer = 'yes' then o.handle end) order by o.id)
