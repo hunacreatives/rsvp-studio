@@ -6,7 +6,7 @@ import fs from "node:fs";
 import { transformSync } from "esbuild";
 const at = (p) => new URL(p, import.meta.url), src = (f) => fs.readFileSync(at("src/" + f), "utf8");
 const read = src("read.js").replace("/*WORDS*/", () => src("words.js"));
-const shared = ["rig.js", "kit.js", "a26.js", "a27.js", "six.js", "data.js", "roster.js", "score.js", "match.js", null, "copy.js", "who.js", "geo.js"].map((f) => (f ? src(f) : read)).join("\n");
+const shared = ["rig.js", "kit.js", "a26.js", "a27.js", "six.js", "data.js", "roster.js", "score.js", "match.js", null, "copy.js", "who.js", "geo.js", "ph.js"].map((f) => (f ? src(f) : read)).join("\n");
 const [first, ...rest] = src("app.js").split("\n");
 const app = first + "\n" + src("ink.js") + "\n" + rest.join("\n").replace("/*GLOBE*/", () => src("said.js") + src("globe.js")).replace("/*MEET*/", () => src("meet.js")).replace("/*REPORT*/", () => src("report.js"));
 const mux = transformSync(fs.readFileSync(at("../node_modules/mp4-muxer/build/mp4-muxer.js"), "utf8"), { minify: true }).code.replace(/<\/script/g, "<\\/script");
@@ -30,6 +30,7 @@ for (const [s, n] of [...FRIENDS, ["map", null]]) {
 // the server's copy: words, numbers and the report, without the drawings (only each character's colour)
 const colours = new Function(shared + ";return Object.fromEntries([...FIVE,...Y26,...Y27].map(c=>[c.name.slice(4),c.bg]))")();
 const places = new Function(src("geo.js") + ";return Object.keys(PL)")();
+const parts = new Function(src("ph.js") + ";return Object.keys(PHP)")();
 const topics = new Function(read + ";return Object.fromEntries(TOPICS.map(t=>[t[0],t[1]]))")();
 fs.writeFileSync(at("../api/_lib/quiz-2027-report.ts"), `// @ts-nocheck
 /* eslint-disable */
@@ -46,6 +47,8 @@ function read({a,b,topics}){
  if(!five(b0)){if(!Array.isArray(topics)||!topics.length||topics.length>8||!topics.every(n=>typeof n=='string'&&Object.hasOwn(TOPIC,n)))return null;T=[...topics];b0=SC.typed(T)}
  const B=[b0,...b.slice(1)],y=SC.year26(a),w=SC.year27(y.z,B);return{B,T,y,w}
 }
+/** The provinces somebody can choose for the map. */
+export const QUIZ_PARTS=new Set<string>(${JSON.stringify(parts)});
 type Answers={a:unknown;b:unknown;topics?:unknown};
 /** The email for one set of answers. Nothing a person typed reaches this. */
 export function quizReport(d:Answers):{subject:string;preview:string;html:string;was:string;me:string}|null{
