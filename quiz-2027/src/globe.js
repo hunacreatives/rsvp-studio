@@ -19,21 +19,33 @@ let ball_=null,lost_=false;function sphere(){if(ball_)return ball_;const none=()
 // Only a character and a place, and nothing at all about somebody under 18: whoever says so later is taken off again (unplace)
 // In the Philippines they can also say which province. It is one more question after they are on the map, and they can skip it.
 // Their phone keeps a key for their own place on the map, so only they can change it. '-' is skipped
-// NEAR: until they say so, our server guesses the province from their connection, and the map asks if that is right
-// NOWHERE: somebody who finished before December 28, when only those who opened the map were added. We know who they got, not where
-// they are (supabase/quiz-2027-everyone.sql). They stand in the sea east of Luzon. fresh_: this person finished just now, so they are not one of those
-let fresh_=false;const NOWHERE='XX',MAP='quiz-2027-map'+ERA,MYKEY='quiz-2027-map-key'+ERA,PART='quiz-2027-part'+ERA,TOLDP='quiz-2027-part-in'+ERA,NEAR='quiz-2027-part-near'+ERA,partOf=()=>kept(PART)||kept(NEAR),
+// Two questions that are filled in already, from their connection: "Are you in the Philippines?" and then, only there, "Are you in Cebu?"
+// IPC and NEAR are our server's guesses, HOME and PART what they said. No guess of the country: we ask which one. The phone's clock only
+// says where they stand until they answer
+let fresh_=false;const NOWHERE='XX',MAP='quiz-2027-map'+ERA,MYKEY='quiz-2027-map-key'+ERA,PART='quiz-2027-part'+ERA,TOLDP='quiz-2027-part-in'+ERA,NEAR='quiz-2027-part-near'+ERA,HOME='quiz-2027-home'+ERA,IPC='quiz-2027-ip'+ERA,partOf=()=>kept(PART)||kept(NEAR),
 at_part=(c,r)=>c=='PH'&&PHP[r]?PHP[r].slice(1,3):null,where_=(c,r)=>at_part(c,r)?(/Islands$/.test(PHP[r][0])?'the ':'')+PHP[r][0].replace(/ \(.*/,''):inC(c),
-onMap=()=>{const[c,n,q]=(kept(MAP)||'').split('|');return PL[c]&&I27(n)>=0?[c,...(at_part(c,partOf())||PL[c]),n,q]:null},land_=()=>PL[mt.country]?[mt.country,...PL[mt.country]]:guess(),
-near_=d=>{if(PHP[d?.near])keepIt(NEAR,d.near)},sayPart=()=>{const k=kept(MYKEY),r=kept(PART)||(onMap()?.[0]=='PH'&&!kept(NEAR)?'auto':'');if(LIVE&&k&&r&&kept(TOLDP)!=r&&(r!='-'||kept(NEAR)))post({op:'part',key:k,part:r=='-'?'':r}).then(d=>{keepIt(TOLDP,r);near_(d)}).catch(()=>{})};
+onMap=()=>{let[c,n,q]=(kept(MAP)||'').split('|');if(PL[c]&&PL[kept(HOME)])c=kept(HOME);return PL[c]&&I27(n)>=0?[c,...(at_part(c,partOf())||PL[c]),n,q]:null},land_=()=>PL[kept(HOME)]?[kept(HOME),...PL[kept(HOME)]]:PL[mt.country]?[mt.country,...PL[mt.country]]:PL[kept(IPC)]?[kept(IPC),...PL[kept(IPC)]]:guess(),
+near_=d=>{if(PL[d?.home])keepIt(IPC,d.home);if(PHP[d?.near]&&(kept(HOME)||'PH')=='PH')keepIt(NEAR,d.near)},
+// MAP has the country our server knows, HOME the one they said. The country goes first: a province only fits in the Philippines
+sayPart=()=>{const k=kept(MYKEY),h=kept(HOME),m=(kept(MAP)||'').split('|');if(!LIVE||!k||!PL[m[0]])return;
+ if(PL[h]&&h!=m[0])return void post({op:'move',key:k,country:h}).then(()=>{m[0]=h;keepIt(MAP,m.join('|'));drop_(TOLDP);sayPart()}).catch(()=>{});
+ const r=m[0]!='PH'?'':kept(PART)||(kept(NEAR)?'':'auto');if(r&&kept(TOLDP)!=r&&(r!='-'||kept(NEAR)))post({op:'part',key:k,part:r=='-'?'':r}).then(d=>{keepIt(TOLDP,r);near_(d)}).catch(()=>{})},
+homeIn=c=>{keepIt(HOME,c);mt.country=c;if(c!='PH'){drop_(PART);drop_(NEAR)}sayPart()};
 let adding=null;const place_=c=>{if(!LIVE||!c||st.minor||onMap())return Promise.resolve(null);const n=A27[st.me].n;return adding=adding||post({op:'join',country:c,pool:'none',now:fresh_,a:st.a,b:st.b.map(v=>typeof v=='number'?v:null),topics:st.T?st.T.map(x=>x.name):null}).then(d=>{keepIt(MAP,[c,n,d.said||''].join('|'));if(d.key){keepIt(MYKEY,d.key);keepIt(TOLDP,'auto')}near_(d);sayPart();return d}).catch(()=>{adding=null;return null})},
 // off the map again. No connection: their phone keeps the key, and tries again the next time
-unplace=()=>{const go=()=>{drop_(MAP);st.on=undefined;const k=kept(MYKEY);if(k&&LIVE)post({op:'off',key:k}).then(()=>[MYKEY,PART,TOLDP,NEAR].forEach(drop_)).catch(()=>{})};adding?adding.then(go):go()},
+unplace=()=>{const go=()=>{drop_(MAP);st.on=undefined;const k=kept(MYKEY);if(k&&LIVE)post({op:'off',key:k}).then(()=>[MYKEY,PART,TOLDP,NEAR,HOME].forEach(drop_)).catch(()=>{})};adding?adding.then(go):go()},
 // one line on the page with their result, so nobody is on the map without knowing
-onIt=()=>{const c=land_()?.[0],m=onMap();return st.minor||!c||m&&m[3]!=A27[st.me].n?'':`<p class="fine mp1">You go on the 2027 map with your ${c=='PH'?'province':'country'} and two answers, never your name.</p>`},
+onIt=()=>{const c=land_()?.[0],m=onMap();return st.minor||!c||m&&m[3]!=A27[st.me].n?'':`<p class="fine mp1">You go on the 2027 map with your ${c=='PH'&&kept(PART)!='-'?'province':'country'} and two answers, never your name.</p>`},
+// ---- after the last question: which country, and in the Philippines which province. They only confirm
+FIND='<input class="find" type="text" autocomplete="off" placeholder="Province or city" aria-label="Province or city"><div class="list"></div>',
+FINDC=FIND.replaceAll('Province or city','Country'),
+list_=(e,L,ok,no,go)=>{const l=e.querySelector('.list'),f=e.querySelector('.find'),d=()=>{const w=f.value.trim().toLowerCase();l.scrollTop=0;l.innerHTML=L.filter(q=>ok(q,w)).map(q=>`<button data-k="${q[0]}">${q[1]}</button>`).join('')||`<p class="t2">${no}</p>`;l.querySelectorAll('button').forEach(b=>b.onclick=()=>go(b.dataset.k))};f.oninput=d;d()},
+parts_=(e,go)=>list_(e,Object.entries(PHP).map(([k,q])=>[k,q[0],(q[0]+' '+q[3]).toLowerCase()]),(q,w)=>q[2].split(/[ -]/).some((_,i,a)=>a.slice(i).join(' ').startsWith(w.replace(/-/g,' '))),'No province or city with that name.',go),
+lands_=(e,go)=>list_(e,Object.keys(PL).map(c=>[c,NMS(c)]).filter(q=>q[1]&&q[1]!=q[0]).sort((a,b)=>a[1].localeCompare(b[1])),(q,w)=>q[1].toLowerCase().includes(w),'No country with that name.',go),
+asks_=()=>!st.minor&&!kept(PART)&&(kept(HOME)||'PH')=='PH'&&!(LIVE&&onMap()&&!kept(MYKEY)),guess_=()=>{if(LIVE&&asks_())post({op:'near'}).then(near_).catch(()=>{})},
 // in another browser on the same phone they are the same person: their place on the map travels in the link, next to their answers
-carryMe=()=>onMap()&&kept(MYKEY)?'&p='+encodeURIComponent([kept(MYKEY),...(kept(MAP)+'||').split('|').slice(0,3),kept(PART)||'',kept(NEAR)||''].join('|')):'',
-carried=()=>{const[k,c,n,q,p,e]=(qs.get('p')||'').split('|');if(onMap()||!/^[0-9a-f-]{36}$/.test(k)||!PL[c]||I27(n)<0)return;keepIt(MYKEY,k);keepIt(MAP,[c,n,q].join('|'));if(PHP[p]||p=='-'){keepIt(PART,p);keepIt(TOLDP,p)}if(PHP[e])keepIt(NEAR,e)};
+carryMe=()=>onMap()&&kept(MYKEY)?'&p='+encodeURIComponent([kept(MYKEY),...(kept(MAP)+'||').split('|').slice(0,3),kept(PART)||'',kept(NEAR)||'',kept(HOME)||''].join('|')):'',
+carried=()=>{const[k,c,n,q,p,e,h]=(qs.get('p')||'').split('|');if(onMap()||!/^[0-9a-f-]{36}$/.test(k)||!PL[c]||I27(n)<0)return;keepIt(MYKEY,k);keepIt(MAP,[c,n,q].join('|'));if(PHP[p]||p=='-'){keepIt(PART,p);keepIt(TOLDP,p)}if(PHP[e])keepIt(NEAR,e);if(PL[h])keepIt(HOME,h)};
 // v: they came from the link in their email. Their answers are not here then, only who they are
 // Whoever wrote a letter gets here after the "Yes" in our email: until then, their last page is "Check your email"
 // v.map: the public page, thersvpstudio.com/2027/map
@@ -44,8 +56,10 @@ function globe(v){const pub=!!v?.map;v=pub||v?.own?v:null;if(!v&&waits_())return
  const sea=q=>q.replace(/#(25265e|2c2d72)/g,'#7476d6').replace(/#4fb573/g,'#8fe0a6');
  // everybody is here, whatever their country. There is one drawing for each character (at two moments), not one for each person
  const sprites=[],looks=new Map,look=(n,h)=>{const k=n+h;let l=looks.get(k);if(!l){const c=document.createElement('canvas');c.width=200;c.height=230;l={c,x:c.getContext('2d'),n,o:h*1.9+looks.size*.77};inkSvg(l.x,sea(C(n).draw(1+l.o)),100,206,186);looks.set(k,l)}return l},
- // no province: they stand in the sea beside the country, not in a province that may be wrong
- add=p=>{const q=at_part(p.c,p.r),b=q||(p.c==NOWHERE?[129,15.5]:p.c=='PH'&&p.lo==null?[118.2,14.4]:PL[p.c]),o={l:look(p.n,sprites.length%2),p:{...p,lo:p.lo??b[0],la:p.la??b[1]},o:sprites.length*.77%6.28};sprites.push(o);return o},
+ // no province: see SPREAD
+ // no province: spread over the country, more where more people live, always the same place for the same person in the list
+ SPREAD='NCR NCR ILN CAG BEN ISA PAN NUE PAM BUL NCR RIZ CAV LAG BTG QUE CAS ALB MDR PLW MAS WSA LEY ILI CAP NEC CEB CEB BOH NER MSR BUK LAN ZAN ZAS DAV DAS DAS SCO SUR'.split(' '),
+ add=p=>{const q=at_part(p.c,p.r),b=q||(p.c==NOWHERE||p.c=='PH'&&p.lo==null?at_part('PH',SPREAD[Math.floor(sprites.length*.618034%1*SPREAD.length)]):PL[p.c]),o={l:look(p.n,sprites.length%2),p:{...p,lo:p.lo??b[0],la:p.la??b[1]},o:sprites.length*.77%6.28};sprites.push(o);return o},
  // where everybody stands. From far away a full country is one crowd around it. Closer, there is more room, so each person walks
  // to their own province. Worked out once for each zoom in ZL, and in between they are on the way
  ZL=[1,2,4,8,16,32];let fz=1,eta=.62;const size_=u=>Math.min(1-.4*cl((u-1)/3),fz*Math.pow(u,.15)),wide=u=>20.6*Math.pow(u,-.8),
@@ -67,11 +81,13 @@ function globe(v){const pub=!!v?.map;v=pub||v?.own?v:null;if(!v&&waits_())return
  const ask1=()=>{const on_=v?null:st.on||onMap();if(on_&&(st.fin||on_[3]!=A27[st.me].n)||st.fin&&spot){st.on=spot=on_||[...spot.slice(0,3),A27[st.me].n];me={n:spot[3],lo:spot[1],la:spot[2]};see_();V.lo=A.lo;V.la=A.la;tJoin=performance.now()-9e3;notMe();crowd_();sayPart();more_();return bye()}
   if(on_)spot=on_;spot?part_():pickPlace()},
  mine_=()=>at_part(spot[0],partOf()),see_=()=>{const m=mine_(),u=m?4.6:1;A.lo=me.lo;A.la=Math.max(-50,Math.min(55,me.la+6/u));A.z=1.28;if(m)closer(u)},
- // one more question in the Philippines, only for somebody whose place on the map can still be changed
- part_=pick=>{if(v||!spot||spot[0]!='PH'||st.minor||kept(PART)||onMap()&&!kept(MYKEY)&&LIVE)return join();const L=Object.entries(PHP).map(([k,q])=>[k,q[0],(q[0]+' '+q[3]).toLowerCase()]);A.lo=122;A.la=12;closer(3.4);const e_=kept(NEAR),put_=k=>{keepIt(PART,k);sayPart();const m=mine_();spot=[spot[0],...(m||PL[spot[0]]),...spot.slice(3)];if(!m){Ut=1;auto_=false}join()};
-  if(PHP[e_]&&!pick){sheet(`<p class="t1">Are you in ${where_('PH',e_)}?</p><p class="t2">That’s where your internet connection seems to be. People see your province, never your name.</p><button class="btn y_">Yes</button><button class="btn w el_">No, somewhere else</button><div class="lks end_"><button class="lk sk">Don’t show my province</button></div>`);on(s,'.y_',()=>put_(e_));on(s,'.el_',()=>part_(1));on(s,'.sk',()=>put_('-'));return}
-  sheet(`<p class="t1">Where in the Philippines?</p><p class="t2">People see your province, never your name.</p><input class="find" type="text" autocomplete="off" placeholder="Province or city" aria-label="Province or city"><div class="list"></div><div class="lks end_"><button class="lk sk">Skip</button></div>`);const l=pn.querySelector('.list'),f=pn.querySelector('.find'),go=put_,d=()=>{const w=f.value.trim().toLowerCase();l.innerHTML=L.filter(q=>q[2].split(/[ -]/).some((_,i,a)=>a.slice(i).join(' ').startsWith(w.replace(/-/g,' ')))).map(q=>`<button data-k="${q[0]}">${q[1]}</button>`).join('')||'<p class="t2">No province or city with that name.</p>';l.querySelectorAll('button').forEach(b=>b.onclick=()=>go(b.dataset.k))};f.oninput=d;d();on(s,'.sk',()=>go('-'))};
- const pickPlace=()=>{const L=Object.keys(PL).map(c=>[NMS(c),c]).filter(q=>q[0]&&q[0]!=q[1]).sort((a,b)=>a[0].localeCompare(b[0]));sheet(`<p class="t1">Where are you?</p><input class="find" type="text" autocomplete="off" placeholder="Country" aria-label="Country"><div class="list"></div>`);const l=pn.querySelector('.list'),f=pn.querySelector('.find'),d=()=>{const q=f.value.trim().toLowerCase();l.innerHTML=L.filter(k=>k[0].toLowerCase().includes(q)).slice(0,q?40:300).map(k=>`<button data-c="${k[1]}">${k[0]}</button>`).join('')||'<p class="t2">No country with that name.</p>';l.querySelectorAll('button').forEach(b=>b.onclick=()=>{spot=[b.dataset.c,...PL[b.dataset.c]];part_()})};f.oninput=d;d()};
+ // the same questions as after the quiz, for whoever finished before we asked them there
+ part_=pick=>{if(v||!spot||!asks_())return join();const c=kept(IPC),put_=k=>{keepIt(PART,k);sayPart();const m=mine_();spot=[spot[0],...(m||PL[spot[0]]),...spot.slice(3)];if(!m){Ut=1;auto_=false}join()};
+  if(!kept(HOME)){if(!PL[c])return pickPlace();sheet(`<p class="t1">Are you in ${inC(c)}?</p><p class="t2">Your character stands there. People never see your name.</p><button class="btn y_">Yes</button><button class="btn w el_">No, another country</button>`);on(s,'.y_',()=>{homeIn(c);spot=[c,...PL[c],...spot.slice(3)];part_()});on(s,'.el_',()=>pickPlace());return}
+  A.lo=122;A.la=12;closer(3.4);const e_=kept(NEAR);
+  if(PHP[e_]&&!pick){sheet(`<p class="t1">Are you in ${where_('PH',e_)}?</p><p class="t2">People see your province, never your name.</p><button class="btn y_">Yes</button><button class="btn w el_">No, somewhere else</button><div class="lks end_"><button class="lk sk">Don’t show my province</button></div>`);on(s,'.y_',()=>put_(e_));on(s,'.el_',()=>part_(1));on(s,'.sk',()=>put_('-'));return}
+  sheet(`<p class="t1">Where in the Philippines?</p><p class="t2">People see your province, never your name.</p>${FIND}<div class="lks end_"><button class="lk sk">Skip</button></div>`);parts_(pn,put_);on(s,'.sk',()=>put_('-'))};
+ const pickPlace=()=>{sheet(`<p class="t1">Which country are you in?</p>${FINDC}`);lands_(pn,c=>{homeIn(c);spot=[c,...PL[c],...(spot||[]).slice(3)];part_()})};
  // no connection: they are added when it is back
  const OFF='No connection. We’ll add you when it’s back.',off_=()=>LIVE&&!v&&!st.minor&&!onMap(),line_=()=>st.minor||v?'':(num_>100?`You’re number ${num_.toLocaleString('en-US')}. `:num_>0?'You’re one of the first 100. ':'')+(PHP[partOf()]?'People see your province and two of your answers, never your name.':'People see two of your answers, never your name.'),
  more_=()=>{if(!s.isConnected)return removeEventListener('online',more_);if(LIVE&&!sprites.length)crowd.then(()=>sprites.length||fill_());if(!pub&&!v&&me&&off_())place_(spot[0]).then(d=>{if(d&&s.isConnected&&st.fin){num_=d.number||num_;last_(line_())}})};addEventListener('online',more_);

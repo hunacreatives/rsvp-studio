@@ -4,9 +4,9 @@ import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { clean } from "./_lib/email.js";
 import { emailProblem, inbox } from "./_lib/email-check.js";
-import { nearPart } from "./_lib/quiz-2027-near.js";
+import { nearHome, nearPart } from "./_lib/quiz-2027-near.js";
 import { OPENS } from "./_lib/quiz-2027-meet.js";
-import { QUIZ_ME, QUIZ_PARTS, quizPlace, quizReport } from "./_lib/quiz-2027-report.js";
+import { QUIZ_ME, QUIZ_PARTS, QUIZ_PLACES, quizPlace, quizReport } from "./_lib/quiz-2027-report.js";
 import { captureError } from "./_lib/sentry.js";
 import { FROM, makeSendMail, STUDIO_INBOX } from "./_lib/support-mail.js";
 
@@ -16,6 +16,8 @@ import { FROM, makeSendMail, STUDIO_INBOX } from "./_lib/support-mail.js";
 //   POST { op: "join", country, pool, a, b, topics }  → puts a country, a character and two answers on the map (now: they finished just now), gives back the map (supabase/quiz-2027-map.sql)
 //   POST { op: "part", key, part }                    → somebody in the Philippines says which province. key: what their phone got when they joined (supabase/quiz-2027-provinces.sql)
 //                                                       part "auto": our guess from their connection, only when nothing is there yet. part "": take it off
+//   POST { op: "move", key, country }                 → they said which country they are in, and it is not the one their clock said
+//   POST { op: "near" }                               → only our guess of the country and the province, for the two questions. Nothing is saved
 //   POST { op: "off", key }                           → takes that person off the map (they told us they are under 18)
 //   POST { op: "notify", email, adult }                → before December 28: one email when the quiz opens (supabase/quiz-2027-notify.sql)
 //   POST { op: "count", event }                       → adds one to today's number for that page
@@ -89,7 +91,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const { error: lost } = await supabaseAdmin.rpc("quiz2027_part", { p_key: key, p_part: near });
       if (lost) { near = null; await captureError(lost, "quiz-2027 near"); }
     }
-    return res.status(200).json({ ...(data as object), said, near });
+    return res.status(200).json({ ...(data as object), said, near, home: nearHome(req.headers) });
   }
   if (body.op === "part") {
     const key = String(body.key ?? ""), part = String(body.part ?? "");
@@ -104,6 +106,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(500).json({ error: "The map is busy. Please try again." });
     }
     return res.status(200).json({ ok: true, near });
+  }
+  if (body.op === "near") return res.status(200).json({ home: nearHome(req.headers), near: nearPart(req.headers, QUIZ_PARTS) });
+  if (body.op === "move") {
+    const key = String(body.key ?? ""), country = String(body.country ?? "");
+    if (!KEY.test(key) || !QUIZ_PLACES.has(country)) return res.status(400).json({ error: "Something went wrong. Please try again." });
+    const { error } = await supabaseAdmin.from("quiz2027_people").update({ country, part: null }).eq("key", key);
+    if (error) {
+      await captureError(error, "quiz-2027 move");
+      return res.status(500).json({ error: "The map is busy. Please try again." });
+    }
+    return res.status(200).json({ ok: true });
   }
   if (body.op === "off") {
     const key = String(body.key ?? "");

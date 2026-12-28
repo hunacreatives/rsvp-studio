@@ -55,8 +55,8 @@ export default function Privacy() {
           them to write and send that one email, and do not add you to any list. We keep a scrambled copy of the
           address and of your network address, which we use only to stop repeated sending, and delete both after
           the campaign ends. When you finish the quiz, we put your character on a
-          map of everyone who played. Anyone can open that map. For it we keep your character, your country (the one you
-          choose, or the one that fits your device&rsquo;s time zone), your province in the Philippines (we first guess it from where your internet connection seems to be, and you can change or remove it on the map), and two of your quiz answers, with nothing that says
+          map of everyone who played. Anyone can open that map. For it we keep your character, your country and, in the Philippines, your province (we first guess both from
+          where your internet connection seems to be or from your device&rsquo;s time zone, and you can correct them or leave the province out when we ask), and two of your quiz answers, with nothing that says
           who you are and nothing you typed, and your browser remembers these so
           you are added only once. Your browser also remembers the options you chose (never the words you typed), so you can come back to your
           result, until you join the match, say no to it, or play again. If you tell us you are under 18, you are not added, and if you were already on the map, we take you off. We also count how many people reach each page and how many get each character, without names or answers.

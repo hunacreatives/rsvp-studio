@@ -47,7 +47,8 @@ function read({a,b,topics}){
  if(!five(b0)){if(!Array.isArray(topics)||!topics.length||topics.length>8||!topics.every(n=>typeof n=='string'&&Object.hasOwn(TOPIC,n)))return null;T=[...topics];b0=SC.typed(T)}
  const B=[b0,...b.slice(1)],y=SC.year26(a),w=SC.year27(y.z,B);return{B,T,y,w}
 }
-/** The provinces somebody can choose for the map. */
+/** The countries and the provinces somebody can choose for the map. */
+export const QUIZ_PLACES:Set<string>=PLACES;
 export const QUIZ_PARTS=new Set<string>(${JSON.stringify(parts)});
 type Answers={a:unknown;b:unknown;topics?:unknown};
 /** The email for one set of answers. Nothing a person typed reaches this. */

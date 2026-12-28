@@ -33,9 +33,12 @@ const plain = (v: string) => {
   return v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
 };
 
+/** Which country the connection seems to be in, like "PH", or null. */
+export const nearHome = (headers: Headers) => /^[A-Z]{2}$/.exec(one(headers["x-vercel-ip-country"]).toUpperCase())?.[0] ?? null;
+
 /** A province code like "CEB", or null. parts: the codes the map knows. */
 export function nearPart(headers: Headers, parts: Set<string>): string | null {
-  if (one(headers["x-vercel-ip-country"]).toUpperCase() !== "PH") return null;
+  if (nearHome(headers) !== "PH") return null;
   const region = one(headers["x-vercel-ip-country-region"]).toUpperCase().replace(/^PH-/, ""), city = plain(one(headers["x-vercel-ip-city"]));
   if (parts.has(region)) return region;
   if (region === "00") return "NCR";
