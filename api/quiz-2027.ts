@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { clean } from "./_lib/email.js";
 import { emailProblem, inbox } from "./_lib/email-check.js";
+import { nearPart } from "./_lib/quiz-2027-near.js";
 import { OPENS } from "./_lib/quiz-2027-meet.js";
 import { QUIZ_ME, QUIZ_PARTS, quizPlace, quizReport } from "./_lib/quiz-2027-report.js";
 import { captureError } from "./_lib/sentry.js";
@@ -12,8 +13,10 @@ import { FROM, makeSendMail, STUDIO_INBOX } from "./_lib/support-mail.js";
 // The 2027 quiz (thersvpstudio.com/2027, made from quiz-2027/) talks to this.
 //   POST { op: "report", email, adult, a, b, topics } → emails that person their full report, once
 //   POST { op: "crowd" }                             → the map as it is now
-//   POST { op: "join", country, pool, a, b, topics }  → puts a country, a character and two answers on the map, gives back the map (supabase/quiz-2027-map.sql)
+//   POST { op: "join", country, pool, a, b, topics }  → puts a country, a character and two answers on the map (now: they finished just now), gives back the map (supabase/quiz-2027-map.sql)
 //   POST { op: "part", key, part }                    → somebody in the Philippines says which province. key: what their phone got when they joined (supabase/quiz-2027-provinces.sql)
+//                                                       part "auto": our guess from their connection, only when nothing is there yet. part "": take it off
+//   POST { op: "off", key }                           → takes that person off the map (they told us they are under 18)
 //   POST { op: "notify", email, adult }                → before December 28: one email when the quiz opens (supabase/quiz-2027-notify.sql)
 //   POST { op: "count", event }                       → adds one to today's number for that page
 //
@@ -26,6 +29,7 @@ const supabaseAdmin = createClient(process.env.VITE_SUPABASE_URL!, process.env.S
 const sendMail = makeSendMail(process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null);
 
 const EVENTS = ["soon", "open", "open_friend", "start", "was", "finish", "report_page", "video", "photo", "match", "us", "send", "sent", "map", "meet", "meet_join", "meet_in", "meet_both", ...QUIZ_ME.map((who) => `is:${who}`)]; // is: who somebody got, counted when they finish
+const KEY = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/; // what a phone got when it joined the map
 const scramble = (v: string) => createHash("sha256").update(`quiz-2027:${v}:${process.env.SUPABASE_SERVICE_ROLE_KEY ?? ""}`).digest("hex").slice(0, 40);
 const LIMIT: Record<string, string> = {
   email: "We already sent this report today. Please check your spam folder.",
@@ -73,14 +77,40 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       await captureError(error, "quiz-2027 map");
       return res.status(500).json({ error: "The map is busy. Please try again." });
     }
-    return res.status(200).json({ ...(data as object), said });
+    // they finished before everybody was added at the finish, so they may stand on the map already, without a place: now they have one
+    if (place && body.now !== true) {
+      const { data: old } = await supabaseAdmin.from("quiz2027_people").select("id").eq("country", "XX").eq("me", place.me).order("id").limit(1).maybeSingle();
+      if (old) await supabaseAdmin.from("quiz2027_people").delete().eq("id", old.id);
+    }
+    // in the Philippines: a first guess of the province, which they can change on the map
+    const key = (data as { key?: string } | null)?.key;
+    let near = key && place?.country === "PH" ? nearPart(req.headers, QUIZ_PARTS) : null;
+    if (near) {
+      const { error: lost } = await supabaseAdmin.rpc("quiz2027_part", { p_key: key, p_part: near });
+      if (lost) { near = null; await captureError(lost, "quiz-2027 near"); }
+    }
+    return res.status(200).json({ ...(data as object), said, near });
   }
   if (body.op === "part") {
     const key = String(body.key ?? ""), part = String(body.part ?? "");
-    if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(key) || !QUIZ_PARTS.has(part)) return res.status(400).json({ error: "Something went wrong. Please try again." });
-    const { error } = await supabaseAdmin.rpc("quiz2027_part", { p_key: key, p_part: part });
+    if (!KEY.test(key) || (part && part !== "auto" && !QUIZ_PARTS.has(part))) return res.status(400).json({ error: "Something went wrong. Please try again." });
+    const near = part === "auto" ? nearPart(req.headers, QUIZ_PARTS) : null;
+    if (part === "auto" && !near) return res.status(200).json({ ok: true, near });
+    const { error } = near
+      ? await supabaseAdmin.from("quiz2027_people").update({ part: near }).eq("key", key).eq("country", "PH").is("part", null)
+      : await supabaseAdmin.rpc("quiz2027_part", { p_key: key, p_part: part || null });
     if (error) {
       await captureError(error, "quiz-2027 province");
+      return res.status(500).json({ error: "The map is busy. Please try again." });
+    }
+    return res.status(200).json({ ok: true, near });
+  }
+  if (body.op === "off") {
+    const key = String(body.key ?? "");
+    if (!KEY.test(key)) return res.status(400).json({ error: "Something went wrong. Please try again." });
+    const { error } = await supabaseAdmin.from("quiz2027_people").delete().eq("key", key);
+    if (error) {
+      await captureError(error, "quiz-2027 off");
       return res.status(500).json({ error: "The map is busy. Please try again." });
     }
     return res.status(200).json({ ok: true });

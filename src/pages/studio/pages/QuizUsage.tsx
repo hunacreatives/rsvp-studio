@@ -72,19 +72,13 @@ function Waiting({ demo }: { demo?: studio.QuizWaiting }) {
 const AGES = ["18 to 24", "25 to 34", "35 to 44", "45 or older"];
 
 /** Who is in for January 1, so we know who to post for. Nothing here needs anyone to do anything. */
-function Match() {
-  const [m, setM] = useState<studio.QuizMeet | null | undefined>(undefined);
-  useEffect(() => {
-    let on = true;
-    studio.loadQuizMeet().then((d) => on && setM(d));
-    return () => { on = false; };
-  }, []);
+function Match({ m }: { m: studio.QuizMeet | null | undefined }) {
   if (m === undefined) return null;
   if (m === null) return <p className="text-[14px] text-[var(--slate)]">The match isn’t on yet. Run supabase/quiz-2027-meet.sql on the live database first.</p>;
   const few = m.women + m.men >= 20 ? (m.women < m.men * 0.7 ? "women" : m.men < m.women * 0.7 ? "men" : null) : null;
   const tiles = [
-    { label: "In for the match", value: m.joined, sub: `${n(m.waiting)} still to confirm their email` },
-    { label: "Want a date", value: m.date, sub: `${n(m.women)} women, ${n(m.men)} men, ${n(m.nonbinary)} non-binary` },
+    { label: "In for the match", value: m.joined, sub: m.waiting ? `${n(m.waiting)} more still to confirm their email` : "all confirmed by email" },
+    { label: "Want a date", value: m.date, sub: `${plural(m.women, "woman", "women")}, ${plural(m.men, "man", "men")}, ${n(m.nonbinary)} non-binary` },
     { label: "Want a friend", value: m.friend, sub: "some dates also take a friend" },
     m.meets ? { label: "Both said yes", value: m.both_yes, sub: `of ${plural(m.meets, "match", "matches")}, ${n(m.left_over)} without one` } : { label: "Reported", value: m.reported, sub: "taken out automatically" },
   ];
@@ -108,21 +102,28 @@ function Match() {
 }
 
 export default function QuizUsage({ data, waiting }: { data: studio.QuizUsage | null | undefined; waiting?: studio.QuizWaiting }) {
+  const [m, setM] = useState<studio.QuizMeet | null | undefined>(undefined);
+  useEffect(() => {
+    let on = true;
+    studio.loadQuizMeet().then((d) => on && setM(d));
+    return () => { on = false; };
+  }, []);
   if (data === undefined) return <p className="text-[14px] text-[var(--slate)]">Loading…</p>;
   if (data === null) return <p className="text-[14px] text-[var(--slate)]">Couldn’t load this. Run supabase/studio-quiz-2027.sql on the live database first.</p>;
 
   const c = (event: string) => data.totals[event] ?? 0;
   const opened = c("open") + c("open_friend"), finished = c("finish"), sent = c("sent");
   const share = (v: number, of: number, what: string) => (of ? `${Math.round((v / of) * 100)}% of ${what}` : "—");
+  const countries = data.countries.filter((r) => r.country !== "XX"); // XX: finished before we kept the place (supabase/quiz-2027-everyone.sql)
   const tiles: { label: string; value: number; sub: string }[] = [
     { label: "Opened", value: opened, sub: `${n(c("open_friend"))} from a friend’s link` },
     { label: "Started", value: c("start"), sub: share(c("start"), opened, "opened") },
-    { label: "Finished", value: finished, sub: share(finished, opened, "opened") },
+    { label: "Finished", value: finished, sub: share(finished, c("start"), "started") },
     { label: "Sent to a friend", value: sent, sub: share(sent, finished, "finished") },
     { label: "Shared to a story", value: c("video") + c("photo"), sub: `${n(c("video"))} video, ${n(c("photo"))} photo` },
     { label: "Email reports", value: data.emails, sub: share(data.emails, finished, "finished") },
-    { label: "On the map", value: data.on_map, sub: `from ${plural(data.countries.length, "country", "countries")}` },
-    { label: "Said yes to a match", value: c("meet"), sub: `${n(c("meet_join"))} left their email` },
+    { label: "On the map", value: data.on_map, sub: `from ${plural(countries.length, "country", "countries")}` },
+    { label: "Started the match sign-up", value: c("meet"), sub: m ? `${n(m.joined + m.waiting)} signed up, ${n(m.joined)} confirmed` : "" },
   ];
   // who they got, counted when they finish ("is:the-name"). Before that was counted, only people on the map were known
   const got = new Map(data.characters.map((r) => [r.name, r.n]));
@@ -149,9 +150,9 @@ export default function QuizUsage({ data, waiting }: { data: studio.QuizUsage | 
           </div>
         ))}
       </div>
-      <p className="text-[13px] text-[var(--slate)]">These are visits, not names. Someone who comes back later counts again.{c("soon") ? ` Before it opened, ${plural(c("soon"), "visit")} saw the “opens December 28” page.` : ""}</p>
+      <p className="text-[13px] text-[var(--slate)]">These are visits, not names. Someone who comes back later counts again, but is on the map only once. People under 18 are not on it.{c("soon") ? ` Before it opened, ${plural(c("soon"), "visit")} saw the “opens December 28” page.` : ""}</p>
 
-      <Match />
+      <Match m={m} />
 
       {/* per day, Manila time: opened (ink) and finished (blue), side by side */}
       {days.length > 0 && (
@@ -178,7 +179,7 @@ export default function QuizUsage({ data, waiting }: { data: studio.QuizUsage | 
       )}
 
       <div className="grid gap-4 md:grid-cols-2">
-        <TopList title="Countries on the map" rows={data.countries.map((r) => ({ label: place(r.country), n: r.n }))} empty="Nobody on the map yet." />
+        <TopList title="Countries on the map" rows={countries.map((r) => ({ label: place(r.country), n: r.n }))} empty="Nobody on the map yet." note={countries.length < data.countries.length ? `${plural(data.countries.find((r) => r.country === "XX")?.n ?? 0, "person", "people")} finished before we kept the country.` : ""} />
         <TopList title="Who they will be in 2027" rows={characters} empty="Nobody has finished yet." note={unknown > 0 ? `${plural(unknown, "person", "people")} finished before we counted this.` : ""} />
       </div>
     </section>
