@@ -69,15 +69,32 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (body.op === "crowd" || body.op === "join") {
     // Who they are is worked out here from the answers, so nobody can invent a character. No pool: they only look, and nothing is added
     const joins = body.op === "join" && ["single", "friend", "none"].includes(String(body.pool));
-    const place = joins ? quizPlace({ a: body.a, b: body.b, topics: body.topics, country: body.country }) : null;
+    const place = joins ? quizPlace({ a: body.a, b: body.b, topics: body.topics, country: body.country ?? nearHome(req.headers) }) : null;
     if (joins && !place) return res.status(400).json({ error: "Something went wrong. Please try again." });
     const said = place ? twoAnswers(body.a as unknown[], body.b as unknown[]) : null;
-    let { data, error } = await supabaseAdmin.rpc("quiz2027_map", { p_add: joins, p_country: place?.country ?? null, p_me: place?.me ?? null, p_said: said });
+    // the phone brings its own key. When we have that key already, the first try did arrive and only our answer got lost: nobody is added twice
+    const own = place && KEY.test(String(body.key ?? "")) ? String(body.key) : null;
+    const { data: here } = own ? await supabaseAdmin.from("quiz2027_people").select("said").eq("key", own).maybeSingle() : { data: null };
+    let { data, error } = await supabaseAdmin.rpc("quiz2027_map", { p_add: joins && !here, p_country: place?.country ?? null, p_me: place?.me ?? null, p_said: said });
     // before supabase/quiz-2027-map.sql is run: the map without the answers
     if (error?.code === "PGRST202") ({ data, error } = await supabaseAdmin.rpc("quiz2027_join", { p_country: place?.country ?? "", p_me: place?.me ?? "", p_good: "", p_pool: joins ? "none" : null }));
     if (error) {
       await captureError(error, "quiz-2027 map");
       return res.status(500).json({ error: "The map is busy. Please try again." });
+    }
+    if (here) {
+      // the map draws them itself, so they are not in the crowd as well
+      const all = data as { people?: { n: string; c: string; s: string | null }[] };
+      const me = all.people?.findIndex((p) => p.n === place!.me && p.c === place!.country && p.s === here.said) ?? -1;
+      if (me >= 0) all.people!.splice(me, 1);
+      return res.status(200).json({ ...all, key: own, said: here.said, near: null, home: nearHome(req.headers) });
+    }
+    let key = (data as { key?: string } | null)?.key;
+    if (own && key) {
+      const { error: kept } = await supabaseAdmin.from("quiz2027_people").update({ key: own }).eq("key", key);
+      if (!kept) key = own;
+      else if (kept.code === "23505") { await supabaseAdmin.from("quiz2027_people").delete().eq("key", key); key = own; } // two tries at the same moment
+      else await captureError(kept, "quiz-2027 key");
     }
     // they finished before everybody was added at the finish, so they may stand on the map already, without a place: now they have one
     if (place && body.now !== true) {
@@ -85,13 +102,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (old) await supabaseAdmin.from("quiz2027_people").delete().eq("id", old.id);
     }
     // in the Philippines: a first guess of the province, which they can change on the map
-    const key = (data as { key?: string } | null)?.key;
     let near = key && place?.country === "PH" ? nearPart(req.headers, QUIZ_PARTS) : null;
     if (near) {
       const { error: lost } = await supabaseAdmin.rpc("quiz2027_part", { p_key: key, p_part: near });
       if (lost) { near = null; await captureError(lost, "quiz-2027 near"); }
     }
-    return res.status(200).json({ ...(data as object), said, near, home: nearHome(req.headers) });
+    return res.status(200).json({ ...(data as object), key, said, near, home: nearHome(req.headers) });
   }
   if (body.op === "part") {
     const key = String(body.key ?? ""), part = String(body.part ?? "");

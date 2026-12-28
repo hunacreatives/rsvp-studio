@@ -22,7 +22,7 @@ let ball_=null,lost_=false;function sphere(){if(ball_)return ball_;const none=()
 // Two questions that are filled in already, from their connection: "Are you in the Philippines?" and then, only there, "Are you in Cebu?"
 // IPC and NEAR are our server's guesses, HOME and PART what they said. No guess of the country: we ask which one. The phone's clock only
 // says where they stand until they answer
-let fresh_=false;const NOWHERE='XX',MAP='quiz-2027-map'+ERA,MYKEY='quiz-2027-map-key'+ERA,PART='quiz-2027-part'+ERA,TOLDP='quiz-2027-part-in'+ERA,NEAR='quiz-2027-part-near'+ERA,HOME='quiz-2027-home'+ERA,IPC='quiz-2027-ip'+ERA,partOf=()=>kept(PART)||kept(NEAR),
+let fresh_=false;const NOWHERE='XX',MAP='quiz-2027-map'+ERA,MYKEY='quiz-2027-map-key'+ERA,PART='quiz-2027-part'+ERA,OWED='quiz-2027-owed'+ERA,TOLDP='quiz-2027-part-in'+ERA,NEAR='quiz-2027-part-near'+ERA,HOME='quiz-2027-home'+ERA,IPC='quiz-2027-ip'+ERA,partOf=()=>kept(PART)||kept(NEAR),
 at_part=(c,r)=>c=='PH'&&PHP[r]?PHP[r].slice(1,3):null,where_=(c,r)=>at_part(c,r)?(/Islands$/.test(PHP[r][0])?'the ':'')+PHP[r][0].replace(/ \(.*/,''):inC(c),
 onMap=()=>{let[c,n,q]=(kept(MAP)||'').split('|');if(PL[c]&&PL[kept(HOME)])c=kept(HOME);return PL[c]&&I27(n)>=0?[c,...(at_part(c,partOf())||PL[c]),n,q]:null},land_=()=>PL[kept(HOME)]?[kept(HOME),...PL[kept(HOME)]]:PL[mt.country]?[mt.country,...PL[mt.country]]:PL[kept(IPC)]?[kept(IPC),...PL[kept(IPC)]]:guess(),
 near_=d=>{if(PL[d?.home])keepIt(IPC,d.home);if(PHP[d?.near]&&(kept(HOME)||'PH')=='PH')keepIt(NEAR,d.near)},
@@ -31,9 +31,21 @@ sayPart=()=>{const k=kept(MYKEY),h=kept(HOME),m=(kept(MAP)||'').split('|');if(!L
  if(PL[h]&&h!=m[0])return void post({op:'move',key:k,country:h}).then(()=>{m[0]=h;keepIt(MAP,m.join('|'));drop_(TOLDP);sayPart()}).catch(()=>{});
  const r=m[0]!='PH'?'':kept(PART)||(kept(NEAR)?'':'auto');if(r&&kept(TOLDP)!=r&&(r!='-'||kept(NEAR)))post({op:'part',key:k,part:r=='-'?'':r}).then(d=>{keepIt(TOLDP,r);near_(d)}).catch(()=>{})},
 homeIn=c=>{keepIt(HOME,c);mt.country=c;if(c!='PH'){drop_(PART);drop_(NEAR)}sayPart()};
-let adding=null;const place_=c=>{if(!LIVE||!c||st.minor||onMap())return Promise.resolve(null);const n=A27[st.me].n;return adding=adding||post({op:'join',country:c,pool:'none',now:fresh_,a:st.a,b:st.b.map(v=>typeof v=='number'?v:null),topics:st.T?st.T.map(x=>x.name):null}).then(d=>{keepIt(MAP,[c,n,d.said||''].join('|'));if(d.key){keepIt(MYKEY,d.key);keepIt(TOLDP,'auto')}near_(d);sayPart();return d}).catch(()=>{adding=null;return null})},
+// OWED: a finish that is not on the map yet, with the key it will have there. It stays on this phone until our server has it, so a bad
+// connection loses nobody (boot sends it again), and the same key twice is still one person
+let adding=null;const key_=()=>{try{return crypto.randomUUID()}catch{try{const h=[...crypto.getRandomValues(new Uint8Array(16))].map((v,i)=>(i==6?v&15|64:i==8?v&63|128:v).toString(16).padStart(2,'0')).join('');return h.replace(/^(.{8})(.{4})(.{4})(.{4})/,'$1-$2-$3-$4-')}catch{return}}},
+owed_=()=>{try{const o=JSON.parse(kept(OWED));return o&&I27(o.n)>=0?o:null}catch{return null}},
+owe_=()=>{const o=owed_();if(!LIVE||!o||st.minor||onMap())return Promise.resolve(null);return adding=adding||post(o.d).then(d=>{keepIt(MAP,[o.d.country||d.home,o.n,d.said||''].join('|'));if(d.key){keepIt(MYKEY,d.key);keepIt(TOLDP,'auto')}drop_(OWED);near_(d);sayPart();return d}).catch(()=>{adding=null;return null})},
+// everybody who finishes is on the map, also the second person on one phone: their place is a new one, and the first one stays
+next1_=()=>{for(const k of[MAP,MYKEY,TOLDP,OWED])drop_(k);st.on=undefined;adding=null},
+// no country (c): our server takes the one of their connection
+place_=c=>{if(!LIVE||st.minor||onMap()||!c&&!fresh_)return Promise.resolve(null);if(adding)return adding;const n=A27[st.me].n,o=owed_();
+ const d=o?.n==n?{...o.d,country:c||o.d.country}:{op:'join',country:c||null,pool:'none',now:fresh_,key:key_(),a:st.a,b:st.b.map(v=>typeof v=='number'?v:null),topics:st.T?st.T.map(x=>x.name):null};
+ keepIt(OWED,JSON.stringify({n,d}));if(owed_())return owe_();
+ // a phone that keeps nothing (private browsing) still sends it, once
+ return adding=post(d).then(d=>{near_(d);return d}).catch(()=>{adding=null;return null})},
 // off the map again. No connection: their phone keeps the key, and tries again the next time
-unplace=()=>{const go=()=>{drop_(MAP);st.on=undefined;const k=kept(MYKEY);if(k&&LIVE)post({op:'off',key:k}).then(()=>[MYKEY,PART,TOLDP,NEAR,HOME].forEach(drop_)).catch(()=>{})};adding?adding.then(go):go()},
+unplace=()=>{const go=()=>{drop_(MAP);drop_(OWED);st.on=undefined;const k=kept(MYKEY);if(k&&LIVE)post({op:'off',key:k}).then(()=>[MYKEY,PART,TOLDP,NEAR,HOME].forEach(drop_)).catch(()=>{})};adding?adding.then(go):go()},
 // one line on the page with their result, so nobody is on the map without knowing
 onIt=()=>{const c=land_()?.[0],m=onMap();return st.minor||!c||m&&m[3]!=A27[st.me].n?'':`<p class="fine mp1">You go on the 2027 map with your ${c=='PH'&&kept(PART)!='-'?'province':'country'} and two answers, never your name.</p>`},
 // ---- after the last question: which country, and in the Philippines which province. They only confirm
