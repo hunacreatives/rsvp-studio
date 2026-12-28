@@ -1,6 +1,6 @@
 // npx tsx scripts/check-quiz-meet.ts : who meets whom on January 1 (api/_lib/quiz-2027-meet.ts)
 import fs from "node:fs";
-import { bandOf, canDate, cleanBio, cleanHandle, fit, makeMeets, nextRound, whyTwo, type Bio, type Person } from "../api/_lib/quiz-2027-meet.js";
+import { bandOf, canDate, cleanBio, cleanHandle, fit, makeMeets, nextRound, remindNow, whyTwo, type Bio, type Person } from "../api/_lib/quiz-2027-meet.js";
 import { stateOf, type View } from "../api/_lib/quiz-2027-meet-state.js";
 let bad = 0;
 const is = (what: string, ok: boolean) => { if (!ok) { bad++; console.log("FAIL", what); } };
@@ -35,6 +35,11 @@ is("a trio never seats two people who met", makeMeets([f("a"), f("b"), f("c")], 
 is("2007 is in, 2008 is out", bandOf(2007) === 0 && bandOf(2008) === null && bandOf("1990") === null && bandOf(1919) === null && bandOf(1996) === 1 && bandOf(1980) === 3);
 is("handles", cleanHandle(" @Ana.Reyes ") === "ana.reyes" && cleanHandle("https://www.instagram.com/ana_r/?hl=en") === "ana_r" && cleanHandle("https://tiktok.com/@ana") === "ana" && cleanHandle("ana reyes") === null && cleanHandle("<b>") === null && cleanHandle("...") === null);
 is("rounds", nextRound(Date.parse("2026-12-28T00:00:00Z"))?.round === 1 && nextRound(Date.parse("2027-01-01T04:00:00Z"))?.round === 2 && nextRound(Date.parse("2027-01-06T00:00:00Z")) === null);
+// the reminder 24 hours after signing up, for people who did not confirm
+const rem = (now: string, created: string, ...had: string[]) => { const r = remindNow([{ id: "x", created: Date.parse(created), had }], Date.parse(now)); return r ? r.round : 0; };
+is("reminder: at 24 hours, not a minute before", rem("2026-12-28T14:10:00Z", "2026-12-27T14:10:00Z") === 1 && rem("2026-12-28T14:09:00Z", "2026-12-27T14:10:00Z") === 0);
+is("reminder: once", rem("2026-12-28T14:11:00Z", "2026-12-27T14:10:00Z", "wait") === 0);
+is("reminder: not in the last hour, then for round 2, and never after the last round", rem("2027-01-01T03:30:00Z", "2026-12-31T03:00:00Z") === 0 && rem("2027-01-01T04:00:00Z", "2026-12-31T03:00:00Z") === 2 && rem("2027-01-05T05:00:00Z", "2027-01-04T04:00:00Z") === 0);
 // every moment of one person's page
 const old20 = { ...f("a"), born: 2006 }, old50 = { ...f("b"), born: 1976, band: 3 };
 is("10 years apart is fine, 11 is not", makeMeets([{ ...f("a"), born: 2000 }, { ...f("b"), born: 1990 }]).meets.length === 1 && makeMeets([{ ...f("a"), born: 2000 }, { ...f("b"), born: 1989 }]).left.length === 2);

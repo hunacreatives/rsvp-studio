@@ -12,6 +12,15 @@ export const OPENS = at("2026-12-27T14:10:00Z"), TELL = OPENS;
 export const WIPE = at("2027-01-31T04:00:00Z"); // noon on January 31: everything goes
 /** The round a person who confirms now will be in. null: it is over. */
 export const nextRound = (now: number) => ROUNDS.find((r) => now < r.close) ?? null;
+/** Who gets "you have not confirmed yet" now: 24 hours after they signed up, once. had: the emails that were already lined up for
+ *  them. Nobody in the last hour before a round closes: then it is about the next round, once that one is the next. */
+export const REMIND = 24 * 3_600_000;
+export function remindNow(people: { id: string; created: number; had: string[] }[], now: number): { round: number; ids: string[] } | null {
+  const r = nextRound(now);
+  if (!r || now >= r.close - 3_600_000) return null;
+  const ids = people.filter((p) => now - p.created >= REMIND && !p.had.includes("wait")).map((p) => p.id);
+  return ids.length ? { round: r.round, ids } : null;
+}
 
 export type Gender = "w" | "m" | "n";
 export type Want = Gender | "any";

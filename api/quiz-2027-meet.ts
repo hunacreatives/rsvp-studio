@@ -5,7 +5,7 @@ import { Resend } from "resend";
 import sharp from "sharp";
 import { clean } from "./_lib/email.js";
 import { emailProblem, inbox } from "./_lib/email-check.js";
-import { bandOf, cleanBio, cleanHandle, makeMeets, nextRound, ROUNDS, TELL, WIPE, type Person } from "./_lib/quiz-2027-meet.js";
+import { bandOf, cleanBio, cleanHandle, makeMeets, nextRound, REMIND, remindNow, ROUNDS, TELL, WIPE, type Person } from "./_lib/quiz-2027-meet.js";
 import { stateOf, type View } from "./_lib/quiz-2027-meet-state.js";
 import { checkLetter, checkPhoto, LETTER_MAX, LETTER_MIN, outOfCredit, ownChecker, photosOn, SAY, SAY_PHOTO, tidyLetter, verdictOf } from "./_lib/quiz-2027-check.js";
 import { JOB, wordFrom, type Job } from "./_lib/quiz-2027-own.js";
@@ -424,6 +424,18 @@ const tell = (key: string, subject: string, text: string) =>
   sendMail({ from: FROM, to: STUDIO_INBOX, subject, html: `<p style="font:16px/1.5 Georgia,serif">${text}</p>`, text }, `quiz-2027-meet-note-${key}`).then(() => undefined, (e) => captureError(e, "quiz-2027 meet note"));
 const NOTE = 30 * 60_000, HOUR = 3_600_000, WAIT = 23 * HOUR, NUDGE = 28 * HOUR; // 1 PM the day before, 8 PM the day before
 
+/** 24 hours after somebody signed up and did not confirm: one reminder. Lined up here, sent by sendDue, which drops it when they confirm first. */
+async function remindDay(now: number) {
+  // three days back is enough: older ones had theirs, or get the one on the day before the match
+  const { data, error } = await supabaseAdmin.from("quiz2027_meet_people").select("id,created_at,quiz2027_meet_mail(what)").is("confirmed_at", null).is("reported_at", null)
+    .lte("created_at", new Date(now - REMIND).toISOString()).gt("created_at", new Date(now - 3 * REMIND).toISOString()).order("created_at", { ascending: false }).limit(1000);
+  if (error) throw error;
+  const due = remindNow((data ?? []).map((p) => ({ id: p.id as string, created: Date.parse(p.created_at as string), had: ((p.quiz2027_meet_mail ?? []) as { what: string }[]).map((m) => m.what) })), now);
+  if (!due) return;
+  const { error: stuck } = await supabaseAdmin.from("quiz2027_meet_mail").upsert(due.ids.map((person_id) => ({ person_id, round: due.round, what: "wait" })), { onConflict: "person_id,round,what", ignoreDuplicates: true });
+  if (stuck) throw stuck;
+}
+
 async function cron(req: VercelRequest, res: VercelResponse) {
   const secret = process.env.CRON_SECRET;
   if (!secret) return res.status(500).json({ error: "CRON_SECRET isn’t set" });
@@ -445,7 +457,8 @@ async function cron(req: VercelRequest, res: VercelResponse) {
     }
     const told = now >= TELL && now < ROUNDS[0].close ? await sendOpen(BATCH, now + SEND_UNTIL) : 0;
     await readLate().catch((e) => captureError(e, "quiz-2027 late letters"));
-    // reminders: a day before each match, to people who never confirmed; a day before the answers close, to people who did not answer
+    await remindDay(now).catch((e) => captureError(e, "quiz-2027 day reminder"));
+    // reminders: a day before each match, to people who never confirmed and had none for this round; a day before the answers close, to people who did not answer
     for (const r of ROUNDS) {
       if (now >= r.close - WAIT && now < r.close - HOUR) await rpc("quiz2027_meet_remind", { p_round: r.round, p_what: "wait" });
       if (now >= r.until - NUDGE && now < r.until - HOUR) await rpc("quiz2027_meet_remind", { p_round: r.round, p_what: "nudge" });
