@@ -31,7 +31,7 @@ export default function RsvpCard({ content, editorPreview, name }: { content: Ev
   const counts = Array.from({ length: Math.min(form.maxGuests, 5) }, (_, i) => i + 1);
   const canTypeMore = form.maxGuests > 5;
   const [typing, setTyping] = useState(false);
-  const typed = (raw: string) => form.set("guests", raw.replace(/D/g, "").slice(0, 2));
+  const typed = (raw: string) => form.set("guests", raw.replace(/\D/g, "").slice(0, 2));
   // on leaving the box: a whole number from 1 to the most they may bring
   const settle = () => {
     const n = Number(form.values.guests);
