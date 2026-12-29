@@ -72,7 +72,7 @@ export const ROTUNDA_CSS = `
 .rt-credit a{color:inherit}
 /* desktop: the invitation is made for a phone; it sits on the right, the left says so */
 .rt--desk{justify-content:center;gap:clamp(48px,8vw,140px)}
-.rt--desk .rt-page{width:calc(min(880px,92svh) * 390 / 844);height:min(880px,92svh);border-radius:44px;box-shadow:0 0 0 1px rgba(58,67,53,.18),0 30px 80px -30px rgba(58,67,53,.35);background:var(--rt-paper) url(/event-templates/rotunda/paper.jpg) repeat;background-size:475px auto}
+.rt--desk .rt-page{width:calc(min(874px,92svh) * 402 / 874);height:min(874px,92svh);border-radius:44px;box-shadow:0 0 0 1px rgba(58,67,53,.18),0 30px 80px -30px rgba(58,67,53,.35);background:var(--rt-paper) url(/event-templates/rotunda/paper.jpg) repeat;background-size:475px auto}
 .rt-aside{max-width:340px;text-align:left}
 .rt-aside .rt-n{font:400 64px/1.05 'Ms Madi',cursive;margin-bottom:18px}
 .rt-aside .rt-k{font:500 12px/1.8 Montserrat,sans-serif;letter-spacing:.28em;text-transform:uppercase}

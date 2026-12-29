@@ -31,7 +31,7 @@
 *{box-sizing:border-box;}
 html,body{margin:0;height:100%;overflow:hidden;background:#efe8dc;}
 .desk{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:clamp(48px,8vw,140px);padding:0 24px;
-  --ph:min(880px,92vh);color:${d.ink};background:#efe8dc url(${dir}/assets/page-paper.webp) center/900px repeat;
+  --ph:min(874px,92vh);color:${d.ink};background:#efe8dc url(${dir}/assets/page-paper.webp) center/900px repeat;
   font:500 18px/1.12 "Cormorant Garamond",Georgia,serif;-webkit-font-smoothing:antialiased;}
 .desk p{margin:0;}
 .desk__aside{max-width:392px;}
@@ -46,10 +46,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#efe8dc;}
 .desk__scan img{display:block;flex:none;width:112px;height:112px;}
 .desk .desk__k{font-size:19px;font-weight:600;line-height:1.25;color:${d.accent};}
 .desk .desk__t{margin-top:4px;font-size:17px;}
-.desk__phone{flex:none;width:calc(var(--ph) * 390 / 844);height:var(--ph);border-radius:44px;overflow:hidden;transform:translateZ(0);background:#efe8dc;
+.desk__phone{flex:none;width:calc(var(--ph) * 402 / 874);height:var(--ph);border-radius:44px;overflow:hidden;transform:translateZ(0);background:#efe8dc;
   box-shadow:0 0 0 1px rgba(70,50,35,.16),0 30px 80px -30px rgba(70,50,35,.5);}
-/* always a real phone's screen (390 x 844), scaled to the frame (--k, below), so nothing is squeezed on a short laptop */
-.desk__phone iframe{display:block;width:390px;height:844px;border:0;transform:scale(var(--k,1));transform-origin:0 0;}
+/* always a real phone's screen (an iPhone 18 Pro's, 402 x 874), scaled to the frame (--k, below), so nothing is squeezed on a short laptop */
+.desk__phone iframe{display:block;width:402px;height:874px;border:0;transform:scale(var(--k,1));transform-origin:0 0;}
 /* the window made narrow: the invitation alone, filling it */
 @media not all and (min-width:860px){.desk{padding:0;}.desk__aside{display:none;}.desk__phone{width:100%;height:100%;border-radius:0;box-shadow:none;}.desk__phone iframe{width:100%;height:100%;transform:none;}}
 </style></head><body>
@@ -70,7 +70,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#efe8dc;}
     document.querySelector("plaintext")?.remove();
     const frame = document.querySelector(".desk__phone iframe");
     const phone = frame.parentElement;
-    const fit = () => phone.style.setProperty("--k", phone.clientHeight / 844);
+    const fit = () => phone.style.setProperty("--k", phone.clientHeight / 874);
     fit();
     addEventListener("resize", fit);
     // the arrow keys and the space bar scroll the invitation, and so does a scroll over the left side

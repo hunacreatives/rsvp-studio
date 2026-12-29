@@ -356,9 +356,9 @@ const FLOATS = [
 
 /** Shown as a phone on a computer (as Little Prince is): wide enough, and a mouse. */
 const DESK_QUERY = "(min-width: 860px) and (hover: hover)";
-/** The phone's height on a computer (at most 880px, 92% of the window); 0 when not on one. */
-const deskHeight = () => (window.matchMedia(DESK_QUERY).matches ? Math.round(Math.min(880, window.innerHeight * 0.92)) : 0);
-const deskWidth = (h: number) => Math.round((h * 390) / 844);
+/** The phone's height on a computer (an iPhone 18 Pro's, 402 x 874, scaled down to 92% of a shorter window); 0 when not on one. */
+const deskHeight = () => (window.matchMedia(DESK_QUERY).matches ? Math.round(Math.min(874, window.innerHeight * 0.92)) : 0);
+const deskWidth = (h: number) => Math.round((h * 402) / 874);
 /** The stylesheet for the phone on a computer: the screen's sizes in it become the phone's, in px. */
 const deskCss = (h: number) =>
   CK_CSS.replace(/min-height:560px/g, "min-height:0")

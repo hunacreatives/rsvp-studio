@@ -309,8 +309,8 @@ const SKY = "#ecf4f8";
 const COLUMN = 430;
 /** Shown as a phone on a computer: wide enough, and a mouse (not a tablet held sideways). */
 const DESK_QUERY = "(min-width: 860px) and (hover: hover)";
-/** The phone's height on a computer (Rotunda's: at most 880px, 92% of the window); 0 when not on one. */
-const deskHeight = () => (window.matchMedia(DESK_QUERY).matches ? Math.round(Math.min(880, window.innerHeight * 0.92)) : 0);
+/** The phone's height on a computer (an iPhone 18 Pro's, 402 x 874, scaled down to 92% of a shorter window); 0 when not on one. */
+const deskHeight = () => (window.matchMedia(DESK_QUERY).matches ? Math.round(Math.min(874, window.innerHeight * 0.92)) : 0);
 /**
  * The stylesheet for the phone on a computer: every screen height (svh, and the 100vh in --lp-vmax)
  * becomes that much of the phone's height, in plain px so the scroll-run animations stay on the
@@ -1284,7 +1284,7 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
   return (
     <div
       className={desk ? "lp-desk" : "lp-desk lp-desk--off"}
-      style={desk ? { ["--lp-ph" as string]: `${desk}px`, ["--lp-pw" as string]: `${Math.round((desk * 390) / 844)}px` } : undefined}
+      style={desk ? { ["--lp-ph" as string]: `${desk}px`, ["--lp-pw" as string]: `${Math.round((desk * 402) / 874)}px` } : undefined}
       onWheel={(e) => {
         const box = desk ? scrollRef.current : null;
         if (box && !box.contains(e.target as Node)) box.scrollBy({ top: e.deltaY });

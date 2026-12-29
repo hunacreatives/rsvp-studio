@@ -626,10 +626,12 @@ export const CK_CSS = `
 .ck-links{margin-top:16px;}
 .ck-countwrap{margin:clamp(40px,calc(8 * var(--ck-vw)),56px) auto 0;}
 .ck-hero .ck-countwrap{position:relative;z-index:2;margin-top:clamp(34px,calc(8 * var(--ck-vw)),44px);}
-.ck-count{display:flex;justify-content:center;gap:clamp(6px,calc(2.4 * var(--ck-vw)),12px);margin-top:16px;}
+/* the row goes by the column alone (no smallest size): on a short computer window the column is narrower than any phone,
+   and chips that stopped shrinking were cut off at its sides */
+.ck-count{display:flex;justify-content:center;gap:min(calc(2.4 * var(--ck-vw)),12px);margin-top:16px;}
 /* each cell a chip, as the line-up's acts are (a cream face, its rim striped in the red and cream,
    the number in the red, its word under it), every other one in the teal; on the day, one bigger chip */
-.ck-count__cell{position:relative;container-type:inline-size;width:clamp(70px,calc(20.5 * var(--ck-vw)),94px);height:clamp(70px,calc(20.5 * var(--ck-vw)),94px);aspect-ratio:1;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+.ck-count__cell{position:relative;container-type:inline-size;flex:none;width:min(calc(20.5 * var(--ck-vw)),94px);height:min(calc(20.5 * var(--ck-vw)),94px);aspect-ratio:1;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;
   color:var(--ck-red);background:radial-gradient(circle,#faf2e6 0 55%,#0000 56%),radial-gradient(circle at 32% 26%,rgba(255,255,255,.35),#fff0 60%),repeating-conic-gradient(from 8deg,#d6625a 0 22.5deg,#f6e8d4 22.5deg 45deg);
   box-shadow:inset 0 0 0 1.5px rgba(150,60,50,.22),0 8px 14px -8px rgba(60,85,115,.45);}
 .ck-count__cell:nth-of-type(even){color:var(--ck-teal-ink);background:radial-gradient(circle,#faf2e6 0 55%,#0000 56%),radial-gradient(circle at 32% 26%,rgba(255,255,255,.35),#fff0 60%),repeating-conic-gradient(from 8deg,#5f9c97 0 22.5deg,#eef2ea 22.5deg 45deg);}
