@@ -316,7 +316,7 @@ function DetailsCard({ project, site }: { project: Project; site?: { slug: strin
               <p className="mb-1.5 text-[14px] font-medium text-[var(--ink)]">Website</p>
               {site?.slug ? (
                 <p className="py-2.5 text-[14px]">
-                  <a href={`/invite/${site.slug}`} target="_blank" rel="noreferrer" className="break-all text-[var(--acc-blue)] hover:underline">https://thersvpstudio.com/invite/{site.slug}</a>
+                  <a href={`/invite/${site.slug}`} target="_blank" rel="noreferrer" className="text-link break-all">https://thersvpstudio.com/invite/{site.slug}</a>
                   <span className="text-[var(--slate)]">{site.publishedAt ? " · live" : " · draft"}</span>
                 </p>
               ) : (
@@ -597,7 +597,7 @@ function StudioSiteCard({ project, site }: { project: Project; site?: { slug: st
       <div className="space-y-3 text-[14px]">
         {site?.slug ? (
           <p>
-            <a href={`/invite/${site.slug}`} target="_blank" rel="noreferrer" className="break-all text-[var(--acc-blue)] hover:underline">
+            <a href={`/invite/${site.slug}`} target="_blank" rel="noreferrer" className="text-link break-all">
               thersvpstudio.com/invite/{site.slug}
             </a>
             <span className="text-[var(--slate)]">{site.publishedAt ? " · live" : " · draft"}</span>
@@ -719,7 +719,7 @@ function ResendInvite({ project }: { project: Project }) {
   return (
     <button
       type="button"
-      className="font-medium text-[var(--acc-blue)] hover:underline disabled:opacity-50"
+      className="text-link font-medium disabled:opacity-50"
       disabled={state === "sending"}
       onClick={async () => {
         setState("sending");
@@ -833,7 +833,7 @@ function ProofsCard({ project }: { project: Project }) {
                   <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[12px] text-[var(--slate)]">
                     <span>{shown ? `Shown ${formatDate(p.shared_at)}` : `Added ${formatDate(p.created_at)}`}</span>
                     <span aria-hidden>·</span>
-                    <a href={p.url} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate hover:text-[var(--ink)] hover:underline">
+                    <a href={p.url} target="_blank" rel="noopener noreferrer" className="text-link min-w-0 truncate">
                       {p.url.replace(/^https:\/\//, "")}
                     </a>
                   </span>

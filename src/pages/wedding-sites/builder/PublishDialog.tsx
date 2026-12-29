@@ -143,7 +143,7 @@ export function PublishDialog({ flow, slug, upsell, canPay = true, onHelp, excha
         ) : step.kind === "freeLive" ? (
           <>
             <h2 style={{ margin: 0, fontSize: 22, fontWeight: 600 }}>One free website live at a time</h2>
-            <p style={{ margin: "10px 0 0", fontSize: 15, lineHeight: 1.6, color: "#55556a" }}>
+            <p style={{ margin: "10px 0 0", fontSize: 15, lineHeight: 1.47, color: "#55556a" }}>
               <strong style={{ color: "#000727" }}>{step.other}</strong> is already live on your free account.{" "}
               {upsell ? `To publish this one too, make it Premium (${upsell.price}, one time), or take ${step.other} offline first.` : `Take ${step.other} offline or delete it first, then publish this one.`}
             </p>
@@ -167,7 +167,7 @@ export function PublishDialog({ flow, slug, upsell, canPay = true, onHelp, excha
         ) : step.kind === "pay" && !canPay ? (
           <>
             <h2 style={{ margin: 0, fontSize: 22, fontWeight: 600 }}>Your client puts this one live</h2>
-            <p style={{ margin: "10px 0 0", fontSize: 15, lineHeight: 1.6, color: "#55556a" }}>
+            <p style={{ margin: "10px 0 0", fontSize: 15, lineHeight: 1.47, color: "#55556a" }}>
               Going live with this design is a {peso(step.amount)} payment, and payments stay with your client. Your changes are saved, so they can publish from their account.
             </p>
             <div style={{ display: "flex", gap: 10, marginTop: 22, flexWrap: "wrap" }}>
@@ -179,7 +179,7 @@ export function PublishDialog({ flow, slug, upsell, canPay = true, onHelp, excha
         ) : step.kind === "pay" ? (
           <>
             <h2 style={{ margin: 0, fontSize: 22, fontWeight: 600 }}>Ready to go live</h2>
-            <p style={{ margin: "10px 0 0", fontSize: 15, lineHeight: 1.6, color: "#55556a" }}>
+            <p style={{ margin: "10px 0 0", fontSize: 15, lineHeight: 1.47, color: "#55556a" }}>
               {step.tier === "premium" ? (
                 <>
                   This design comes with Premium: an email for every reply, reminders in your names, and your guests’ photos in one place.
@@ -212,7 +212,7 @@ export function PublishDialog({ flow, slug, upsell, canPay = true, onHelp, excha
                 <span aria-hidden style={{ width: 7, height: 7, borderRadius: 4, background: "#2dc76d" }} /> Live
               </span>
               <h2 style={{ position: "relative", margin: "10px 0 0", fontFamily: "Georgia, 'Times New Roman', serif", fontSize: 28, fontWeight: 400, lineHeight: 1.2 }}>Your website is live.</h2>
-              <p style={{ position: "relative", margin: "6px 0 0", fontSize: 15, lineHeight: 1.55, color: "#55556a" }}>
+              <p style={{ position: "relative", margin: "6px 0 0", fontSize: 15, lineHeight: 1.47, color: "#55556a" }}>
                 {/* Two even lines, each kept whole. */}
                 <span style={{ whiteSpace: "nowrap" }}>Share it with your guests</span>
                 <br />
@@ -315,7 +315,7 @@ export function PublishDialog({ flow, slug, upsell, canPay = true, onHelp, excha
           </>
         ) : (
           <>
-            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6 }}>{step.text}</p>
+            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.47 }}>{step.text}</p>
             <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
               <button onClick={flow.close} style={btn(false)}>
                 OK

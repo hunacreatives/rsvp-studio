@@ -22,7 +22,7 @@ export default function SiteEndedPage({ state, content, slug }: { state: "ended"
         <h1 style={{ fontFamily: "Lora, Georgia, serif", fontWeight: 600, fontSize: "2rem", lineHeight: 1.2, margin: "14px 0 10px" }}>
           {state === "ended" ? "What a celebration!" : "This invitation is no longer available"}
         </h1>
-        <p style={{ fontSize: 16, lineHeight: 1.6, color: "#55556a", margin: 0 }}>
+        <p style={{ fontSize: 16, lineHeight: 1.47, color: "#55556a", margin: 0 }}>
           {state === "ended"
             ? who
               ? `${who}’s celebration has come and gone. Thank you to everyone who celebrated.`

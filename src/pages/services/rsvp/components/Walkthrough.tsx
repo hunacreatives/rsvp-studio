@@ -97,21 +97,21 @@ function Mail({ on, src, imgH, from, subject, preview, label }: { on: boolean; s
 const STEPS: { title: string; copy: string; premium?: boolean; tint: string; accent: string; screen: Screen }[] = [
   {
     title: "A guest replies on your website",
-    copy: "Her name, her email or mobile number, yes or no, how many are coming, any food allergies and a note for you. No app and no account: she replies right on your site.",
+    copy: "Maria taps yes, says how many are coming, adds any dietary restrictions and leaves you a note. No app to download.",
     tint: "#fbeee4",
     accent: "#a8452a",
     screen: (on) => <Recording on={on} src="/services/rsvp/guest-replies.mp4" poster="/services/rsvp/guest-replies-poster.webp" label="A guest filling in the RSVP form on the Botanical design" />,
   },
   {
     title: "It lands in your guest list",
-    copy: "Every reply shows up in your Guests tab the moment it’s sent. Search it, filter it, or download it as a spreadsheet. Free sites email you a summary each morning; on Premium, you get an email for every reply.",
+    copy: "You see her reply right away. No more scrolling through chats to count heads.",
     tint: "#e4edff",
     accent: "#2f61d5",
     screen: (on) => <Arrive on={on} />,
   },
   {
     title: "She gets her confirmation",
-    copy: "A “You’re on the list” email with the date, the venue, directions and an add-to-calendar button. On Premium, it comes in your names.",
+    copy: "Maria gets an email with the date, the venue and directions. On Premium, it comes in your names.",
     tint: "#fff3d2",
     accent: "#a2720a",
     screen: (on) => (
@@ -128,7 +128,7 @@ const STEPS: { title: string; copy: string; premium?: boolean; tint: string; acc
   },
   {
     title: "And a reminder two days before",
-    copy: "Everyone who said yes gets the details again: the time, the venue and directions, two days before your event.",
+    copy: "A little “see you soon” to everyone who said yes, with the time, the venue and how to get there.",
     premium: true,
     tint: "#ffe9e2",
     accent: "#c4482b",
@@ -146,7 +146,7 @@ const STEPS: { title: string; copy: string; premium?: boolean; tint: string; acc
   },
   {
     title: "See who hasn’t replied",
-    copy: "Add your guest list and give everyone their own link. Your invite list shows who’s coming, who can’t make it and who hasn’t answered yet, so you know exactly who to message.",
+    copy: "Every guest gets their own link, so you can see who’s coming, who can’t make it and who hasn’t replied yet.",
     tint: "#e2f5e9",
     accent: "#1f8a4c",
     screen: (on) => <Recording on={on} src="/services/rsvp/invite-list-phone.mp4" poster="/services/rsvp/invite-list-phone-poster.webp" label="The invite list on a phone, filtered to guests who haven’t replied" />,
@@ -198,21 +198,21 @@ export default function Walkthrough() {
   }, [desktop]);
 
   return (
-    <section id="how" className="rsvp-walk scroll-mt-16 py-16 md:py-28" style={{ backgroundColor: STEPS[shown].tint }}>
+    <section id="how" className="rsvp-walk -scroll-mt-4 md:-scroll-mt-14 py-16 md:py-28" style={{ backgroundColor: STEPS[shown].tint }}>
       <div className="container-x">
         <Reveal className="text-center">
-          <h2 className="font-display font-semibold leading-[1.05] tracking-[-0.03em] text-[var(--ink)]" style={{ fontSize: "clamp(2rem, 4vw, 3.2rem)" }}>
+          <h2 className="font-display text-[1.8rem] font-semibold leading-tight text-[var(--ink)] md:text-[2.2rem]">
             How it works
           </h2>
-          <p className="mx-auto mt-4 max-w-xl text-[17px] leading-relaxed text-[var(--slate)] text-balance md:text-[19px]">
-            Follow one guest, Maria, from her reply to two days before the wedding.
+          <p className="mx-auto mt-3 max-w-xl text-[var(--slate)] text-balance text-[14px] leading-small tracking-small md:text-[15px] md:leading-body">
+            Meet Maria, your guest. Here’s what happens when she replies.
           </p>
         </Reveal>
 
         <div className="mt-12 lg:mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
           {desktop ? (
             <div className="relative">
-              <div className="sticky top-[calc(50vh-310px)] flex justify-center py-[10vh]">
+              <div className="sticky top-[60px] flex h-[calc(100svh-60px)] items-center justify-center">
                 <Phone>
                   {STEPS.map((s, i) => (
                     <Screen key={i} shown={i === shown}>
@@ -231,17 +231,18 @@ export default function Walkthrough() {
                   steps.current[i] = el;
                 }}
                 data-step={i}
-                className="lg:flex lg:min-h-[74vh] lg:items-center"
+                className="lg:flex lg:min-h-[74vh] lg:items-center lg:first:min-h-[calc(100svh-60px)] lg:last:min-h-[calc(100svh-60px)]"
               >
-                <div className={`rsvp-step-text mx-auto max-w-[460px] text-center lg:mx-0 lg:text-left ${i === shown ? "is-on" : ""}`}>
+                <div className={`rsvp-step-text mx-auto max-w-[520px] text-center lg:mx-0 lg:text-left ${i === shown ? "is-on" : ""}`}>
                   <span className="rsvp-step-n" style={{ color: s.accent }}>
                     {i + 1}
                   </span>
-                  <h3 className="mt-4 font-display text-[1.6rem] font-semibold leading-tight text-[var(--ink)] md:text-[2rem] text-balance">
-                    {s.title}
-                    {s.premium ? <span className="rsvp-premium">Premium</span> : null}
+                  <h3 className="mt-3 font-display text-[1.35rem] font-semibold leading-tight text-[var(--ink)] md:text-[1.6rem] text-balance">
+                    {/* The title stays on one line; the Premium pill drops under it where there's no room beside it. */}
+                    <span className="min-[380px]:whitespace-nowrap sm:mr-1">{s.title}</span>{" "}
+                    {s.premium ? <span className="rsvp-premium !ml-0">Premium</span> : null}
                   </h3>
-                  <p className="mt-3 text-[16px] leading-relaxed text-[var(--slate)] md:text-[17px]" style={{ textWrap: "pretty" }}>
+                  <p className="mx-auto mt-2 max-w-[430px] text-[14px] leading-small tracking-small text-[var(--slate)] lg:mx-0 md:text-[15px] md:leading-body" style={{ textWrap: "pretty" }}>
                     {s.copy}
                   </p>
                 </div>

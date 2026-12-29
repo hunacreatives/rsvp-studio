@@ -34,6 +34,7 @@ export const littlePrinceTemplateDefinition: TemplateDefinition<BaseTemplateSett
   tier: "premium",
   // never in the self-serve gallery, even before the catalog loads (the studio sets it up)
   offered: false,
+  semiCustom: true,
   demoContent: littlePrinceDemo,
   uses: ["story", "dateVenue", "schedule", "gallery", "registry", "faqs"],
   // his photos: the first in his own little planet ("is turning ONE"), up to four more as snapshots under it

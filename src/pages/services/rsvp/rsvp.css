@@ -8,8 +8,11 @@
 .rsvp-laptop-base { position: relative; height: 16px; margin: 0 -6%; border-radius: 0 0 22px 22px; background: linear-gradient(180deg, #e4e5ea 0%, #c9cbd1 60%, #a9abb2 100%); box-shadow: 0 18px 30px -18px rgba(0, 7, 39, 0.5); }
 .rsvp-laptop-base::before { content: ""; position: absolute; left: 50%; top: 0; width: 16%; height: 6px; transform: translateX(-50%); border-radius: 0 0 8px 8px; background: #b9bbc2; }
 
-.rsvp-phone { width: 290px; border-radius: 46px; padding: 9px; background: #111214; box-shadow: 0 50px 100px -40px rgba(0, 7, 39, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
-.rsvp-phone-screen { position: relative; aspect-ratio: 390 / 844; border-radius: 38px; overflow: hidden; background: #fff; isolation: isolate; }
+/* Always whole on screen: as tall as the window allows under the menu (60px) with 24px clear above
+   and below, up to --max wide. --u is one design pixel (the frame was drawn 290px wide), so the
+   bezel, corners and notification text scale with it. */
+.rsvp-phone { --max: 310px; --w: min(var(--max), calc((100svh - 126px) * 390 / 844 + 18px)); --u: calc(var(--w) / 290); width: var(--w); flex: none; border-radius: calc(46 * var(--u)); padding: calc(9 * var(--u)); background: #111214; box-shadow: 0 50px 100px -40px rgba(0, 7, 39, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
+.rsvp-phone-screen { position: relative; aspect-ratio: 390 / 844; border-radius: calc(38 * var(--u)); overflow: hidden; background: #fff; isolation: isolate; }
 .rsvp-phone-screen > img, .rsvp-phone-screen > video { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
 
 /* ---- hero: new RSVPs landing like mail, in front of a smaller laptop ---- */
@@ -33,7 +36,8 @@
 .rsvp-note-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #6b6b7c; }
 .rsvp-note-top b { color: var(--ink); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rsvp-note-title { margin: 1px 0 0; font-size: 13.5px; font-weight: 600; line-height: 1.3; color: var(--ink); }
-.rsvp-note-body { margin: 1px 0 0; font-size: 13px; line-height: 1.35; color: #3c3d57; }
+.rsvp-note-body { margin: 1px 0 0; font-size: 12px; font-weight: 300; line-height: 1.42859; letter-spacing: -0.016em; color: #3c3d57; }
+@media (min-width: 768px) { .rsvp-note-body { font-size: 13px; } }
 
 /* ---- the walkthrough ---- */
 .rsvp-walk { transition: background-color 0.7s ease; }
@@ -66,35 +70,48 @@
 /* steps 3 and 4: the email arrives as a notification, then reads down the page. */
 .rsvp-mail > img { position: absolute; left: 0; top: 0; width: 100%; height: auto; }
 .rsvp-mail .rsvp-banner { position: absolute; z-index: 2; left: 4%; right: 4%; top: 3.2%; padding: 9px 10px; border-radius: 16px; background: rgba(250, 250, 252, 0.94); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 18px 40px -18px rgba(0, 7, 39, 0.5), 0 0 0 1px rgba(0, 7, 39, 0.06); opacity: 0; }
-.rsvp-mail .rsvp-note-row { grid-template-columns: 26px minmax(0, 1fr); gap: 8px; }
-.rsvp-mail .rsvp-app { width: 26px; height: 26px; border-radius: 7px; }
-.rsvp-mail .rsvp-note-top { font-size: 9.5px; }
-.rsvp-mail .rsvp-note-title { font-size: 10.5px; }
-.rsvp-mail .rsvp-note-body { font-size: 10px; }
+.rsvp-mail .rsvp-note-row { grid-template-columns: calc(26 * var(--u)) minmax(0, 1fr); gap: calc(8 * var(--u)); }
+.rsvp-mail .rsvp-app { width: calc(26 * var(--u)); height: calc(26 * var(--u)); border-radius: calc(7 * var(--u)); }
+.rsvp-mail .rsvp-note-top { font-size: calc(9.5 * var(--u)); }
+.rsvp-mail .rsvp-note-title { font-size: calc(10.5 * var(--u)); }
+.rsvp-mail .rsvp-note-body { font-size: calc(10 * var(--u)); }
 .rsvp-mail.is-on .rsvp-banner { animation: rsvp-banner 3s ease 0.35s both; }
 .rsvp-mail.is-on > img { animation: rsvp-read 8s cubic-bezier(0.45, 0, 0.35, 1) 3.2s both; }
 @keyframes rsvp-banner { 0% { opacity: 0; transform: translateY(-120%); } 14% { opacity: 1; transform: none; } 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-120%); } }
 @keyframes rsvp-read { from { transform: translateY(0); } to { transform: translateY(var(--read)); } }
 
 /* ---- included with every website (Mesa's tiles) ---- */
-.rsvp-specs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.rsvp-spec { padding: 22px 22px 24px; border-radius: 22px; }
-.rsvp-spec dt { font-size: 17px; font-weight: 600; color: var(--ink); }
-.rsvp-spec dd { margin: 6px 0 0; font-size: 15px; line-height: 1.5; color: var(--slate); text-wrap: pretty; }
-.rsvp-icon { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 14px; border-radius: 13px; background: #fff; font-size: 20px; }
-.rsvp-spec.sky { background: #e6f4fa; } .rsvp-icon.sky { color: #1f8fb3; }
-.rsvp-spec.sun { background: #fff4d1; } .rsvp-icon.sun { color: #b8860b; }
-.rsvp-spec.green { background: #e2f6ea; } .rsvp-icon.green { color: #1f9a55; }
-.rsvp-spec.coral { background: #ffeae3; } .rsvp-icon.coral { color: #d9553b; }
-.rsvp-spec.lilac { background: #efe8fd; } .rsvp-icon.lilac { color: #6a3fd6; }
+.rsvp-specs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.rsvp-spec { padding: 18px 8px 20px 18px; border-radius: 18px; }
+.rsvp-spec dt { font-size: 15px; line-height: 1.381; font-weight: 600; color: var(--ink); }
+.rsvp-spec dd { font-weight: 300; margin: 4px 0 0; font-size: 13px; line-height: 1.42859; letter-spacing: -0.016em; color: var(--slate); text-wrap: pretty; }
+.rsvp-icon { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 10px; border-radius: 12px; background: #fff; font-size: 30px; }
+.rsvp-spec.sky { background: #e6f4fa; }
+.rsvp-spec.sun { background: #fff4d1; }
+.rsvp-spec.green { background: #e2f6ea; }
+.rsvp-spec.coral { background: #ffeae3; }
+.rsvp-spec.lilac { background: #efe8fd; }
+/* what Premium adds: one strip under the tiles, as wide as they are */
+.rsvp-plus { display: flex; align-items: center; justify-content: space-between; gap: 20px 28px; max-width: 1140px; margin: 12px auto 0; padding: 18px 20px 18px 18px; border: 1px solid var(--line); border-radius: 18px; background: #fff; }
+.rsvp-plus h3 { font-size: 15px; line-height: 1.381; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.rsvp-plus p, .rsvp-plus li { font-size: 13px; line-height: 1.42859; letter-spacing: -0.016em; font-weight: 300; color: var(--slate); }
+.rsvp-plus p { margin-top: 2px; }
+.rsvp-plus ul { display: flex; gap: 32px; }
+.rsvp-plus li { display: flex; align-items: center; gap: 10px; }
+.rsvp-plus .btn { flex-shrink: 0; white-space: nowrap; }
 
 @media (max-width: 1023px) {
   .rsvp-hero-art .rsvp-laptop { width: 100%; margin: 0; }
   .rsvp-arrivals { left: 50%; top: 6%; width: min(300px, 78%); transform: translateX(-50%); }
-  .rsvp-phone { width: 250px; border-radius: 40px; padding: 8px; }
-  .rsvp-phone-screen { border-radius: 33px; }
+  .rsvp-phone { --max: 250px; }
 }
-@media (max-width: 900px) { .rsvp-specs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1180px) { .rsvp-specs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1180px) { .rsvp-plus { flex-wrap: wrap; } .rsvp-plus ul { order: 3; width: 100%; justify-content: space-between; gap: 16px; } }
+@media (max-width: 640px) {
+  .rsvp-plus { flex-direction: column; align-items: stretch; gap: 14px; margin-top: 10px; padding: 16px; }
+  .rsvp-plus ul { order: 0; flex-direction: column; gap: 10px; }
+  .rsvp-plus .btn { align-self: flex-start; }
+}
 @media (max-width: 640px) {
   /* Phones: just the newest one and the count, over the bottom of the laptop. */
   .rsvp-hero-art { padding-bottom: 56px; }
@@ -109,10 +126,10 @@
   .rsvp-laptop-screen img { border-radius: 6px; }
   .rsvp-laptop-base { height: 9px; border-radius: 0 0 12px 12px; }
   .rsvp-specs { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .rsvp-spec { display: grid; grid-template-columns: 42px minmax(0, 1fr); column-gap: 14px; align-items: start; padding: 16px 18px; border-radius: 18px; }
+  .rsvp-spec { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; align-items: start; padding: 14px 16px; border-radius: 18px; }
   .rsvp-spec .rsvp-icon { grid-row: span 2; margin-bottom: 0; }
-  .rsvp-spec dt { font-size: 16px; }
-  .rsvp-spec dd { margin-top: 2px; font-size: 14px; }
+  .rsvp-spec dt { font-size: 15px; }
+  .rsvp-spec dd { margin-top: 2px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .rsvp-notice, .rsvp-arrivals-count, .rsvp-arrive .list, .rsvp-arrive .card, .rsvp-arrive .ring, .rsvp-mail .rsvp-banner, .rsvp-mail > img { animation: none !important; }
@@ -123,3 +140,5 @@
 /* No orphans: phrases on their own lines on wide screens, flowing on phones. */
 .rsvp-line { display: block; }
 @media (max-width: 640px) { .rsvp-line { display: inline; } }
+.rsvp-line.is-whole { display: block; }
+@media (min-width: 375px) { .rsvp-line.is-whole { white-space: nowrap; } }

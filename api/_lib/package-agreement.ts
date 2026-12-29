@@ -350,7 +350,7 @@ async function emailSigned(a: Row) {
       subject: `Signed: ${names}’s package`,
       html: layout(
         `${esc(names)} signed their package.`,
-        `<p style="margin:0;">Their signed agreement is attached, and their details form has been sent to them. Next: make their Viber group and send the downpayment link (${peso(deposit)}), then mark both in Agreements → Next steps.</p>`,
+        `<p style="margin:0;">Their signed agreement is attached, and their details form has been sent to them. Next: make their Viber group and send the payment link (${peso(deposit)}), then mark both in Agreements → Next steps.</p>`,
         { label: "Open Agreements", url: `${SITE}/studio/agreements` },
         undefined,
         { ad: false, letter: true },

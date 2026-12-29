@@ -211,7 +211,7 @@ function Shell() {
             {unread ? (
               <>
                 {" · "}
-                <Link to="/studio/inbox" className="inline-block py-2 font-medium text-[var(--ink)] hover:underline">{unread} unread</Link>
+                <Link to="/studio/inbox" className="text-link inline-block py-2 font-medium">{unread} unread</Link>
               </>
             ) : null}
           </p>

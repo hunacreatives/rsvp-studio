@@ -68,7 +68,7 @@ export default function GuestSettings({ eventId, slug, premium, onUpgrade, price
       <button type="button" onClick={onUpgrade} disabled={!onUpgrade} className="dp-row" style={{ display: "flex", alignItems: "center", gap: 12, width: "calc(100% + 20px)", minHeight: 52, margin: "0 -10px", padding: "6px 10px", border: 0, borderRadius: 8, background: "transparent", textAlign: "left", cursor: onUpgrade ? "pointer" : "default", fontFamily: "inherit" }}>
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: "block", fontSize: 14, color: "var(--ink)" }}>{label}</span>
-          {detail ? <span style={{ display: "block", marginTop: 2, fontSize: 12.5, lineHeight: 1.45, color: "var(--slate)" }}>{detail}</span> : null}
+          {detail ? <span style={{ display: "block", marginTop: 2, fontSize: 12.5, lineHeight: 1.47, color: "var(--slate)" }}>{detail}</span> : null}
         </span>
         {lock}
       </button>
@@ -79,11 +79,11 @@ export default function GuestSettings({ eventId, slug, premium, onUpgrade, price
       </div>
     );
   const detailOf = (title: string) => PREMIUM_FEATURES.find((f) => f.title === title)?.detail;
-  const note = (text: ReactNode) => <div style={{ margin: "-4px 0 6px", fontSize: 13, lineHeight: 1.5, color: "var(--slate)" }}>{text}</div>;
+  const note = (text: ReactNode) => <div style={{ margin: "-4px 0 6px", fontSize: 13, lineHeight: 1.47, color: "var(--slate)" }}>{text}</div>;
 
   return (
     <div style={{ display: "grid", gap: 4 }}>
-      <p style={{ margin: "0 0 8px", fontSize: 13, lineHeight: 1.5, color: "var(--slate)" }}>These apply to your live site right away.</p>
+      <p style={{ margin: "0 0 8px", fontSize: 13, lineHeight: 1.47, color: "var(--slate)" }}>These apply to your live site right away.</p>
 
       {toggle("Ask guests for a password", passwordOn, (v) => {
         // On: show the field (nothing changes until they save a password). Off: remove it.
@@ -118,14 +118,14 @@ export default function GuestSettings({ eventId, slug, premium, onUpgrade, price
               <path d="m6 12.5 4 4 8-9" />
             </svg>
           </span>
-          <span style={{ fontSize: 13.5, lineHeight: 1.45, color: "var(--ink)" }}>
+          <span style={{ fontSize: 13.5, lineHeight: 1.47, color: "var(--ink)" }}>
             <b style={{ fontWeight: 600 }}>Premium is on.</b> Switch on whatever you’d like guests to have.
           </span>
         </div>
       ) : onUpgrade ? (
         <div style={{ margin: "18px 0 6px", padding: 16, border: "1px solid var(--line)", borderRadius: 12, background: "#fff" }}>
           <p style={{ margin: 0, fontFamily: "Lora, Georgia, serif", fontSize: 18, fontWeight: 500, color: "var(--ink)" }}>Hear every yes as it happens</p>
-          <p style={{ margin: "6px 0 14px", fontSize: 13, lineHeight: 1.5, color: "var(--slate)" }}>
+          <p style={{ margin: "6px 0 14px", fontSize: 13, lineHeight: 1.47, color: "var(--slate)" }}>
             Premium sends the reminders, gathers the photos and shows guests to their seats, so you don’t have to.
           </p>
           <button type="button" onClick={onUpgrade} style={{ minHeight: 36, padding: "0 16px", border: 0, borderRadius: 8, background: "var(--ink)", color: "#fff", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>

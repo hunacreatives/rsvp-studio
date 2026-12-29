@@ -131,7 +131,7 @@ export function DomainReturnDialog({ flow }: { flow: ReturnType<typeof useDomain
         ) : state.kind === "live" ? (
           <>
             <h2 style={{ margin: 0, fontSize: 22, fontWeight: 600 }}>You’re live at {state.domain}</h2>
-            <p style={{ margin: "10px 0 0", fontSize: 15, lineHeight: 1.6, color: "#55556a" }}>Share it with your guests. Your free link keeps working too.</p>
+            <p style={{ margin: "10px 0 0", fontSize: 15, lineHeight: 1.47, color: "#55556a" }}>Share it with your guests. Your free link keeps working too.</p>
             <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
               <a href={`https://${state.domain}`} target="_blank" rel="noopener noreferrer" style={pill(true)}>
                 Open {state.domain}
@@ -143,7 +143,7 @@ export function DomainReturnDialog({ flow }: { flow: ReturnType<typeof useDomain
           </>
         ) : (
           <>
-            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6 }}>
+            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.47 }}>
               {state.kind === "slow" ? "Your address is still being set up — it can take a few more minutes. We’ll email you the moment it’s live." : state.text}
             </p>
             <button onClick={flow.close} style={{ ...pill(false), marginTop: 18 }}>

@@ -61,7 +61,7 @@ export default function EventTypeSetting({
       </FormField>
       {pending && design ? (
         <div style={{ margin: "-6px 0 0", padding: 14, border: "1px solid var(--line)", borderRadius: 10, background: "#fff" }}>
-          <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.5, color: "var(--ink)" }}>
+          <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.47, color: "var(--ink)" }}>
             {design.label} is made for {list((design.occasions ?? []).map(pluralOf))}. Pick a design for your {TYPES.find((t) => t.type === pending)?.label.toLowerCase()} next. Everything you’ve written stays.
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>

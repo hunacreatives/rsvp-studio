@@ -1,7 +1,10 @@
+import FaqList from "@/components/FaqList";
+import RoundTables from "./RoundTables";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import Navbar from "@/pages/home/components/Navbar";
 import FooterSection from "@/pages/home/components/FooterSection";
+import FeatureIcon, { FeatureIconStyles, type FeatureIconName } from "@/pages/home/components/FeatureIcon";
 import { CharacterTrio } from "@/components/CharacterLoader";
 import { Reveal } from "@/lib/Reveal";
 import { PRESETS, buildLayout, seatByTableLabels, seatHonorees } from "./presets";
@@ -13,6 +16,7 @@ import { boardSvg } from "./exporting";
 import { open, readBackup } from "./store";
 import Confetti from "./Confetti";
 import { trackEvent } from "@/lib/analytics";
+import { useLandOnHash } from "@/lib/useLandOnHash";
 import { SEATING_FACTS, SEATING_FAQ, SEATING_H1, SEATING_LAYOUT, SEATING_NAME, SEATING_SUB } from "../../../../api/_lib/seating-copy";
 
 // Mesa's page: the same family as Build Your Website (warm wash, the blue button), laid out
@@ -232,10 +236,10 @@ function WelcomeBack({ chart, onContinue, onFresh, onClose }: { chart: Chart; on
           </p>
         </div>
         <div className="mt-5 flex flex-col gap-2.5 sm:flex-row-reverse sm:justify-start">
-          <button className="btn btn-primary whitespace-nowrap sm:flex-1" onClick={onContinue} autoFocus>
+          <button className="btn btn-primary whitespace-nowrap sm:flex-1 !px-5 !py-[9px] !text-[14px] !font-normal !normal-case !tracking-normal !shadow-none" onClick={onContinue} autoFocus>
             Continue my plan
           </button>
-          <button className="btn btn-ghost whitespace-nowrap sm:flex-1" onClick={onFresh}>
+          <button className="btn btn-ghost whitespace-nowrap sm:flex-1 !px-5 !py-[9px] !text-[14px] !font-normal !normal-case !tracking-normal !shadow-none" onClick={onFresh}>
             Start from scratch
           </button>
         </div>
@@ -260,6 +264,7 @@ export default function StartScreen({
   startEvent?: string;
 }) {
   const sample = useSample();
+  useLandOnHash();
   const [sheet, setSheet] = useState(!!startEvent);
   const [asking, setAsking] = useState(welcomeBack && !startEvent);
   const board = useMemo(() => boardSvg(sample.chart), [sample]);
@@ -286,20 +291,20 @@ export default function StartScreen({
     <div className="flex flex-col items-center justify-center gap-x-6 gap-y-2 sm:flex-row">
       {current ? (
         <>
-          <button className="btn btn-primary w-full max-w-[280px] sm:w-auto" onClick={onResume}>
+          <button className="btn btn-primary w-full max-w-[280px] sm:w-auto !px-5 !py-[9px] !text-[14px] !font-normal !normal-case !tracking-normal !shadow-none" onClick={onResume}>
             Continue your plan
           </button>
-          <button className="group inline-flex min-h-11 items-center gap-1.5 text-[15px] font-medium text-[var(--ink)]" onClick={start}>
-            <span className="underline-offset-[5px] group-hover:underline">Start a new one</span>
+          <button className="text-link group inline-flex min-h-11 items-center gap-1.5 text-[15px] font-medium" onClick={start}>
+            <span>Start a new one</span>
           </button>
         </>
       ) : (
         <>
-          <button className="btn btn-primary w-full max-w-[280px] sm:w-auto" onClick={start}>
+          <button className="btn btn-primary w-full max-w-[280px] sm:w-auto !px-5 !py-[9px] !text-[14px] !font-normal !normal-case !tracking-normal !shadow-none" onClick={start}>
             Start free
           </button>
-          <a href="#how" className="group hidden min-h-11 items-center gap-1.5 text-[15px] font-medium text-[var(--ink)] sm:inline-flex">
-            <span className="underline-offset-[5px] group-hover:underline">See how it works</span>
+          <a href="#how" className="text-link group hidden min-h-11 items-center gap-1.5 text-[15px] font-medium sm:inline-flex">
+            <span>See how it works</span>
             <i className="ri-arrow-down-line" aria-hidden />
           </a>
         </>
@@ -316,7 +321,7 @@ export default function StartScreen({
         {/* Hero: the Build page's warm wash, a string of banderitas, the name, the product. */}
         <section
           ref={hero}
-          className="relative overflow-hidden pt-8 text-center sm:pt-14 md:pt-20 max-sm:flex max-sm:h-[max(calc(100svh-var(--hero-top,64px)),600px)] max-sm:flex-col"
+          className="relative overflow-hidden pt-6 text-center md:pt-10 max-sm:flex max-sm:h-[max(calc(100svh-var(--hero-top,64px)),600px)] max-sm:flex-col"
           style={{ background: "linear-gradient(180deg, #fff1cc 0%, #fff8e6 45%, var(--warm-white) 80%)" }}
         >
           <Confetti />
@@ -326,7 +331,7 @@ export default function StartScreen({
               {/* SEATING_H1 ("Mesa by The RSVP Studio"), kept whole after the name on phones. */}
               {SEATING_NAME} <span className="whitespace-nowrap">{SEATING_H1.slice(SEATING_NAME.length + 1)}</span>
             </h1>
-            <p className="mx-auto mt-4 max-w-xl text-[16px] leading-relaxed text-[var(--slate)] text-balance md:text-[18px]">
+            <p className="mx-auto mt-4 max-w-xl text-[var(--slate)] text-balance text-[15px] leading-body md:text-[18px] md:tracking-body">
               <Lines text={SEATING_SUB} />
             </p>
             <div className="mt-7">{startButtons}</div>
@@ -363,7 +368,7 @@ export default function StartScreen({
         </section>
 
         {/* How it works: the three steps side by side, each with a small picture. */}
-        <section id="how" className="scroll-mt-20 bg-[var(--warm-white)] py-12 sm:py-16 md:py-24">
+        <section id="how" className="-scroll-mt-6 sm:-scroll-mt-10 md:-scroll-mt-[76px] bg-[var(--warm-white)] py-12 sm:py-16 md:py-24">
           <div className="container-x">
             <Reveal className="text-center">
               <h2 className="mesa-h2 mx-auto">How it works</h2>
@@ -451,20 +456,22 @@ export default function StartScreen({
             <Reveal className="text-center">
               <h2 className="mesa-h2 mx-auto">Everything’s free.</h2>
             </Reveal>
-            <dl className="mesa-specs mx-auto mt-8 max-w-[1000px] sm:mt-10">
+            {/* the home page's "All included" icons, on white tiles, as on /contact */}
+            <FeatureIconStyles />
+            <dl className="mesa-specs mx-auto mt-8 max-w-[1140px] sm:mt-10">
               {[
-                ["No guest limit", "300, 500, more.", "ri-team-line", "sky"],
-                ["No sign-up to start", "Seat everyone first;\na free account to download.", "ri-door-open-line", "sun"],
-                ["Saves as you go", "In this browser,\nor your free account.", "ri-cloud-line", "green"],
-                ["Works on your phone", "Tap a group, then a table.", "ri-smartphone-line", "coral"],
-                ["Seating rules", "Who sits together,\nwho doesn’t.", "ri-links-line", "lilac"],
-                ["Any table", "Round, long, head, U, L,\nsweetheart, cocktail.", "ri-shapes-line", "sky"],
-                ["Downloads", "PDF, image, spreadsheet,\nentrance board.", "ri-download-2-line", "sun"],
-                ["Share links", "View-only,\nfor your coordinator.", "ri-share-forward-line", "green"],
-              ].map(([h, p, icon, tint]) => (
+                ["No guest limit", "300, 500, more.", "guests", "sky"],
+                ["No sign-up to start", "Seat everyone first;\na free account to download.", "door", "sun"],
+                ["Saves as you go", "In this browser,\nor your free account.", "cloud", "green"],
+                ["Works on your phone", "Tap a group, then a table.", "phone", "coral"],
+                ["Seating rules", "Who sits together,\nwho doesn’t.", "link", "lilac"],
+                ["Any table", "Round, long, head, U, L,\nsweetheart, cocktail.", "table", "sky"],
+                ["Downloads", "PDF, image, spreadsheet,\nentrance board.", "download", "sun"],
+                ["Share links", "View-only,\nfor your coordinator.", "share", "green"],
+              ].map(([h, p, icon, tint], i) => (
                 <div key={h} className={`mesa-spec ${tint}`}>
-                  <span className={`mesa-icon ${tint}`} aria-hidden>
-                    <i className={icon} />
+                  <span className="mesa-icon" aria-hidden>
+                    <FeatureIcon name={icon as FeatureIconName} delay={(i % 4) * 0.35} />
                   </span>
                   <dt>{h}</dt>
                   <dd>
@@ -485,17 +492,7 @@ export default function StartScreen({
             </div>
             <div>
               <h2 className="font-display text-[1.6rem] font-semibold text-[var(--ink)]">Questions</h2>
-              <div className="mt-4">
-                {SEATING_FAQ.map(([q, a]) => (
-                  <details key={q} className="group border-b border-[var(--line)] py-4">
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-semibold text-[var(--ink)] [&::-webkit-details-marker]:hidden">
-                      {q}
-                      <i className="ri-add-line text-xl text-[var(--slate)] transition-transform group-open:rotate-45" />
-                    </summary>
-                    <p className="mt-2 text-[15px] leading-relaxed text-[var(--slate)]">{a}</p>
-                  </details>
-                ))}
-              </div>
+              <FaqList className="mt-4" items={SEATING_FAQ.map(([q, a]) => ({ q, a, art: q === "How many guests fit at a round table?" ? <RoundTables /> : undefined }))} />
             </div>
           </div>
         </section>
@@ -508,7 +505,7 @@ export default function StartScreen({
             <h2 className="mesa-h2 mx-auto mt-8">Save everyone a seat.</h2>
             <p className="mesa-p mx-auto">
               Then let guests find their own table on your{" "}
-              <Link to="/build" className="font-medium text-[var(--ink)] underline underline-offset-4">
+              <Link to="/build" className="text-link font-medium">
                 RSVP Studio website
               </Link>
               .

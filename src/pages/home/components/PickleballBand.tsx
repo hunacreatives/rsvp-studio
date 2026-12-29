@@ -85,7 +85,7 @@ export default function PickleballBand() {
           </div>
           {/* the button, and on a computer the arrows beside it (no row of their own: keeps the band short) */}
           <Reveal delay={0.1} className="mt-6 flex shrink-0 items-center gap-3 md:mt-0">
-            <Link to="/pickleball" className="btn btn-dark w-full max-w-[280px] sm:w-auto">
+            <Link to="/pickleball" className="btn btn-dark w-full max-w-[280px] sm:w-auto !px-5 !py-[9px] !text-[14px] !font-normal !normal-case !tracking-normal !shadow-none">
               See all five
             </Link>
             <button aria-label="Previous" onClick={() => scrollBy(-1)} className="ml-2 hidden h-11 w-11 place-items-center rounded-full border border-[var(--ink)]/20 bg-white/70 transition-colors hover:bg-white md:grid">
@@ -128,7 +128,7 @@ export default function PickleballBand() {
                     <span className="absolute right-3 top-3 rounded-full bg-[var(--ink)] px-2.5 py-1 text-[12px] font-semibold text-white">New</span>
                   ) : null}
                 </span>
-                <h3 className="mt-5 font-display text-xl font-semibold text-[var(--ink)] group-hover:underline">{d.label}</h3>
+                <h3 className="mt-5 font-display text-xl font-semibold text-[var(--ink)] transition-colors group-hover:text-[var(--acc-blue)]">{d.label}</h3>
                 <p className="mt-1 text-[var(--ink)]/75 text-balance">{d.copy}</p>
               </Link>
             </Reveal>

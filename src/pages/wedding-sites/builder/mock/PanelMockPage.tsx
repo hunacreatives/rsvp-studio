@@ -139,7 +139,7 @@ function AddBtn({ children, onClick }: { children: ReactNode; onClick?: () => vo
   );
 }
 const Group = ({ children }: { children: ReactNode }) => <div style={{ margin: "18px 0 4px", fontSize: 12, fontWeight: 500, color: C.slate }}>{children}</div>;
-const Note = ({ children }: { children: ReactNode }) => <p style={{ margin: "0 0 14px", fontSize: 13, lineHeight: 1.5, color: C.slate }}>{children}</p>;
+const Note = ({ children }: { children: ReactNode }) => <p style={{ margin: "0 0 14px", fontSize: 13, lineHeight: 1.47, color: C.slate }}>{children}</p>;
 
 /** A sliding page: one view at a time. */
 const Slide = ({ k, children }: { k: string; children: ReactNode }) => (
@@ -501,7 +501,7 @@ function Guided() {
         {next ? (
           <div style={{ padding: 16, border: `1px solid ${C.line}`, borderRadius: 12, background: "#fff", marginBottom: 18 }}>
             <div style={{ fontFamily: "Lora, Georgia, serif", fontSize: 18, fontWeight: 500, color: C.ink }}>Set up your RSVP</div>
-            <p style={{ margin: "4px 0 14px", fontSize: 13, lineHeight: 1.5, color: C.slate }}>Choose when replies close. Guests see the date on the form.</p>
+            <p style={{ margin: "4px 0 14px", fontSize: 13, lineHeight: 1.47, color: C.slate }}>Choose when replies close. Guests see the date on the form.</p>
             <Field label="RSVP by" type="date" />
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
               <button type="button" onClick={() => setDone({ ...done, [next.key]: true })} style={{ height: 36, padding: "0 16px", border: 0, borderRadius: 8, background: C.ink, color: "#fff", font: `600 13px ${font}`, cursor: "pointer" }}>
@@ -515,7 +515,7 @@ function Guided() {
         ) : (
           <div style={{ padding: 16, border: `1px solid ${C.line}`, borderRadius: 12, background: "#fff", marginBottom: 18 }}>
             <div style={{ fontFamily: "Lora, Georgia, serif", fontSize: 18, fontWeight: 500, color: C.ink }}>Everything guests need is in</div>
-            <p style={{ margin: "4px 0 0", fontSize: 13, lineHeight: 1.5, color: C.slate }}>Check it on a phone, then publish.</p>
+            <p style={{ margin: "4px 0 0", fontSize: 13, lineHeight: 1.47, color: C.slate }}>Check it on a phone, then publish.</p>
           </div>
         )}
         {essentials

@@ -73,7 +73,7 @@ export default function LookAndFeel({
             onUploaded={(u) => set({ heroImage: { ...(settings.heroImage ?? blankImage()), masterUrl: u.masterUrl, width: u.width, height: u.height, focalPoint: { x: 0.5, y: 0.5 }, zoom: 1 } })}
           />
           {settings.heroImage?.masterUrl ? (
-            <button type="button" onClick={() => set({ heroImage: undefined })} style={linkBtn}>
+            <button type="button" onClick={() => set({ heroImage: undefined })} className="text-link" style={linkBtn}>
               Use the design’s own image
             </button>
           ) : null}
@@ -132,5 +132,5 @@ export default function LookAndFeel({
 }
 
 const blankImage = () => ({ id: `cover-${Date.now()}`, masterUrl: "", width: 1600, height: 1000, alt: "", focalPoint: { x: 0.5, y: 0.5 }, createdAt: new Date().toISOString() });
-const hint: CSSProperties = { fontSize: 13, lineHeight: 1.5, color: "var(--slate)", margin: 0 };
-const linkBtn: CSSProperties = { border: "none", background: "none", padding: 0, fontSize: 13, color: "var(--slate)", textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer" };
+const hint: CSSProperties = { fontSize: 13, lineHeight: 1.47, color: "var(--slate)", margin: 0 };
+const linkBtn: CSSProperties = { border: "none", background: "none", padding: 0, fontSize: 13, cursor: "pointer" };

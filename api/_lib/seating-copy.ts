@@ -10,7 +10,7 @@ export const SEATING_NAME = "Mesa";
 export const SEATING_H1 = "Mesa by The RSVP Studio";
 // "\n" marks where a line should break on wide screens (never a word left alone).
 export const SEATING_SUB = "The free seating chart maker for weddings,\ndebuts, birthdays and every celebration in between.";
-export const SEATING_FACTS = "No sign-up to start · No guest limit · Works on your phone";
+export const SEATING_FACTS = "You don’t need an account to start, and you can add as many guests as you like. It works on your phone, too.";
 
 export const SEATING_STEPS: [string, string][] = [
   ["Paste your list", "Copy it from Viber, Notes or Excel. “Tito Ben & Tita Marie + 2 kids” stays together as one family. If your list already says “Table 5”, they go to Table 5."],
@@ -27,7 +27,7 @@ export const SEATING_LAYOUT: [string, string][] = [
 ];
 
 export const SEATING_FAQ: [string, string][] = [
-  ["How many guests fit at a round table?", "Usually 10. A 60-inch round seats 8 and a 72-inch round seats 10. Lauriat receptions often use rounds of 12."],
+  ["How many guests fit at a round table?", "Most round tables seat 10. That’s a 72-inch table; a smaller 60-inch one seats 8. For a lauriat, tables of 12 are common."],
   ["Who sits at the presidential table?", "The couple and both sets of parents. Some couples add grandparents. Principal sponsors sit at the tables beside it."],
   ["How many tables do I need?", "Your guest count divided by 10, plus the presidential, sponsors’ and entourage tables, plus one spare for late RSVPs."],
   ["When should we finish the seating plan?", "Two to three weeks before the day, after your RSVP deadline, so your coordinator and caterer have the final lists."],

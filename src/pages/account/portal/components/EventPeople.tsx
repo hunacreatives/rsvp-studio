@@ -99,15 +99,15 @@ export default function EventPeople({ project }: { project: Project }) {
             <span className="shrink-0 text-[13px] text-[var(--slate)]">{p.kind === "invite" ? `${label(p)} · invited` : label(p)}</span>
             {sure === p.id ? (
               <span className="flex shrink-0 items-center gap-3 text-[13px]">
-                <button className="font-medium text-[#c2412d] hover:underline" disabled={busy} onClick={() => act(() => (p.kind === "invite" ? api.cancelEventInvite(p.id) : api.removeEventMember(project.id, p.id)))}>
+                <button className="underline-offset-4 hover:underline font-medium text-[#c2412d]" disabled={busy} onClick={() => act(() => (p.kind === "invite" ? api.cancelEventInvite(p.id) : api.removeEventMember(project.id, p.id)))}>
                   {p.kind === "invite" ? "Cancel invite" : "Remove"}
                 </button>
-                <button className="text-[var(--slate)] hover:underline" onClick={() => setSure(null)}>
+                <button className="text-link" onClick={() => setSure(null)}>
                   Keep
                 </button>
               </span>
             ) : removable(p) || cancellable(p) ? (
-              <button className="shrink-0 text-[13px] font-medium text-[var(--acc-blue)] hover:underline" onClick={() => setSure(p.id)} aria-label={`${p.kind === "invite" ? "Cancel the invite to" : "Remove"} ${p.name || p.email}`}>
+              <button className="text-link shrink-0 text-[13px] font-medium" onClick={() => setSure(p.id)} aria-label={`${p.kind === "invite" ? "Cancel the invite to" : "Remove"} ${p.name || p.email}`}>
                 {p.kind === "invite" ? "Cancel" : "Remove"}
               </button>
             ) : null}

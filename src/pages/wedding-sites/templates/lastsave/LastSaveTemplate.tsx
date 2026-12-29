@@ -84,7 +84,7 @@ export default function LastSaveTemplate({ content, settings, editorPreview = fa
     if (!(live || demo) || !moving || typeof window === "undefined") return "off";
     if (window.location.hash === "#rsvp") return "off";
     try {
-      if (sessionStorage.getItem(`ls-intro:${content.slug}`) === "1" && !new URLSearchParams(window.location.search).has("intro")) return "off";
+      if (!demo && sessionStorage.getItem(`ls-intro:${content.slug}`) === "1" && !new URLSearchParams(window.location.search).has("intro")) return "off";
     } catch {
       /* private mode: show it */
     }
@@ -156,7 +156,8 @@ export default function LastSaveTemplate({ content, settings, editorPreview = fa
   const faqs = [...content.faqs].sort((a, b) => a.order - b.order).filter((f) => E || f.question.trim());
   const cash = hasCashGifts(content);
   const gifts = content.registryLinks.length > 0 || cash || !!customValue(content, "giftNote");
-  const over = !E && eventIsOver(content.eventDate);
+  // (the portfolio's sample copy stays open: the reply and the wheel are the best of it)
+  const over = !E && !demo && eventIsOver(content.eventDate);
   const [giftsOpen, setGiftsOpen] = useState(false);
   const prizes = [
     { k: "prizeTeam", title: `${customValue(content, "prizeTeamTitle") || "Winning team"}`, tk: "prizeTeamTitle", fallback: "Everybody on it takes something home." },

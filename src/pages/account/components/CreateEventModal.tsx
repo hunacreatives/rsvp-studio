@@ -134,7 +134,7 @@ export default function CreateEventModal({ onClose, templateId, forClient = fals
             <h2 className="font-display text-2xl font-semibold mb-3 pr-10" style={{ color: "var(--ink)" }}>
               Your client’s event is ready
             </h2>
-            <p style={{ color: "var(--slate)", fontSize: 15, lineHeight: 1.6, margin: 0 }}>
+            <p style={{ color: "var(--slate)", fontSize: 15, lineHeight: 1.47, margin: 0 }}>
               The invite to {inviteProblem.email} didn’t go out. {inviteProblem.problem} You can send it again from People on the&nbsp;event.
             </p>
             <button onClick={() => toDesigns(inviteProblem.eventId)} className="btn btn-primary mt-6 w-full">
@@ -148,7 +148,7 @@ export default function CreateEventModal({ onClose, templateId, forClient = fals
             <h2 className="font-display text-2xl font-semibold mb-3 pr-10" style={{ color: "var(--ink)" }}>
               You have {freeProjects.length} free projects
             </h2>
-            <p style={{ color: "var(--slate)", fontSize: 15, lineHeight: 1.6, margin: 0 }}>
+            <p style={{ color: "var(--slate)", fontSize: 15, lineHeight: 1.47, margin: 0 }}>
               Free accounts can have {api.FREE_PROJECT_LIMIT} projects at a time, with one website live.
               {premiumPrice > 0 ? ` Make one Premium (${peso}, one time) or delete one to start another.` : " Delete one to start another."}
             </p>

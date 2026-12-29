@@ -220,7 +220,7 @@ function TemplateName({ t, error }: { t: TemplateRow; error?: string }) {
   return (
     <span className="min-w-0 flex-1">
       {t.kind === "spec" ? (
-        <Link to={`/studio/templates/${t.id}`} className={`font-semibold hover:underline ${off ? "text-[var(--slate)]" : "text-[var(--ink)]"}`}>
+        <Link to={`/studio/templates/${t.id}`} className={`text-link font-semibold`}>
           {t.label}
         </Link>
       ) : (

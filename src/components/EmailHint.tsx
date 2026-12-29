@@ -18,7 +18,7 @@ export default function EmailHint({ value, onFix, className = "" }: { value: str
         <>
           Did you mean{" "}
           {onFix ? (
-            <button type="button" className="font-semibold underline underline-offset-2" onClick={() => onFix(fix)}>
+            <button type="button" className="text-link font-semibold" onClick={() => onFix(fix)}>
               {fix}
             </button>
           ) : (

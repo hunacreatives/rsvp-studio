@@ -21,7 +21,7 @@ export default function PamaskoBand() {
 
   return (
         <div
-          className="relative grid h-full items-center gap-4 overflow-hidden rounded-[24px] p-5 pt-8 sm:p-8 md:grid-cols-[minmax(0,5fr)_minmax(0,5fr)] md:gap-6 md:rounded-[32px] md:p-10 md:pl-12"
+          className="relative grid h-full items-center gap-4 overflow-hidden rounded-[24px] p-5 pt-8 sm:p-8 md:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] lg:grid-cols-[minmax(0,6fr)_minmax(0,4fr)] xl:grid-cols-[minmax(0,5fr)_minmax(0,5fr)] md:gap-6 md:rounded-[32px] md:p-10 md:pl-12"
           style={{
             background: "radial-gradient(90% 80% at 78% 40%, rgba(255, 214, 140, 0.32), transparent 62%), linear-gradient(180deg, #fffdf8, #f6f3ec)",
             boxShadow: "inset 0 0 0 1px rgba(0, 7, 39, 0.07), 0 30px 70px -40px rgba(0, 7, 39, 0.35)",
@@ -29,13 +29,14 @@ export default function PamaskoBand() {
         >
           <div className="px-1 md:px-0">
             <Reveal as="p" className="mb-4 inline-flex items-center gap-2 rounded-full bg-[rgba(0,7,39,0.06)] py-1 pl-1 pr-3.5 text-[13px] font-semibold text-[var(--ink)] md:text-[14px]">
-              <span className="rounded-full bg-[#c8343f] px-2.5 py-0.5 text-[12px] text-white">New</span>
-              Opens at midnight on Christmas
+              <span className="rounded-full bg-[#fff1cc] px-2.5 py-0.5 text-[12px] text-[#8a6a10]">New</span>
+              <span className="-ml-1 rounded-full bg-[#dcf5e4] px-2.5 py-0.5 text-[12px] text-[#2f7d52]">Free</span>
+              <span className="whitespace-nowrap">Opens<span className="hidden sm:inline"> at midnight</span> on Christmas</span>
             </Reveal>
             <Reveal as="h2" className="h-section text-[var(--ink)]">
               Make your Christmas tree
             </Reveal>
-            <Reveal as="p" delay={0.06} className="mt-3 max-w-md text-[17px] leading-relaxed text-[#4a4b63] text-balance">
+            <Reveal as="p" delay={0.06} className="mt-3 text-[15px] leading-body text-[#4a4b63] text-balance lg:text-[17px] lg:tracking-body">
               Post it on your story. Friends leave you gifts with a message, and you open them all at midnight on&nbsp;Christmas.
             </Reveal>
             {/* the steps, as one line */}
@@ -48,8 +49,8 @@ export default function PamaskoBand() {
               ))}
             </Reveal>
             <Reveal delay={0.1} className="mt-6">
-              <button type="button" onClick={start} className="btn btn-primary w-full max-w-[280px] sm:w-auto">
-                Make my tree, free
+              <button type="button" onClick={start} className="btn btn-primary w-full max-w-[280px] sm:w-auto !px-5 !py-[9px] !text-[14px] !font-normal !normal-case !tracking-normal !shadow-none">
+                Make my tree
               </button>
             </Reveal>
           </div>

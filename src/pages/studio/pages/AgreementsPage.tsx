@@ -104,7 +104,7 @@ function Row({ r, projects, onEdit, onChanged }: { r: api.AgreementRow; projects
           {r.event_id ? (
             <p className="text-[13px] text-[var(--slate)]">
               Project:{" "}
-              <Link to={`/studio/projects?project=${r.event_id}`} className="text-[var(--acc-blue)] hover:underline">
+              <Link to={`/studio/projects?project=${r.event_id}`} className="text-link">
                 {projects.find((x) => x.id === r.event_id)?.name ?? "Open project"}
               </Link>
             </p>
@@ -231,8 +231,8 @@ function ProgressPanel({ r, projects, onChanged }: { r: api.AgreementRow; projec
       <div className="grid gap-3 md:grid-cols-3">
         {[
           { label: "Viber group created", on: !!progress.gc_at, set: (v: boolean) => save({ ...progress, gc_at: v ? now() : null }) },
-          { label: `Downpayment received · ${peso(price.deposit)}`, hint: "Opens their first form.", on: !!progress.deposit_at, set: (v: boolean) => save(api.withDeposit(progress, order, v)) },
-          { label: `Balance received · ${peso(price.balance)}`, hint: "Before the website goes live.", on: !!progress.balance_at, set: (v: boolean) => save({ ...progress, balance_at: v ? now() : null }) },
+          { label: `${price.balance > 0 ? "Downpayment" : "Full payment"} received · ${peso(price.deposit)}`, hint: "Opens their first form.", on: !!progress.deposit_at, set: (v: boolean) => save(api.withDeposit(progress, order, v)) },
+          ...(price.balance > 0 ? [{ label: `Balance received · ${peso(price.balance)}`, hint: "Before the website goes live.", on: !!progress.balance_at, set: (v: boolean) => save({ ...progress, balance_at: v ? now() : null }) }] : []),
         ].map((t) => (
           <div key={t.label} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] px-4 py-3 text-[14px]">
             <span>
@@ -361,7 +361,7 @@ function PhotoField({
       </dt>
       {link ? (
         <dd>
-          <a href={link} target="_blank" rel="noopener" className="break-all text-[var(--acc-blue)] underline">
+          <a href={link} target="_blank" rel="noopener" className="text-link break-all">
             {link}
           </a>
         </dd>
@@ -533,7 +533,7 @@ function Editor({
               />
             </label>
             {p.photo_url ? (
-              <button type="button" className="text-[13px] text-[var(--slate)] underline" onClick={() => set("photo_url", null)}>
+              <button type="button" className="text-link text-[13px]" onClick={() => set("photo_url", null)}>
                 Remove
               </button>
             ) : null}
@@ -603,7 +603,7 @@ function Editor({
         <Field label="Discount, %">
           <Input inputMode="numeric" value={p.discount_pct} onChange={(e) => set("discount_pct", e.target.value)} />
         </Field>
-        <Field label="Downpayment, %" hint="Non-refundable. The balance is due before the website goes live.">
+        <Field label="Paid to start, %" hint="100 = paid in full first. Non-refundable. Any balance is due before the website goes live.">
           <Input inputMode="numeric" value={p.deposit_pct} onChange={(e) => set("deposit_pct", e.target.value)} />
         </Field>
         <p className="text-[14px] text-[var(--ink)] md:col-span-2">
@@ -612,7 +612,7 @@ function Editor({
             const x = priceOf({ agreed: p.agreed_price.trim() ? n(p.agreed_price) : total, discountPct: n(p.discount_pct), depositPct: n(p.deposit_pct) });
             return (
               <>
-                Their price <strong>{peso(x.price)}</strong> · downpayment {peso(x.deposit)} · balance {peso(x.balance)}
+                Their price <strong>{peso(x.price)}</strong> · {x.balance > 0 ? `downpayment ${peso(x.deposit)} · balance ${peso(x.balance)}` : "paid in full before we start"}
               </>
             );
           })()}

@@ -218,7 +218,7 @@ function InviteeGreeting({ invitee }: { invitee: Invitee }) {
         ? "we’ve saved a seat for you."
         : "you’re invited.";
   return (
-    <div style={{ position: "relative", zIndex: 40, padding: "10px 16px", textAlign: "center", background: "#1f1d1a", color: "#fff", fontFamily: "Inter, system-ui, sans-serif", fontSize: 14, lineHeight: 1.5 }}>
+    <div style={{ position: "relative", zIndex: 40, padding: "10px 16px", textAlign: "center", background: "#1f1d1a", color: "#fff", fontFamily: "Inter, system-ui, sans-serif", fontSize: 14, lineHeight: 1.47 }}>
       Hi {first}, {line}
       {invitee.table ? <> · <strong>Table {invitee.table.replace(/^table\s*/i, "")}</strong></> : null}
       {!invitee.replied ? (

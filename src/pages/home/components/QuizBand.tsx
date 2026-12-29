@@ -80,10 +80,10 @@ export default function QuizBand() {
       <div className="container-x">
         <div className="relative overflow-hidden rounded-[24px] bg-[#ffd36b] pt-10 text-center md:rounded-[32px] md:pt-14" style={{ color: NAVY }}>
           <div className="px-5 md:px-10">
-            <Reveal as="h2" className="h-section text-balance !text-[11.4vw] !font-bold !leading-[1.02] !tracking-[0.002em] [-webkit-text-stroke:0.022em_currentColor] md:!text-[clamp(3rem,6.5vw,5.2rem)]">
+            <Reveal as="h2" className="h-section text-balance">
               Who will you be in&nbsp;2027?
             </Reveal>
-            <Reveal as="p" delay={0.06} className="mx-auto mt-4 max-w-[34rem] text-[17px] leading-relaxed text-balance md:text-[19px]">
+            <Reveal as="p" delay={0.06} className="mx-auto mt-3 max-w-[36rem] text-[15px] leading-body text-balance md:text-[18px] md:tracking-body">
               {day ? (
                 <>
                   Take the free quiz, then write one letter. On {day}, someone could say yes to it before they see your&nbsp;face.
@@ -93,7 +93,7 @@ export default function QuizBand() {
               )}
             </Reveal>
             <Reveal delay={0.1} className="mt-6">
-              <a href="/2027" onClick={() => trackEvent("quiz_2027_open", { from: "home" })} className="btn w-full max-w-[280px] text-white sm:w-auto" style={{ background: NAVY }}>
+              <a href="/2027" onClick={() => trackEvent("quiz_2027_open", { from: "home" })} className="btn w-full max-w-[280px] text-white sm:w-auto !px-5 !py-[9px] !text-[14px] !font-normal !normal-case !tracking-normal !shadow-none" style={{ background: NAVY }}>
                 Find out
               </a>
             </Reveal>

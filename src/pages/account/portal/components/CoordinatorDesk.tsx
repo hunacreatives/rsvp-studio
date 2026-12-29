@@ -117,7 +117,7 @@ export default function CoordinatorDesk({ children }: { /** Tasks and activity, 
                 <b className="font-semibold">Earn from the clients you bring.</b>{" "}
                 <span className="text-[var(--slate)]">As a partner, your clients get 10% off and you earn up to 20% of what they&nbsp;pay.</span>
               </p>
-              <Link to="/account/partner" className="inline-flex min-h-[44px] items-center text-[14px] font-semibold text-[var(--acc-blue)] hover:underline md:min-h-0">
+              <Link to="/account/partner" className="text-link inline-flex min-h-[44px] items-center text-[14px] font-semibold md:min-h-0">
                 Apply to the partner program →
               </Link>
               <button onClick={partnerInvite.dismiss} aria-label="Not now" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-[var(--slate)] hover:bg-black/5 md:h-9 md:w-9">
@@ -139,7 +139,7 @@ export default function CoordinatorDesk({ children }: { /** Tasks and activity, 
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <h2 className="text-[18px] font-semibold text-[var(--ink)]">Your own events</h2>
             {own.length > 3 ? (
-              <button onClick={() => navigate("/account/projects")} className="inline-flex min-h-[44px] items-center text-[14px] font-medium text-[var(--acc-blue)] hover:underline md:min-h-0">
+              <button onClick={() => navigate("/account/projects")} className="text-link inline-flex min-h-[44px] items-center text-[14px] font-medium md:min-h-0">
                 All {own.length} events →
               </button>
             ) : null}

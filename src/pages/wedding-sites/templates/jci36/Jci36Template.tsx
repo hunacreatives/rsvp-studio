@@ -57,6 +57,9 @@ export default function Jci36Template({ content, editorPreview = false, live = f
     const win = rsvpWindow(content);
     root.innerHTML = `<style>${JCI_CSS}${MUSIC_CSS}</style><div class="jr${intro ? " locked" : " embed revealed"}">${JCI_HTML}</div>`;
 
+    // the portfolio copy is for anyone: leave out the client's contact person and number
+    if (sample) root.getElementById("contact")?.remove();
+
     async function submit(r: Reply): Promise<{ ok: boolean; error?: string; note?: string }> {
       const { content: c, invitee: inv, sample: smp, editorPreview: ed } = latest.current;
       if (ed) return { ok: false, error: "Preview only. Guests can reply once the site is published." };
@@ -97,7 +100,9 @@ export default function Jci36Template({ content, editorPreview = false, live = f
     }
 
     initJci(root, { intro, submit, closedText: win.closed && !sample && !editorPreview ? win.closedText : null });
-    if (!gallery) initMusic(root, { autoplay: intro });
+    // "Not now" on the portfolio opens its copy past the envelope (#open): the music waits for its button
+    const quiet = sample && window.location.hash === "#open";
+    if (!gallery) initMusic(root, { autoplay: intro && !quiet });
     return () => {
       document.documentElement.style.overflow = "";
     };

@@ -130,7 +130,7 @@ function ClientRow({ project, stats, checkinOn }: { project: Project; stats?: Gu
       ) : (
         <Link
           to={step.to}
-          className={`relative z-[1] inline-flex min-h-[44px] items-center gap-1 justify-self-end whitespace-nowrap text-right text-[14px] font-medium hover:underline md:min-h-0 ${step.urgent ? "text-[#c2412d]" : "text-[var(--acc-blue)]"}`}
+          className={`underline-offset-4 hover:underline relative z-[1] inline-flex min-h-[44px] items-center gap-1 justify-self-end whitespace-nowrap text-right text-[14px] font-medium md:min-h-0 ${step.urgent ? "text-[#c2412d]" : "text-[var(--acc-blue)]"}`}
         >
           {step.cta} <i className="ri-arrow-right-line" aria-hidden />
         </Link>

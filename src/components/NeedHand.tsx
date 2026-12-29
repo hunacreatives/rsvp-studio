@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import FaqList from "@/components/FaqList";
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ContactRows } from "@/components/ChatLinks";
 import { SUPPORT } from "@/pages/account/portal/help-data";
@@ -21,7 +22,6 @@ export interface NeedHandProps {
 }
 
 export default function NeedHand({ open, onClose, finish, answers, where }: NeedHandProps) {
-  const [opened, setOpened] = useState<number | null>(null);
   useEffect(() => {
     if (!open) return;
     trackEvent("help_open", { where });
@@ -75,17 +75,7 @@ export default function NeedHand({ open, onClose, finish, answers, where }: Need
         {answers.length ? (
           <div className="mt-6">
             <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[var(--slate)]">Quick answers</p>
-            <ul className="mt-2 divide-y divide-[var(--line)] border-y border-[var(--line)]">
-              {answers.map((x, i) => (
-                <li key={x.q}>
-                  <button onClick={() => setOpened(opened === i ? null : i)} aria-expanded={opened === i} className="flex min-h-[48px] w-full items-center justify-between gap-3 py-2 text-left text-[15px] text-[var(--ink)]">
-                    <span>{x.q}</span>
-                    <i className={`ri-arrow-down-s-line shrink-0 text-[20px] text-[var(--slate)] transition-transform ${opened === i ? "rotate-180" : ""}`} aria-hidden />
-                  </button>
-                  {opened === i ? <p className="pb-3 text-[14px] leading-relaxed text-[var(--slate)]">{x.a}</p> : null}
-                </li>
-              ))}
-            </ul>
+            <FaqList className="mt-2" items={answers} />
           </div>
         ) : null}
       </div>

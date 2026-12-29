@@ -39,6 +39,7 @@ export const circusTemplateDefinition: TemplateDefinition<BaseTemplateSettings> 
   tier: "premium",
   // never in the self-serve gallery, even before the catalog loads (the studio sets it up)
   offered: false,
+  semiCustom: true,
   demoContent: circusDemo,
   uses: ["story", "dateVenue", "schedule", "gallery", "registry", "faqs"],
   // the star of the show, on the circus drum, then up to four milestones under it (newborn, 3, 6, 9 months)

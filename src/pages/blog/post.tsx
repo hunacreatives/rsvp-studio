@@ -5,7 +5,8 @@ import Navbar from "../home/components/Navbar";
 import FooterSection from "../home/components/FooterSection";
 import { formatDate } from "@/pages/account/portal/format";
 import Markdown from "./Markdown";
-import { PostCover, PostMeta } from "./page";
+import ServiceCta from "@/components/ServiceCta";
+import { PostCards, PostCover } from "./page";
 import { loadPost, loadPublishedPosts, readMinutes, seoDescription, seoTitle, type BlogPost } from "./blogApi";
 
 // /blog/:slug — one article: title, cover, the story, sharing, and more to read.
@@ -81,27 +82,27 @@ export default function BlogPostPage() {
           </div>
         ) : post === null ? (
           <section className="container-x mt-24 text-center">
-            <h1 className="font-display text-[2rem] font-semibold text-[var(--ink)]">We couldn’t find that article</h1>
+            <h1 className="font-display font-semibold leading-display tracking-[-0.02em] text-[var(--ink)] text-balance" style={{ fontSize: "clamp(2.125rem, 4.5vw, 3.25rem)" }}>We couldn’t find that article</h1>
             <p className="mt-3 text-[var(--slate)]">It may have moved. The latest articles are on the journal.</p>
-            <Link to="/blog" className="btn btn-primary mt-8 inline-flex">
+            <Link to="/blog" className="btn btn-primary mt-8 inline-flex !px-5 !py-[9px] !text-[14px] !font-normal !normal-case !tracking-normal !shadow-none">
               Go to the journal
             </Link>
           </section>
         ) : (
           <article>
             <header className="container-x mx-auto max-w-3xl pt-8 text-center md:pt-14">
-              <Link to="/blog" className="inline-flex min-h-11 items-center gap-1.5 text-[14px] text-[var(--slate)] hover:text-[var(--ink)]">
+              <Link to="/blog" className="text-link inline-flex min-h-11 items-center gap-1.5 text-[14px] tracking-small">
                 <i className="ri-arrow-left-line" aria-hidden /> The Journal
               </Link>
               {post.status !== "published" ? (
-                <p className="mx-auto mt-3 w-fit rounded-full bg-[var(--acc-yellow)] px-3 py-1 text-[12px] font-semibold text-[var(--ink)]">Draft — only the studio can see this</p>
+                <p className="mx-auto mt-3 w-fit rounded-full bg-[var(--acc-yellow)] px-3 py-1 text-[12px] leading-caption text-[var(--ink)]">Draft — only the studio can see this</p>
               ) : null}
-              <p className="eyebrow mt-4">{post.category}</p>
-              <h1 className="mt-3 font-display font-semibold leading-[1.1] tracking-[-0.02em] text-[var(--ink)] text-balance" style={{ fontSize: "clamp(2rem, 5vw, 3.2rem)" }}>
+              <p className="mt-4 text-[17px] leading-body tracking-body text-[var(--slate)]">{post.category}</p>
+              <h1 className="mt-2 font-display font-semibold leading-display tracking-[-0.02em] text-[var(--ink)] text-balance" style={{ fontSize: "clamp(2.125rem, 4.5vw, 3.25rem)" }}>
                 {post.title}
               </h1>
-              {post.excerpt ? <p className="mx-auto mt-5 max-w-2xl text-[17px] leading-relaxed text-[var(--slate)] text-balance md:text-[19px]">{post.excerpt}</p> : null}
-              <p className="mt-6 text-[14px] text-[var(--slate)]">
+              {post.excerpt ? <p className="mx-auto mt-5 max-w-2xl text-[17px] leading-body tracking-body text-[var(--slate)] text-balance md:text-[19px]">{post.excerpt}</p> : null}
+              <p className="mt-5 text-[14px] leading-small tracking-small text-[var(--slate)]">
                 By {post.author} <span aria-hidden>·</span> {post.published_at ? formatDate(post.published_at) : "Not published"} <span aria-hidden>·</span> {readMinutes(post.body)} min read
               </p>
             </header>
@@ -115,13 +116,13 @@ export default function BlogPostPage() {
             ) : null}
 
             <div className="container-x mt-10 md:mt-14">
-              <div className="mx-auto max-w-[68ch] space-y-5 text-[17px] leading-[1.75] text-[#2a2c3d] md:text-[18px]">
+              <div className="mx-auto max-w-[68ch] space-y-5 text-[17px] leading-body tracking-body text-[#2a2c3d] md:text-[18px]">
                 {post.body.trim() ? <Markdown source={post.body} /> : <p className="text-[var(--slate)]">This article is still being written.</p>}
               </div>
 
               {/* Share */}
-              <div className="mx-auto mt-12 flex max-w-[68ch] flex-wrap items-center gap-3 border-t border-[var(--line)] pt-6">
-                <p className="mr-auto text-[14px] font-semibold text-[var(--ink)]">Share this article</p>
+              <div className="mx-auto mt-12 flex max-w-[68ch] flex-wrap items-center gap-2 border-t border-[var(--line)] pt-6 text-[17px] tracking-body md:gap-3 md:text-[18px]">
+                <p className="mr-auto text-[14px] text-[var(--ink)]">Share this article</p>
                 <a
                   href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`}
                   target="_blank"
@@ -138,7 +139,7 @@ export default function BlogPostPage() {
                 >
                   <i className="ri-messenger-line text-lg" />
                 </a>
-                <button onClick={copy} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--line)] px-4 text-[14px] font-medium text-[var(--ink)] hover:border-[var(--ink)]">
+                <button onClick={copy} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--line)] px-4 text-[14px] font-normal tracking-small text-[var(--ink)] hover:border-[var(--ink)]">
                   <i className="ri-link" aria-hidden /> {copied ? "Copied" : "Copy link"}
                 </button>
               </div>
@@ -148,38 +149,20 @@ export default function BlogPostPage() {
 
         {/* More to read */}
         {post && more.length ? (
-          <section className="container-x mt-20 md:mt-24">
-            <h2 className="text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--ink)]">More from the journal</h2>
-            <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {more.map((p) => (
-                <li key={p.id}>
-                  <Link to={`/blog/${p.slug}`} className="group flex h-full flex-col rounded-[24px] bg-[var(--paper)] p-3 transition-colors hover:bg-[#efeee8]">
-                    <div className="aspect-[16/10] overflow-hidden rounded-[18px]">
-                      <PostCover post={p} className="transition-transform duration-500 group-hover:scale-[1.03]" />
-                    </div>
-                    <div className="flex flex-1 flex-col px-2 pb-2 pt-4">
-                      <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[var(--slate)]">{p.category}</p>
-                      <h3 className="mt-2 font-display text-[1.3rem] font-semibold leading-snug text-[var(--ink)] text-balance">{p.title}</h3>
-                      <PostMeta post={p} className="mt-auto pt-4" />
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+          <section className="container-x mt-14 md:mt-20">
+            <h2 className="h-section text-[var(--ink)]">More from the journal</h2>
+            <PostCards posts={more} excerpts={false} />
           </section>
         ) : null}
 
         {post ? (
-          <section className="container-x mt-20 md:mt-24">
-            <div className="rounded-[28px] bg-[var(--paper)] px-6 py-14 text-center md:py-20">
-              <h2 className="mx-auto max-w-xl font-display font-semibold leading-tight text-[var(--ink)] text-balance" style={{ fontSize: "clamp(1.8rem, 3.6vw, 2.5rem)" }}>
-                Planning something special?
-              </h2>
-              <p className="mx-auto mt-3 max-w-lg text-[16px] text-[var(--slate)] text-balance">Tell us about your celebration and we’ll take it from there.</p>
-              <button className="btn btn-primary mt-7" onClick={() => navigate("/enquire#start")}>
-                Inquire now
-              </button>
-            </div>
+          <section className="container-x mt-14 md:mt-20">
+            <ServiceCta
+              heading="Planning something special?"
+              line="Tell us about your celebration and we’ll help bring it to life."
+              quote={() => navigate("/enquire#start")}
+              build={() => navigate("/build")}
+            />
           </section>
         ) : null}
       </main>

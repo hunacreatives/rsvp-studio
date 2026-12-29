@@ -60,7 +60,7 @@ export default function DomainCard({ project, slug }: { project: Project; slug: 
       ) : status.status === "active" ? (
         <>
           <p className="mt-2 break-all font-display text-2xl font-semibold text-[var(--ink)]">
-            <a href={`https://${status.domain}`} target="_blank" rel="noreferrer" className="hover:underline">
+            <a href={`https://${status.domain}`} target="_blank" rel="noreferrer" className="text-link">
               {status.domain}
             </a>
           </p>

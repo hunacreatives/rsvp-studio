@@ -307,7 +307,7 @@ export default function DetailsPanel({
                 </div>
                 <div style={{ padding: 16, marginBottom: 14, border: "1px solid var(--line)", borderRadius: 12, background: "#fff" }}>
                   <p style={{ margin: 0, fontFamily: "Lora, Georgia, serif", fontSize: 18, fontWeight: 500, color: "var(--ink)" }}>{next.essential!.next}</p>
-                  <p style={{ margin: "4px 0 14px", fontSize: 13, lineHeight: 1.5, color: "var(--slate)" }}>{next.essential!.hint}</p>
+                  <p style={{ margin: "4px 0 14px", fontSize: 13, lineHeight: 1.47, color: "var(--slate)" }}>{next.essential!.hint}</p>
                   <button type="button" onClick={() => startNext(next)} style={{ minHeight: 36, padding: "0 16px", border: 0, borderRadius: 8, background: "var(--ink)", color: "#fff", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
                     Start
                   </button>
@@ -367,7 +367,7 @@ export default function DetailsPanel({
 const rowStyle: CSSProperties = { display: "flex", alignItems: "center", gap: 8, minHeight: 44, padding: "0 6px 0 10px", margin: "0 -10px", borderRadius: 8, cursor: "pointer", outline: "none" };
 const iconBtn32: CSSProperties = { width: 32, height: 32, flex: "none", display: "grid", placeItems: "center", border: 0, borderRadius: 8, background: "transparent", color: "var(--slate)", cursor: "pointer" };
 const iconBtn28: CSSProperties = { ...iconBtn32, width: 28, height: 28 };
-const note: CSSProperties = { margin: 0, fontSize: 13, lineHeight: 1.5, color: "var(--slate)" };
+const note: CSSProperties = { margin: 0, fontSize: 13, lineHeight: 1.47, color: "var(--slate)" };
 const groupLabel: CSSProperties = { margin: "18px 0 4px", fontSize: 12, fontWeight: 500, color: "var(--slate)" };
 
 const P = {

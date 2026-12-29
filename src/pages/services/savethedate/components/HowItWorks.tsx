@@ -7,14 +7,14 @@ import ShareLink from "./ShareLink";
 // Three steps; the section's colour follows the one in the middle of the screen, and each
 // step's picture animates when it's reached. Pictures are real: Oliver's card with the
 // colours it's made of, the review thread as it plays out in the client dashboard's Messages (ReviewChat), and the files you get.
-const BEAR = "/services/save-the-date/card-bear.jpg";
+const BEAR = "/services/save-the-date/card-oliver.jpg";
 
-// Sampled from card-bear.jpg.
+// Sampled from card-oliver.jpg.
 const PALETTE = [
-  ["#c8dbe1", "Powder blue"],
-  ["#a07652", "Teddy brown"],
-  ["#d7cdba", "Sand"],
-  ["#f4efeb", "Cream"],
+  ["#b0ced7", "Powder blue"],
+  ["#a4714a", "Teddy brown"],
+  ["#c9583f", "Balloon red"],
+  ["#f6f0e5", "Cream"],
 ];
 
 const STEPS: { title: string; copy: string; tint: string; accent: string; art: ReactNode }[] = [
@@ -81,7 +81,7 @@ export default function HowItWorks() {
     <section className="std-how py-16 md:py-28" style={{ backgroundColor: STEPS[active].tint }}>
       <div className="container-x">
         <Reveal className="text-center">
-          <h2 className="font-display font-semibold leading-[1.05] tracking-[-0.03em] text-[var(--ink)]" style={{ fontSize: "clamp(2rem, 4vw, 3.2rem)" }}>
+          <h2 className="font-display font-semibold leading-[1.05] tracking-[-0.03em] text-[var(--ink)]" style={{ fontSize: "clamp(1.875rem, 4vw, 3rem)" }}>
             How it works
           </h2>
         </Reveal>
@@ -99,8 +99,8 @@ export default function HowItWorks() {
                 <span className="std-step-n" style={{ color: s.accent }}>
                   {i + 1}
                 </span>
-                <h3 className="mt-4 font-display text-[1.6rem] font-semibold leading-tight text-[var(--ink)] md:text-[2rem]">{s.title}</h3>
-                <p className="mx-auto mt-3 max-w-[44ch] text-[16px] leading-relaxed text-[var(--slate)] md:mx-0 md:text-[17px]" style={{ textWrap: "pretty" }}>
+                <h3 className="mt-3 font-display text-[1.35rem] font-semibold leading-tight text-[var(--ink)] md:text-[1.6rem]">{s.title}</h3>
+                <p className="mx-auto mt-2 max-w-[430px] text-[14px] leading-small tracking-small text-[var(--slate)] md:mx-0 md:text-[15px] md:leading-body" style={{ textWrap: "pretty" }}>
                   {s.copy}
                 </p>
               </div>

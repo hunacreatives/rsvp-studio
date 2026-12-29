@@ -282,7 +282,7 @@ function SplitButton({ messageId, onDone }: { messageId: string; onDone: (id: st
     setBusy(false);
   };
   return (
-    <button onClick={run} disabled={busy} className="min-h-[40px] px-1 text-[13px] text-[var(--slate)] hover:text-[var(--ink)] hover:underline md:min-h-0 md:text-[11px]">
+    <button onClick={run} disabled={busy} className="text-link min-h-[40px] px-1 text-[13px] md:min-h-0 md:text-[11px]">
       {busy ? "Moving…" : "Move to new request"}
     </button>
   );
@@ -439,7 +439,7 @@ function CustomerPanel({ t, requests, onOpen }: { t: ThreadSummary; requests: Th
         <Avatar name={t.counterpartName} seed={t.counterpartId} url={t.counterpartAvatar} size={44} tone="#cfd6ea" />
         <span className="min-w-0">
           <span className="block truncate text-[15px] font-semibold text-[var(--ink)]">{t.counterpartName}</span>
-          {email ? <a href={`mailto:${email}`} className="block truncate text-[var(--acc-blue)] hover:underline">{email}</a> : null}
+          {email ? <a href={`mailto:${email}`} className="text-link block truncate">{email}</a> : null}
         </span>
       </div>
       <dl className="mt-4 space-y-1.5 text-[var(--slate)]">
@@ -508,7 +508,7 @@ function ReplyAddress({ t }: { t: ThreadSummary }) {
     <>
       <h3 className="mt-6 text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--slate)]">Email reply address</h3>
       <p className="mt-2 break-all text-[12px] text-[var(--ink)]">sup-{t.ticket_number}.{t.reply_key}@reply.thersvpstudio.com</p>
-      <button onClick={reset} disabled={busy} className="mt-1 text-[12px] text-[var(--acc-blue)] hover:underline">
+      <button onClick={reset} disabled={busy} className="text-link mt-1 text-[12px]">
         {busy ? "Resetting…" : "Reset address"}
       </button>
     </>

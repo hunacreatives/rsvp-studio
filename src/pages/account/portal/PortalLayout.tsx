@@ -91,7 +91,7 @@ function Shell() {
       {demo ? (
         <div className="bg-[var(--acc-yellow)] px-4 py-1.5 text-center text-[12px] font-medium text-[var(--ink)]">
           Demo data (dev only) —{" "}
-          <a className="underline" href="?demo=off">
+          <a className="text-link" href="?demo=off">
             exit demo
           </a>
         </div>

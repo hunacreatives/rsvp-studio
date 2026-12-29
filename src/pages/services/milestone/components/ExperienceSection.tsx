@@ -1,11 +1,7 @@
-import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Reveal } from "@/lib/Reveal";
 import { inquiryLink } from "@/pages/enquire/prefill";
-
-gsap.registerPlugin(ScrollTrigger);
+import FeatureIcon, { FeatureIconStyles } from "@/pages/home/components/FeatureIcon";
 
 // "Two Ways to Celebrate" + "Choose Your Experience" in one: each plan is a
 // single card — what it is, an example, the price, how to start, what's in it.
@@ -14,73 +10,54 @@ const PLANS = [
     title: "Semi-Custom",
     lines: ["Beautifully refined.", "Built from our signature collection."],
     price: "₱3,000",
-    img: "/services/milestone/semicustom-site.webp",
-    alt: "Semi-custom wedding website — Mark & Nicole",
+    img: "/services/milestone/semicustom-by-the-sea.webp",
+    alt: "By the Sea, a semi-custom wedding website: a paper sailboat on watercolor waves, with Clara and Mateo on its sail",
     design: "semi-custom",
     second: { label: "See the designs", to: "/collections" },
     features: [
-      { icon: "ri-layout-2-line", title: "Our Signature Designs", copy: "Only through us, never in the do-it-yourself builder" },
-      { icon: "ri-user-heart-line", title: "Personalized Content", copy: "We tailor the content to your story and celebration" },
-      { icon: "ri-time-line", title: "Ready in 5–7 Business Days", copy: "From when we have your details and photos" },
-      { icon: "ri-sparkling-line", title: "Elegant & Refined", copy: "Timeless designs with a curated, elevated look" },
-      { icon: "ri-cursor-line", title: "Curated Interactions", copy: "Carefully selected animations and interactive elements" },
-      { icon: "ri-global-line", title: "Own Domain (Add-on)", copy: "Add your own web address from ₱1,499 a year" },
+      { icon: "cards", title: "Our signature designs", copy: "Only through us, never in the do-it-yourself builder" },
+      { icon: "heart", title: "Personalized content", copy: "We tailor the content to your story and celebration" },
+      { icon: "clock", title: "Ready in 5–7 business days", copy: "One round of changes included" },
+      { icon: "sparkle", title: "Elegant and refined", copy: "Timeless designs with a curated, elevated look" },
+      { icon: "tap", title: "Curated interactions", copy: "Carefully selected animations and interactive elements" },
+      { icon: "globe", title: "Your own domain, as an add-on", copy: "Add your own web address from ₱1,499 a year" },
     ],
   },
   {
     title: "Custom",
     lines: ["Designed around your story.", "Every detail, entirely yours."],
     price: "₱8,000",
-    img: "/services/milestone/custom-site.webp",
-    alt: "Custom wedding website — Carlo & Trixia’s homepage",
+    img: "/services/milestone/custom-cover.webp",
+    alt: "Custom wedding website: Carlo & Trixia’s cover, their ivory wax seal over two sepia photos",
     design: "custom",
     second: { label: "See our work", to: "/portfolio#milestone" },
     features: [
-      { icon: "ri-quill-pen-line", title: "Designed from Scratch", copy: "Every scene and illustration made new for you, never reused" },
-      { icon: "ri-team-line", title: "Collaborative Design", copy: "A hands-on experience from start to finish" },
-      { icon: "ri-time-line", title: "Ready in 3–4 Weeks", copy: "Three rounds of changes included" },
-      { icon: "ri-magic-line", title: "Custom Animations", copy: "Custom interactions and animations designed uniquely for your site" },
-      { icon: "ri-mail-check-line", title: "RSVP Management Included", copy: "We follow up with guests and send you the headcount" },
-      { icon: "ri-global-line", title: "Free Domain", copy: "A free .com or .net for the first year, subject to availability" },
+      { icon: "pen", title: "Designed from scratch", copy: "Every scene and illustration made new for you, never reused" },
+      { icon: "guests", title: "Collaborative design", copy: "A hands-on experience from start to finish" },
+      { icon: "clock", title: "Ready in 3–4 weeks", copy: "Two rounds of changes included" },
+      { icon: "wand", title: "Custom animations", copy: "Interactions and motion designed only for your site" },
+      { icon: "rsvp", title: "RSVP management included", copy: "We follow up with guests and send you the headcount" },
+      { icon: "globe", title: "Free domain", copy: "A free .com or .net for the first year, subject to availability" },
     ],
   },
 ] as const;
 
 export default function ExperienceSection() {
   const navigate = useNavigate();
-  const root = useRef<HTMLElement | null>(null);
-
-  // Each example site pans slowly inside its frame as the section scrolls by.
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const ctx = gsap.context(() => {
-      gsap.utils.toArray<HTMLElement>("[data-pan]").forEach((el) => {
-        gsap.fromTo(
-          el,
-          { yPercent: 0 },
-          { yPercent: -10, ease: "none", scrollTrigger: { trigger: el.parentElement, start: "top bottom", end: "bottom top", scrub: true } },
-        );
-      });
-    }, root);
-    return () => ctx.revert();
-  }, []);
 
   return (
-    <section ref={root} className="py-16 md:py-28" style={{ background: "var(--paper)" }}>
+    <section className="py-10 md:py-14" style={{ background: "var(--paper)" }}>
       <div className="container-x">
+        <FeatureIconStyles />
         <Reveal className="text-center">
           <h2 className="h-section text-[var(--ink)]">Two Ways to Celebrate</h2>
-          <p className="mt-3 text-lg text-[var(--slate)]">Choose your experience.</p>
-          {/* the one rule that tells the two apart */}
-          <p className="mx-auto mt-2 max-w-xl text-balance text-[15px] text-[var(--ink)]">
-            Semi-custom changes the words, photos and colours. Custom changes the art.
-          </p>
+          <p className="mt-3 text-[var(--slate)] text-[15px] leading-body md:text-[18px] md:tracking-body">Choose your experience.</p>
         </Reveal>
 
-        <div className="mx-auto mt-10 grid max-w-[1040px] gap-6 md:mt-14 md:grid-cols-2 md:gap-8">
+        <div className="mx-auto mt-10 grid max-w-[1040px] gap-6 md:mt-14 md:grid-cols-2 md:gap-x-8 md:gap-y-0">
           {PLANS.map((p, i) => (
-            <Reveal key={p.title} delay={i * 0.12} className="h-full">
-              <article className="flex h-full flex-col rounded-[28px] bg-white p-5 shadow-[0_18px_40px_-30px_rgba(0,7,39,0.25)] transition-[transform,box-shadow] duration-500 ease-out hover:-translate-y-1.5 hover:shadow-[0_30px_60px_-30px_rgba(0,7,39,0.35)] sm:p-8 md:p-10">
+            <Reveal key={p.title} delay={i * 0.12} className="h-full md:row-span-10 md:grid md:grid-rows-subgrid">
+              <article className="flex h-full flex-col md:row-span-10 md:grid md:grid-rows-subgrid rounded-[28px] bg-white p-5 shadow-[0_18px_40px_-30px_rgba(0,7,39,0.25)] transition-[transform,box-shadow] duration-500 ease-out hover:-translate-y-1.5 hover:shadow-[0_30px_60px_-30px_rgba(0,7,39,0.35)] sm:p-8 md:p-10">
                 <header className="text-center">
                   <h3 className="font-display text-2xl font-semibold text-[var(--ink)]">{p.title}</h3>
                   <p className="mt-2 text-[var(--slate)]">
@@ -92,42 +69,38 @@ export default function ExperienceSection() {
                   </p>
                 </header>
 
+                {/* each design as a still picture */}
                 <div className="mt-6 aspect-[4/3] overflow-hidden rounded-2xl bg-[var(--paper)]">
-                  <img
-                    data-pan
-                    src={p.img}
-                    alt={p.alt}
-                    className="h-[112%] w-full object-cover object-top will-change-transform"
-                  />
+                  <img src={p.img} alt={p.alt} loading="lazy" className="h-full w-full object-cover object-top" />
                 </div>
 
                 <p className="mt-6 text-center text-[var(--slate)]">
                   starts at <span className="font-semibold text-[var(--acc-blue)]">{p.price}</span>
                 </p>
-                <div className="mt-4 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center">
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-b border-[var(--line)] pb-6 md:pb-8">
                   <button
-                    className="btn btn-primary max-[380px]:px-4 max-[380px]:text-[12px] max-[380px]:tracking-[0.06em]"
+                    className="btn btn-primary !px-5 !py-[9px] !text-[14px] !font-normal !normal-case !tracking-normal !shadow-none"
                     aria-label={`Get a ${p.title} quote`}
                     onClick={() => navigate(inquiryLink({ service: "website", design: p.design }))}
                   >
                     Get a quote
                   </button>
-                  <button className="btn btn-ghost" onClick={() => navigate(p.second.to)}>
-                    {p.second.label}
+                  <button
+                    className="text-link group inline-flex min-h-11 items-center gap-1 text-[14px]"
+                    onClick={() => navigate(p.second.to)}
+                  >
+                    <span>{p.second.label}</span>
+                    <i className="ri-arrow-right-line transition-transform group-hover:translate-x-0.5" aria-hidden />
                   </button>
                 </div>
 
-                <ul className="mt-8 space-y-5 border-t border-[var(--line)] pt-7">
+                <ul className="contents" role="list">
                   {p.features.map((f, j) => (
-                    <Reveal as="li" key={f.title} delay={0.05 * j} className="flex items-start gap-3.5 text-left">
-                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--paper)] text-lg text-[var(--ink)]">
-                        <i className={f.icon} />
-                      </span>
-                      <div>
-                        <p className="font-semibold text-[var(--ink)]">{f.title}</p>
-                        <p className="mt-0.5 text-sm text-[var(--slate)]">{f.copy}</p>
-                      </div>
-                    </Reveal>
+                    <li key={f.title} className="flex flex-col items-center pt-8 text-center md:pt-10">
+                      <FeatureIcon name={f.icon} delay={j * 0.35} className="text-[2.25rem] md:text-[2.5rem]" />
+                      <p className="mt-2.5 text-[15px] leading-body text-[var(--ink)]">{f.title}</p>
+                      <p className="mx-auto mt-0.5 max-w-[17rem] text-[12px] font-light leading-small tracking-small text-[var(--slate)] text-balance md:text-[13px]">{f.copy}</p>
+                    </li>
                   ))}
                 </ul>
               </article>

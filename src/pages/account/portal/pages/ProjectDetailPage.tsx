@@ -187,7 +187,7 @@ export default function ProjectDetailPage() {
             <section className="min-w-0">
               <SectionTitle
                 action={
-                  <Link to="/account/billing" className="inline-flex min-h-[44px] items-center text-[14px] font-medium text-[var(--acc-blue)] hover:underline md:min-h-0">
+                  <Link to="/account/billing" className="text-link inline-flex min-h-[44px] items-center text-[14px] font-medium md:min-h-0">
                     All billing →
                   </Link>
                 }
@@ -218,7 +218,7 @@ export default function ProjectDetailPage() {
             <section className="min-w-0">
               <SectionTitle
                 action={
-                  <Link to="/account/billing" className="inline-flex min-h-[44px] items-center text-[14px] font-medium text-[var(--acc-blue)] hover:underline md:min-h-0">
+                  <Link to="/account/billing" className="text-link inline-flex min-h-[44px] items-center text-[14px] font-medium md:min-h-0">
                     All billing →
                   </Link>
                 }
@@ -291,7 +291,7 @@ function WebsiteTab({ project }: { project: Project }) {
         {site.publishedAt ? (
           <div className="mt-6 flex flex-wrap items-center gap-3 rounded-2xl bg-[var(--paper)] px-4 py-3">
             <i className="ri-link text-[var(--slate)]" />
-            <a href={publicUrl} target="_blank" rel="noreferrer" className="min-w-0 flex-1 break-all text-[14px] text-[var(--acc-blue)] hover:underline sm:flex-none sm:truncate">
+            <a href={publicUrl} target="_blank" rel="noreferrer" className="text-link min-w-0 flex-1 break-all text-[14px] sm:flex-none sm:truncate">
               {publicUrl}
             </a>
             <PillButton className="ml-auto" onClick={() => navigator.clipboard?.writeText(publicUrl)}>
@@ -335,7 +335,7 @@ function WebsiteTab({ project }: { project: Project }) {
       <OutlineCard className="p-5 sm:p-6 md:p-8">
         <p className="eyebrow">Your website</p>
         <p className="mt-2 font-display text-2xl font-semibold text-[var(--ink)]">Designed and hosted by our studio</p>
-        <a href={project.site_url} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 break-all text-[15px] text-[var(--acc-blue)] hover:underline">
+        <a href={project.site_url} target="_blank" rel="noreferrer" className="text-link mt-2 inline-flex min-h-[44px] items-center gap-1.5 break-all text-[15px]">
           {project.site_url} <i className="ri-external-link-line" />
         </a>
         <p className="mt-4 text-[14px] text-[var(--slate)]">Need a change? Message us and we’ll update it for you.</p>

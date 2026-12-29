@@ -261,7 +261,7 @@ export default function Dashboard() {
               <span className="whitespace-nowrap">{f}</span>
             </Fragment>
           ))}
-          <button type="button" onClick={() => setEditing((v) => !v)} className="ml-3 whitespace-nowrap text-[var(--ink)] underline underline-offset-4 hover:text-[var(--acc-blue)]">
+          <button type="button" onClick={() => setEditing((v) => !v)} className="text-link ml-3 whitespace-nowrap">
             {editing ? "Close" : "Edit details"}
           </button>
         </p>
@@ -497,18 +497,18 @@ export default function Dashboard() {
         <div className="mt-14 flex flex-wrap gap-x-6 gap-y-2 border-t border-[var(--line)] pt-6 text-[14px]">
           {group.join_mode === "list" ? (
             site ? (
-              <Link className="text-[var(--slate)] underline underline-offset-4 hover:text-[var(--ink)]" to={`/account/events/${group.event_id}/site-builder/edit`}>
+              <Link className="text-link" to={`/account/events/${group.event_id}/site-builder/edit`}>
                 Edit the party invite
               </Link>
             ) : (
-              <button className="text-[var(--slate)] underline underline-offset-4 hover:text-[var(--ink)]" onClick={() => setAddingInvite((v) => !v)}>
+              <button className="text-link" onClick={() => setAddingInvite((v) => !v)}>
                 {addingInvite ? "Not now" : "Add a party invite"}
               </button>
             )
           ) : null}
           {drawKind && st.drawn && !untouched ? (
             <button
-              className="text-[var(--slate)] underline underline-offset-4 hover:text-[var(--ink)]"
+              className="text-link"
               disabled={busy}
               onClick={async () => {
                 if (await ask({ title: "Draw again for everyone?", body: opened ? `${opened} ${opened === 1 ? "person has" : "people have"} already seen a name and will get a new one.` : undefined, ok: "Redraw" })) void act(() => draw(group.id), "Drawn again");
@@ -518,7 +518,7 @@ export default function Dashboard() {
             </button>
           ) : null}
           <button
-            className="text-[#c2412d] underline underline-offset-4"
+            className="underline-offset-4 hover:underline text-[#c2412d]"
             onClick={async () => {
               if (await ask({ title: `Delete “${group.name}”?`, body: "Everyone’s papers and wishlists go with it.", ok: "Delete", danger: true })) void act(() => deleteGroup(group.id).then(() => navigate("/tools/bunot", { replace: true })));
             }}
@@ -655,7 +655,7 @@ function PersonRow({ p, drawKind, drawn, busy, act, copy, newPick, ask, say }: {
         {sub ? <p className="truncate text-[13px] text-[var(--slate)]">{sub}</p> : null}
       </div>
       {drawKind && drawn && !p.seen && p.token ? (
-        <button className="shrink-0 text-[13px] font-semibold text-[var(--acc-blue)] underline-offset-2 hover:underline" onClick={() => copy(personalLink(p.token!), `${p.name}’s link copied. Send it only to them`)}>
+        <button className="text-link shrink-0 text-[13px] font-semibold" onClick={() => copy(personalLink(p.token!), `${p.name}’s link copied. Send it only to them`)}>
           Copy link
         </button>
       ) : null}
@@ -711,7 +711,7 @@ function AddPeople({ onAdd, disabled, byRsvp, pairs, drawn }: { onAdd: (people: 
       <label htmlFor="bn-add-people" className="block text-[15px] font-semibold text-[var(--ink)]">
         {drawn ? "Forgot someone?" : "Add people"}
       </label>
-      <p className="mt-0.5 text-[13.5px] leading-[1.45] text-[var(--slate)]">
+      <p className="mt-0.5 text-[13.5px] leading-relaxed text-[var(--slate)]">
         {drawn
           ? "Add them here, no need to start over. Only one other person’s pick changes."
           : byRsvp

@@ -1,3 +1,5 @@
+import Toolbar from "@/pages/portfolio/components/Toolbar";
+import FaqList from "@/components/FaqList";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { offerOn, PREMIUM_AFTER } from "@/lib/premiumOffer";
 import ServiceCta from "@/components/ServiceCta";
@@ -14,6 +16,8 @@ import { useTemplateCatalog } from "../engine/catalog";
 import { getTemplateDefinition, isOffered, templateFitsEvent, type TemplateDefinition } from "../engine/registry";
 import TemplateMockupPreview from "./components/TemplateMockupPreview";
 import { trackEvent } from "@/lib/analytics";
+import { useLandOnHash } from "@/lib/useLandOnHash";
+import FeatureIcon, { FeatureIconStyles, type FeatureIconName } from "@/pages/home/components/FeatureIcon";
 import { DESIGN_THEMES, type DesignTheme } from "./designThemes";
 
 // /build — "Build your website", the DIY front door. Designs first: a short hero with
@@ -23,14 +27,15 @@ import { DESIGN_THEMES, type DesignTheme } from "./designThemes";
 // carries the choice through sign-up into the builder).
 
 type Tier = "all" | "free" | "premium";
+const TIERS: { value: Tier; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "free", label: "Free" },
+  { value: "premium", label: "Premium" },
+];
 
 /** The events a visitor can narrow the designs to (templates.event_types), with the words people
  *  actually search for ("tinghon", "binyag", "18th"). Only the ones some design is for are shown. */
 const EVENTS: { id: string; label: string; words: string[] }[] = [
-  // The Christmas designs Bunot exchanges use (Office desk, The gift table, Raffle night, Videoke night,
-  // Media Noche). First, so it is seen next to All in season (the row runs out of
-  // room on a laptop before the last tab). The tab shows once a listed design has "christmas" in templates.event_types.
-  { id: "christmas", label: "Christmas", words: ["christmas", "xmas", "pasko", "noche buena", "monito", "monita", "kris kringle", "exchange gift", "holiday", "year-end", "yearend"] },
   { id: "wedding", label: "Wedding", words: ["wedding", "kasal", "bride", "groom", "civil"] },
   { id: "engagement", label: "Ting Hun", words: ["engagement", "tinghun", "tinghon", "ting hun", "tinghoon", "chinese", "betrothal", "訂婚", "proposal", "pamamanhikan"] },
   { id: "birthday", label: "Birthday", words: ["birthday", "bday", "party", "turning"] },
@@ -40,6 +45,10 @@ const EVENTS: { id: string; label: string; words: string[] }[] = [
   // A filter-only tag (templates.event_types), like "debut". Theme words ("yacht", "pool") live on
   // each design's keywords, so "yacht" finds Riviera, not every party design.
   { id: "party", label: "Parties", words: ["party", "bachelorette", "bachelor", "proposal"] },
+  // The Christmas designs Bunot exchanges use (Office desk, The gift table, Raffle night, Videoke night,
+  // Media Noche). Last outside the season; move it first in December. The tab shows once a listed design
+  // has "christmas" in templates.event_types.
+  { id: "christmas", label: "Christmas", words: ["christmas", "xmas", "pasko", "noche buena", "monito", "monita", "kris kringle", "exchange gift", "holiday", "year-end", "yearend"] },
 ];
 // The Ting Hun chip is for the Chinese engagement designs. A party design that also suits an
 // engagement (it lists "engagement" so a host's engagement can use it) shows under Parties.
@@ -76,7 +85,7 @@ function DesignCard({ t, price, from }: { t: TemplateDefinition; price: number |
         </span>
         {/* Phones: name over price (two designs per row); wider: side by side. */}
         <span className="mt-2 flex flex-col sm:mt-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
-          <span className="font-display text-[15px] font-semibold leading-snug text-[var(--ink)] group-hover:underline sm:text-[1.2rem]">{t.label}</span>
+          <span className="font-display text-[15px] font-semibold leading-snug text-[var(--ink)] transition-colors group-hover:text-[var(--acc-blue)] sm:text-[1.2rem]">{t.label}</span>
           <span className="shrink-0 text-[13px] text-[var(--slate)] sm:text-[14px]">{t.tier === "premium" ? (offerOn(price) ? "Free until Nov 27" : price ? peso(price) : "Premium") : "Free"}</span>
         </span>
       </Link>
@@ -204,6 +213,9 @@ export default function BuildLandingPage({ theme }: { theme?: DesignTheme } = {}
   const first = wide ? 9 : 8;
   const [drawer, setDrawer] = useState(false);
   useEffect(() => setDrawer(false), [tier, eventType, query]);
+
+  // Links to /build#pricing land on the Free / Premium table (the router doesn't scroll to hashes).
+  useLandOnHash();
   // While filtering or searching, show every match (no drawer).
   const filtering = !!themed || eventType !== "all" || !!query.trim();
   const firstShown = filtering ? shown.length : first;
@@ -218,22 +230,22 @@ export default function BuildLandingPage({ theme }: { theme?: DesignTheme } = {}
 
       {/* Hero: the designs ARE the hero, so it's clear from the first screen that you pick a
           template. A soft warm wash behind the words and the first row of designs. */}
-      <section className="pb-12 pt-10 sm:pb-16 sm:pt-14 md:pb-24 md:pt-16" style={{ background: "linear-gradient(180deg, #fff1cc 0%, #fff8e6 340px, var(--warm-white) 640px)" }}>
+      <section className="pb-12 pt-6 sm:pb-16 md:pb-24 md:pt-10" style={{ background: "linear-gradient(180deg, #fff1cc 0%, #fff8e6 340px, var(--warm-white) 640px)" }}>
         <div className="container-x">
           <div className="text-center">
             <h1 className="mx-auto max-w-3xl font-display font-semibold leading-[1.1] tracking-[-0.02em] text-[var(--ink)] text-balance" style={{ fontSize: "clamp(2.1rem, 5vw, 3.4rem)" }}>
               {themed ? themed.title : "Build Your Website"}
             </h1>
-            <p className="mx-auto mt-4 max-w-xl text-[16px] leading-relaxed text-[var(--slate)] text-balance md:text-[18px]">
+            <p className="mx-auto mt-4 max-w-xl text-[var(--slate)] text-balance text-[15px] leading-body md:text-[18px] md:tracking-body">
               {themed ? themed.line : "Pick one of our designs, add your details and photos, and share one link. Guests RSVP right on the site. Free to start."}
             </p>
             <div className="mt-7">
               {signedIn ? (
-                <button onClick={() => start()} className="btn btn-primary w-full max-w-[280px] sm:w-auto">
+                <button onClick={() => start()} className="btn btn-primary w-full max-w-[280px] sm:w-auto !px-5 !py-[9px] !text-[14px] !font-normal !normal-case !tracking-normal !shadow-none">
                   Create a new event
                 </button>
               ) : (
-                <button onClick={() => start()} className="btn btn-primary w-full max-w-[280px] sm:w-auto" disabled={signedIn === null}>
+                <button onClick={() => start()} className="btn btn-primary w-full max-w-[280px] sm:w-auto !px-5 !py-[9px] !text-[14px] !font-normal !normal-case !tracking-normal !shadow-none" disabled={signedIn === null}>
                   Start free
                 </button>
               )}
@@ -241,16 +253,15 @@ export default function BuildLandingPage({ theme }: { theme?: DesignTheme } = {}
             {signedIn && eventCount > 0 ? (
               <p className="mt-4 text-[14px] text-[var(--slate)]">
                 Already started one?{" "}
-                <Link to="/account/projects" className="font-medium text-[var(--ink)] underline underline-offset-4">
+                <Link to="/account/projects" className="text-link font-medium">
                   Continue your draft
                 </Link>
               </p>
             ) : null}
           </div>
 
-          <div id="designs" className="scroll-mt-24 pt-10 sm:pt-14">
-            {/* One quiet bar: the kind of event as tabs, then search and Free / Premium.
-                Phones: search and the plan on top, the tabs (scrolling sideways) under them. */}
+          <div id="designs" className="-scroll-mt-6 sm:-scroll-mt-10 pt-10 sm:pt-14">
+            {/* The same toolbar as Our work and Collections: the kind of event as tabs, search, and Free / Premium. */}
             <h2 className="sr-only">Choose a design</h2>
             {themed ? (
               // A theme's few designs need no filters: how many, and the way back to every design.
@@ -258,62 +269,30 @@ export default function BuildLandingPage({ theme }: { theme?: DesignTheme } = {}
                 <p className="text-[14px] text-[var(--slate)]">
                   {ready || shown.length ? `${shown.length} design${shown.length === 1 ? "" : "s"}${shown.some((t) => t.tier === "free") ? ` · ${shown.filter((t) => t.tier === "free").length} free` : ""}` : " "}
                 </p>
-                <Link to="/build#designs" className="shrink-0 text-[14px] font-medium text-[var(--ink)] underline-offset-4 hover:underline">
+                <Link to="/build#designs" className="text-link shrink-0 text-[14px] font-medium">
                   All designs →
                 </Link>
               </div>
             ) : (
-            <div className="mb-6 flex flex-col-reverse gap-3 border-b border-[var(--line)] md:flex-row md:items-end md:justify-between md:gap-8 sm:mb-8">
-              {eventChips.length > 1 ? (
-                <div role="group" aria-label="Filter by event" className="-mx-4 -mb-px flex min-w-0 gap-6 overflow-x-auto px-4 sm:mx-0 sm:px-0 [scrollbar-width:none]">
-                  {[{ id: "all", label: "All" }, ...eventChips].map((e) => (
-                    <button
-                      key={e.id}
-                      type="button"
-                      aria-pressed={eventType === e.id}
-                      onClick={() => setEventType(e.id)}
-                      className={`shrink-0 whitespace-nowrap border-b-2 pb-3 pt-1 text-[14px] transition-colors ${eventType === e.id ? "border-[var(--ink)] font-medium text-[var(--ink)]" : "border-transparent text-[var(--slate)] hover:text-[var(--ink)]"}`}
-                    >
-                      {e.label}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <span />
-              )}
-              <div className="flex shrink-0 items-center gap-2 md:pb-2.5">
-                <label className="relative min-w-0 flex-1 md:w-[180px] md:flex-none">
-                  <span className="sr-only">Search designs</span>
-                  <i className="ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[15px] text-[var(--slate)]" aria-hidden />
-                  <input
-                    type="search"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search"
-                    className="h-10 w-full rounded-full border border-[var(--line)] bg-white px-9 text-center text-[16px] text-[var(--ink)] outline-none focus:border-[var(--ink)] md:h-9 md:text-[14px]"
-                  />
-                </label>
-                {hasPremium ? (
-                  <div role="group" aria-label="Filter designs" className="inline-flex shrink-0 rounded-full bg-[var(--paper)] p-1">
-                    {(["all", "free", "premium"] as Tier[]).map((x) => (
-                      <button
-                        key={x}
-                        aria-pressed={tier === x}
-                        onClick={() => setTier(x)}
-                        className={`h-8 rounded-full px-3.5 text-[13px] font-medium transition-colors md:h-7 ${tier === x ? "bg-white text-[var(--ink)] shadow-[0_1px_2px_rgba(0,7,39,0.12)]" : "text-[var(--slate)] hover:text-[var(--ink)]"}`}
-                      >
-                        {x === "all" ? "All" : x === "free" ? "Free" : "Premium"}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
+            <div className="mb-8 sm:mb-10" style={{ ["--tab-fade" as string]: "#fff5da" }}>
+              <Toolbar<string, Tier>
+                options={["All", ...eventChips.map((e) => e.label)]}
+                value={eventChips.find((e) => e.id === eventType)?.label ?? "All"}
+                onChange={(label) => setEventType(eventChips.find((e) => e.label === label)?.id ?? "all")}
+                label="Filter by event"
+                query={query}
+                onQuery={setQuery}
+                menu={hasPremium ? { label: "Show", aria: "Free or Premium designs", options: TIERS, value: tier, onChange: setTier } : undefined}
+                compact
+                count={shown.length}
+                noun="design"
+              />
             </div>
             )}
             {ready && !shown.length ? (
               <div className="rounded-[22px] bg-[var(--paper)] px-6 py-12 text-center">
                 <p className="text-[16px] font-medium text-[var(--ink)]">No designs match{query.trim() ? ` “${query.trim()}”` : ""}.</p>
-                <button type="button" onClick={() => (setQuery(""), setEventType("all"), setTier("all"))} className="mt-3 text-[14px] font-medium text-[var(--acc-blue)] underline underline-offset-4">
+                <button type="button" onClick={() => (setQuery(""), setEventType("all"), setTier("all"))} className="text-link mt-3 text-[14px] font-medium">
                   Show all designs
                 </button>
               </div>
@@ -384,16 +363,17 @@ export default function BuildLandingPage({ theme }: { theme?: DesignTheme } = {}
       <section className="border-t border-[var(--line)] py-12 sm:py-16 md:py-24">
         <div className="container-x">
           <h2 className="text-center font-display text-[1.6rem] font-semibold text-[var(--ink)] md:text-[1.9rem]">How it works</h2>
+          <FeatureIconStyles />
           <ol className="mx-auto mt-8 grid max-w-5xl gap-6 sm:mt-10 sm:gap-8 md:grid-cols-3">
-            {[
-              { icon: "ri-palette-line", title: "Pick a design", text: "Preview any design with sample details, then make it yours." },
-              { icon: "ri-image-add-line", title: "Add your details", text: "Names, date, venue, schedule and photos — from your phone or laptop." },
-              { icon: "ri-share-forward-line", title: "Share one link", text: "Send it by Messenger or text. Guests RSVP on the site; you see every reply." },
-            ].map((s, i) => (
+            {([
+              { icon: "palette", title: "Pick a design", text: "Preview any design with sample details, then make it yours." },
+              { icon: "pen", title: "Add your details", text: "Names, date, venue, schedule and photos — from your phone or laptop." },
+              { icon: "share", title: "Share one link", text: "Send it by Messenger or text. Guests RSVP on the site; you see every reply." },
+            ] as { icon: FeatureIconName; title: string; text: string }[]).map((s, i) => (
               // Phones: icon beside the text, so the three steps take a third of the height.
               <li key={s.title} className="flex items-start gap-4 text-left md:block md:text-center">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[var(--paper)] text-[21px] text-[var(--ink)] md:mx-auto md:h-14 md:w-14 md:text-[24px]">
-                  <i className={s.icon} aria-hidden />
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[var(--paper)] text-[32px] md:mx-auto md:h-14 md:w-14 md:text-[38px]">
+                  <FeatureIcon name={s.icon} delay={i * 0.35} />
                 </span>
                 <div>
                   <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--slate)] md:mt-4 md:text-[13px]">Step {i + 1}</p>
@@ -407,7 +387,7 @@ export default function BuildLandingPage({ theme }: { theme?: DesignTheme } = {}
       </section>
 
       {/* Free vs Premium */}
-      <section id="pricing" className="container-x scroll-mt-24 py-12 sm:py-16 md:py-24">
+      <section id="pricing" className="container-x -scroll-mt-6 sm:-scroll-mt-10 md:-scroll-mt-[76px] py-12 sm:py-16 md:py-24">
         <h2 className="text-center font-display text-[1.6rem] font-semibold text-[var(--ink)] md:text-[1.9rem]">Free, or Premium</h2>
         <p className="mx-auto mt-2 max-w-xl text-center text-[15px] text-[var(--slate)]">Every site gets RSVPs and a guest list. Premium adds the extras, once per event.</p>
         <div className="mx-auto mt-8 max-w-3xl">
@@ -458,26 +438,16 @@ export default function BuildLandingPage({ theme }: { theme?: DesignTheme } = {}
       {faqs.length ? (
         <section className="container-x py-12 sm:py-16 md:py-24">
           <h2 className="text-center font-display text-[1.6rem] font-semibold text-[var(--ink)] md:text-[1.9rem]">Questions</h2>
-          <div className="mx-auto mt-8 max-w-2xl divide-y divide-[var(--line)] border-y border-[var(--line)]">
-            {faqs.map((f) => (
-              <details key={f.q} className="group">
-                <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 py-4 text-[16px] font-medium text-[var(--ink)]">
-                  {f.q}
-                  <i className="ri-add-line text-[20px] text-[var(--slate)] transition-transform group-open:rotate-45" aria-hidden />
-                </summary>
-                <p className="pb-5 text-[15px] leading-relaxed text-[var(--slate)]">{f.a}</p>
-              </details>
-            ))}
-          </div>
+          <FaqList items={faqs} className="mx-auto mt-8 max-w-2xl" />
           <p className="mt-6 text-center text-[14px] text-[var(--slate)]">
-            More in the <Link to="/faqs#build" className="font-medium text-[var(--ink)] underline underline-offset-4">FAQ</Link>
+            More in the <Link to="/faqs#build" className="text-[var(--acc-blue)]">FAQ</Link>
           </p>
         </section>
       ) : null}
 
       {/* Mesa, our free seating chart maker: the next thing hosts need, in one line. */}
       <p className="container-x pb-10 text-center text-[15px] text-[var(--slate)] sm:pb-14">
-        Seating everyone next? <Link to="/tools/seating-chart-maker" className="font-medium text-[var(--ink)] underline underline-offset-4">Mesa</Link>, our free seating chart maker, starts from your RSVPs and seats every family at the right table.
+        Seating everyone next? <Link to="/tools/seating-chart-maker" className="text-link font-medium">Mesa</Link>, our free seating chart maker, starts from your RSVPs and seats every family at the right table.
       </p>
 
       {/* Rather we make it? */}

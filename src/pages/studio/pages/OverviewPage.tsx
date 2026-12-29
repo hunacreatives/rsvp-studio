@@ -337,7 +337,7 @@ function JobAlert() {
             <span className="break-words">{errors[0]}</span>
           </>
         )}
-        <span className="ml-1 whitespace-nowrap underline underline-offset-2">Details</span>
+        <span className="text-link ml-1 whitespace-nowrap">Details</span>
       </span>
     </Link>
   );

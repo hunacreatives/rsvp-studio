@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { NAV_ITEMS, type NavFeature, type NavItem } from "../nav-data";
-import { FAQ_CATEGORIES } from "@/pages/faqs/faq-data";
+import { FAQ_CATEGORIES, faqId } from "@/pages/faqs/faq-data";
 import { lenisRef } from "@/lib/lenis";
 import { supabase } from "@/lib/supabase";
 import AuthModal from "./AuthModal";
@@ -36,7 +36,7 @@ export default function Navbar({
   void forceDark;
 
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const matchesPath = (path: string) => pathname === path || pathname.startsWith(path + "/");
   // Christmas snow on every public page except Build (and its /pickleball theme page), the
   // account screens, and Bunot, which has its own snow in the scene.
@@ -76,6 +76,11 @@ export default function Navbar({
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQ, setSearchQ] = useState("");
   const searchHits = useMemo(() => siteSearch(searchQ), [searchQ]);
+  // Opening the search puts the cursor in it straight away (before paint, so phones raise the keyboard).
+  const searchInput = useRef<HTMLInputElement | null>(null);
+  useLayoutEffect(() => {
+    if (searchOpen) searchInput.current?.focus({ preventScroll: true });
+  }, [searchOpen]);
   const headerRef = useRef<HTMLElement | null>(null);
   const accountRef = useRef<HTMLDivElement | null>(null);
   const [panelTop, setPanelTop] = useState(64);
@@ -205,6 +210,31 @@ export default function Navbar({
   const activeItem: NavItem | undefined = NAV_ITEMS.find(
     (i) => i.label === openMega,
   );
+  // The desktop dropdown opens like apple.com's: it grows out of the bar in the same colour,
+  // and the page behind blurs. It keeps the last item's content while it closes, so the panel
+  // can animate shut instead of vanishing.
+  const megaOpen = !!activeItem?.mega;
+  const lastMegaRef = useRef<NavItem | undefined>(undefined);
+  if (megaOpen) lastMegaRef.current = activeItem;
+  const megaItem = megaOpen ? activeItem : lastMegaRef.current;
+  // The search opens the same way.
+  const panelOpen = megaOpen || searchOpen;
+  const barBg = panelOpen ? "rgba(255,255,249,0.97)" : "rgba(255,255,249,0.9)";
+  // The page blur starts at the header's bottom edge, so the announcement bar above it stays
+  // sharp (it's site chrome like the menu, not page content). Tracked while open, since the
+  // header's position changes as the announcement bar scrolls away.
+  const [blurTop, setBlurTop] = useState(0);
+  useEffect(() => {
+    if (!panelOpen) return;
+    const measure = () => setBlurTop(headerRef.current?.getBoundingClientRect().bottom ?? 0);
+    measure();
+    window.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("resize", measure);
+    return () => {
+      window.removeEventListener("scroll", measure);
+      window.removeEventListener("resize", measure);
+    };
+  }, [panelOpen]);
 
   return (
     <>
@@ -216,12 +246,15 @@ export default function Navbar({
       <div
         className="transition-all duration-300"
         style={{
-          background: "rgba(255,255,249,0.9)",
-          backdropFilter: "blur(14px)",
-          borderBottom: `1px solid ${scrolled ? "var(--line)" : "transparent"}`,
+          background: barBg,
+          backdropFilter: "blur(20px)",
+          borderBottom: `1px solid ${scrolled && !panelOpen ? "var(--line)" : "transparent"}`,
         }}
       >
-        <div className="container-x flex items-center justify-between h-16 md:h-[72px]">
+        {/* Desktop: one evenly spaced row in a centered column (the apple.com way) — the logo,
+            the links and the account side are all items of this row (nav and the right group
+            use `lg:contents`), so the gaps between them are equal. */}
+        <div className="w-full px-6 md:px-10 flex items-center justify-between h-16 md:h-[72px] lg:h-[60px] lg:max-w-[1200px] lg:mx-auto">
           {/* Logo */}
           <a
             href="/"
@@ -235,13 +268,13 @@ export default function Navbar({
             <img
               src={LOGO}
               alt="The RSVP Studio"
-              className="h-9 md:h-10 w-auto"
+              className="h-9 md:h-10 lg:h-9 w-auto"
               style={{ objectFit: "contain" }}
             />
           </a>
 
           {/* Desktop nav */}
-          <nav className="hidden lg:flex items-center gap-4 xl:gap-6 2xl:gap-9">
+          <nav className="hidden lg:contents">
             {NAV_ITEMS.map((item) => {
               const current = isCurrent(item.to, item.activePrefixes);
               // `openMega` only tracks which mega-DROPDOWN is open — for
@@ -257,42 +290,50 @@ export default function Navbar({
                   onMouseEnter={() => {
                     setOpenMega(item.mega ? item.label : null);
                     setHoveredItem(item.label);
-                    if (item.mega) setAccountMenuOpen(false);
+                    if (item.mega) {
+                      setAccountMenuOpen(false);
+                      setSearchOpen(false);
+                    }
                   }}
                   onMouseLeave={() => setHoveredItem(null)}
                   onFocus={() => {
                     setOpenMega(item.mega ? item.label : null);
                     setHoveredItem(item.label);
-                    if (item.mega) setAccountMenuOpen(false);
+                    if (item.mega) {
+                      setAccountMenuOpen(false);
+                      setSearchOpen(false);
+                    }
                   }}
                   onBlur={() => setHoveredItem(null)}
                   onClick={() => go(item.to)}
                   aria-current={current ? "page" : undefined}
-                  className="relative whitespace-nowrap py-2 text-[13px] tracking-wide transition-colors"
+                  className="relative whitespace-nowrap py-2 text-[12.5px] tracking-wide transition-colors"
                   style={{
                     color: highlighted ? "var(--acc-blue)" : "var(--indigo)",
-                    fontWeight: current ? 600 : 500,
+                    fontWeight: 400,
                   }}
                 >
                   {item.label}
-                  {item.badge ? <span className="ml-1.5 hidden min-[1120px]:inline-block rounded-full bg-[#fff1cc] px-1.5 py-[1px] align-[2px] text-[10px] font-semibold uppercase tracking-[0.06em] text-[#8a6a10]">{item.badge}</span> : null}
-                  <span
-                    className="absolute left-0 -bottom-[1px] h-[2px] bg-[var(--acc-blue)] transition-all duration-300"
-                    style={{ width: highlighted ? "100%" : "0%" }}
-                  />
+                  {item.badge ? <span className={`ml-1.5 hidden min-[1120px]:inline-block rounded-full ${pillTone(item.badge)} px-1.5 py-[1px] align-[2px] text-[10px] font-semibold uppercase tracking-[0.06em]`}>{item.badge}</span> : null}
                 </button>
               );
             })}
           </nav>
 
           {/* Right */}
-          <div className="flex items-center gap-1.5 md:gap-4">
+          <div className="flex items-center gap-1.5 md:gap-4 lg:contents">
+            {/* The coordinators' page, as a quiet link before search and Log in (like "Become a host"
+                or "Join as a pro" on other sites): coordinators find it at a glance, couples read past it. */}
+            <button onClick={() => go("/partners")} className="hidden lg:inline-flex min-h-11 items-center whitespace-nowrap text-[12.5px] tracking-wide transition-colors hover:text-[var(--acc-blue)]" style={{ color: "var(--indigo)" }}>
+              Coordinators
+            </button>
             <button
               aria-label="Search"
               aria-expanded={searchOpen}
               onClick={() => {
                 setMobileOpen(false);
                 setAccountMenuOpen(false);
+                setOpenMega(null);
                 setSearchOpen((v) => !v);
               }}
               className="grid place-items-center w-11 h-11 md:w-9 md:h-9 rounded-full transition-colors hover:bg-black/5"
@@ -300,15 +341,8 @@ export default function Navbar({
             >
               <i className="ri-search-line text-lg" />
             </button>
-            {/* The coordinators' page, as a quiet link beside Log in (like "Become a host" or "Join as a
-                pro" on other sites): coordinators find it at a glance, couples read past it. */}
-            <button onClick={() => go("/partners")} className="hidden lg:inline-flex min-h-11 items-center whitespace-nowrap px-2 text-[13px] transition-colors hover:text-[var(--ink)]" style={{ color: "var(--slate)" }}>
-              Coordinators
-            </button>
-            {/* A hairline between it and the account side, so it doesn't read as a second Log in. */}
-            <span className="hidden lg:block h-5 w-px bg-[rgba(0,7,39,0.15)]" aria-hidden />
             {accountName ? (
-              <div ref={accountRef} className="hidden md:block relative">
+              <div ref={accountRef} className="hidden md:block relative lg:-mr-3 xl:-mr-6">
                 <button
                   onClick={() => {
                     setOpenMega(null);
@@ -354,12 +388,12 @@ export default function Navbar({
                 )}
               </div>
             ) : (
-              <button onClick={() => setAuthOpen(true)} className="hidden md:inline-flex min-h-11 items-center whitespace-nowrap px-2 text-[14px] font-medium" style={{ color: "var(--ink)" }}>
+              <button onClick={() => setAuthOpen(true)} className="hidden md:inline-flex min-h-11 items-center whitespace-nowrap px-2 text-[14px] font-medium lg:px-0 lg:-mr-3 xl:-mr-6 lg:text-[12.5px] lg:font-normal lg:tracking-wide transition-colors hover:text-[var(--acc-blue)]" style={{ color: "var(--ink)" }}>
                 Log in
               </button>
             )}
             {/* The main action for a visitor: ask for a quote (logging in is secondary). */}
-            <button onClick={() => go("/enquire#start")} className="hidden md:inline-flex btn btn-primary whitespace-nowrap !px-5 !py-3 !text-[12px] xl:!px-6">
+            <button onClick={() => go("/enquire#start")} className="hidden md:inline-flex btn btn-primary whitespace-nowrap !normal-case !tracking-normal !font-normal !px-5 !py-2.5 !text-[14px] lg:!px-4 lg:!py-[7px] lg:!text-[12.5px] lg:!shadow-none">
               Get a quote
             </button>
             {/* Phones: log in (or open your account) without going through the menu. */}
@@ -398,100 +432,129 @@ export default function Navbar({
             </button>
           </div>
         </div>
-
-        {/* Search drawer */}
-        {searchOpen && (
-          <div
-            data-lenis-prevent
-            className="border-t border-[var(--line)] bg-[var(--warm-white)] max-h-[calc(100dvh-64px)] overflow-y-auto overscroll-contain"
-          >
-            <div className="container-x py-5 md:py-8">
-              <div className="flex items-center gap-3 border-b border-[var(--ink)] pb-3 max-w-2xl">
-                <i className="ri-search-line text-xl text-[var(--slate)]" />
-                <input
-                  autoFocus
-                  value={searchQ}
-                  onChange={(e) => setSearchQ(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && searchHits[0]) go(searchHits[0].to);
-                  }}
-                  placeholder="Search pages and questions — e.g. monogram, price, RSVP"
-                  aria-label="Search The RSVP Studio"
-                  className="w-full bg-transparent outline-none text-lg font-display placeholder:text-[var(--slate)]"
-                />
-              </div>
-              {searchQ.trim() ? (
-                <ul className="mt-4 space-y-1">
-                  {searchHits.map((h) => (
-                    <li key={h.to + h.label}>
-                      <button onClick={() => go(h.to)} className="w-full rounded-lg px-2 py-3 md:py-2 text-left hover:bg-black/5">
-                        <span className="block text-[15px] text-[var(--ink)]">{h.label}</span>
-                        <span className="block text-[12px] text-[var(--slate)]">{h.where}</span>
-                      </button>
-                    </li>
-                  ))}
-                  {!searchHits.length ? (
-                    <li className="px-2 py-2 text-[14px] text-[var(--slate)]">
-                      Nothing found.{" "}
-                      <button onClick={() => go("/faqs#ask")} className="py-2 underline underline-offset-2">Ask us a question</button>
-                    </li>
-                  ) : null}
-                </ul>
-              ) : (
-                <>
-                  <p className="eyebrow mt-6 mb-3">Quick Links</p>
-                  <div className="flex flex-wrap gap-x-6 gap-y-1 md:gap-6">
-                    {[["Services", "/services"], ["Collections", "/collections"], ["Our work", "/portfolio"], ["FAQ", "/faqs"], ["Blog", "/blog"], ["Contact", "/contact"], ["Get a quote", "/enquire#start"]].map(([label, to]) => (
-                      <button key={to} onClick={() => go(to)} className="py-2.5 md:py-0 text-[var(--indigo)] hover:text-[var(--acc-blue)] transition-colors">
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-        )}
       </div>
 
-      {/* Desktop mega panel */}
-      {activeItem?.mega && (
+      {/* Search, as apple.com's: the bar grows taller, one large line to type in with no box or
+          underline, then a small grey label over plain links, each with an arrow. */}
+      <div
+        className="absolute inset-x-0 top-full grid transition-[grid-template-rows] duration-[400ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
+        style={{ gridTemplateRows: searchOpen ? "1fr" : "0fr", pointerEvents: searchOpen ? "auto" : "none" }}
+        inert={!searchOpen}
+      >
+        <div className="overflow-hidden" style={{ background: barBg, backdropFilter: "blur(20px)" }}>
+          <div data-lenis-prevent className="mx-auto max-h-[calc(100dvh-72px)] max-w-[1200px] overflow-y-auto overscroll-contain px-6 pb-10 pt-5 md:px-10 md:pb-[80px] md:pt-9">
+            <label className="flex items-center gap-3">
+              <span className="sr-only">Search RSVP Studio</span>
+              <i className="ri-search-line text-[20px] text-[var(--slate)] md:text-[22px]" aria-hidden />
+              <input
+                ref={searchInput}
+                value={searchQ}
+                onChange={(e) => setSearchQ(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && searchHits[0]) go(searchHits[0].to);
+                }}
+                placeholder="Search RSVP Studio"
+                enterKeyHint="search"
+                autoComplete="off"
+                className="own-focus-ring h-11 min-w-0 flex-1 bg-transparent max-md:!text-[21px] font-semibold tracking-[-0.01em] text-[var(--ink)] outline-none placeholder:text-[var(--slate)] md:text-[24px]"
+              />
+              {searchQ ? (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    setSearchQ("");
+                    searchInput.current?.focus();
+                  }}
+                  className="grid h-11 w-11 shrink-0 place-items-center text-[var(--slate)] transition-colors hover:text-[var(--ink)]"
+                >
+                  <i className="ri-close-circle-fill text-[18px]" aria-hidden />
+                </button>
+              ) : null}
+            </label>
+            <p className="mb-1 mt-5 text-[12px] font-medium leading-[1.33337] text-[var(--slate)] md:mb-[13.5px] md:mt-7">
+              {!searchQ.trim() ? "Quick Links" : searchHits.length ? "Suggested Links" : "Nothing found"}
+            </p>
+            <ul>
+              {(!searchQ.trim() ? QUICK_LINKS : searchHits.length ? searchHits : ASK_LINK).map((h) => (
+                <li key={h.to + h.label}>
+                  <button
+                    onClick={() => go(h.to)}
+                    className="group flex w-full items-baseline gap-2.5 py-2.5 text-left text-[16px] text-[var(--indigo)] transition-colors hover:text-[var(--acc-blue)] md:py-[3.5px] md:text-[12.5px] md:font-light md:leading-[1.33337] md:tracking-wide"
+                  >
+                    <i className="ri-arrow-right-line shrink-0 text-[13px] text-[var(--slate)] transition-colors group-hover:text-[var(--acc-blue)] md:text-[12px]" aria-hidden />
+                    <span>
+                      {h.label}
+                      {h.where ? <span className="ml-2 text-[12px] font-normal text-[var(--slate)]">{h.where}</span> : null}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      {/* Desktop mega panel: the bar's own colour, no border or shadow, so it reads as the bar
+          growing taller. Height animates via the 0fr → 1fr grid-row trick; `inert` keeps the
+          closed panel's links out of the tab order. */}
+      {megaItem?.mega && (
         <div
-          className="hidden lg:block absolute inset-x-0 top-full"
-          onMouseEnter={() => setOpenMega(activeItem.label)}
+          className="hidden lg:grid absolute inset-x-0 top-full transition-[grid-template-rows] duration-[400ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
+          style={{ gridTemplateRows: megaOpen ? "1fr" : "0fr", pointerEvents: megaOpen ? "auto" : "none" }}
+          inert={!megaOpen}
+          onMouseEnter={() => megaOpen && setOpenMega(megaItem.label)}
         >
           <div
-            className="border-y border-[var(--line)] shadow-[0_24px_48px_-24px_rgba(0,7,39,0.18)]"
-            style={{ background: "var(--paper)" }}
+            className="overflow-hidden"
+            style={{ background: barBg, backdropFilter: "blur(20px)" }}
           >
-            <div className="container-x grid grid-cols-12 gap-10 py-12">
-              <div className="col-span-4">
-                <p className="eyebrow">{activeItem.mega.exploreEyebrow}</p>
+            <div key={megaItem.label} className="mega-in mx-auto max-w-[1200px] px-10 grid grid-cols-12 gap-10 pt-10 pb-[84px]">
+              <div className="col-span-3">
+                {/* apple.com sizing: a small grey label, one large link, then small plain links. */}
+                <p className="text-[12px] font-medium text-[var(--slate)]">{megaItem.mega.exploreEyebrow}</p>
                 <button
-                  onClick={() => go(activeItem.mega!.exploreCta.to)}
-                  className="mt-3 font-display text-2xl font-semibold text-[var(--ink)] hover:text-[var(--acc-blue)] transition-colors text-left"
+                  onClick={() => go(megaItem.mega!.exploreCta.to)}
+                  className="mt-2.5 font-display text-[21px] leading-tight font-semibold text-[var(--ink)] hover:text-[var(--acc-blue)] transition-colors text-left"
                 >
-                  {activeItem.mega.exploreCta.label}
+                  {megaItem.mega.exploreCta.label}
                 </button>
-                {activeItem.mega.feature ? <MegaFeature f={activeItem.mega.feature} go={go} /> : null}
+                {megaItem.mega.feature ? <MegaFeature f={megaItem.mega.feature} go={go} /> : null}
               </div>
-              <div className="col-span-8 grid sm:grid-cols-2 gap-x-10 gap-y-8">
-                {activeItem.mega.groups.map((group) => (
+              {/* Columns of links, spaced as apple.com's menus: each column as wide as its links, the same 48px after each (32px on smaller laptops), so a column of short
+                  links (Occasions) doesn't leave a wide empty space;
+                  links 24px apart line to line; 17px from a heading to its first link. A group marked
+                  `below` stacks under the one before it, in the same column, instead of starting its own. */}
+              {(() => {
+                const cols: (typeof megaItem.mega.groups)[] = [];
+                for (const g of megaItem.mega.groups) {
+                  if (g.below && cols.length) cols[cols.length - 1].push(g);
+                  else cols.push([g]);
+                }
+                return (
+              <div className="col-span-9 flex gap-x-8 xl:gap-x-12">
+                {cols.map((col) => (
+                  // a group under another starts a little lower, under the one above it
+                  <div key={col[0].title} className="flex flex-col">
+                {col.map((group, gi) => (
                   <div key={group.title}>
-                    <p className="eyebrow mb-4">{group.title}</p>
-                    <ul className="space-y-3">
+                    {gi ? <div aria-hidden className="h-[18px]" /> : null}
+                    <p className="mb-[17px] text-[12px] leading-[1.33337] font-medium text-[var(--slate)]">{group.title}{group.badge ? <span className={`ml-1.5 inline-block rounded-full ${pillTone(group.badge)} px-1.5 py-[1px] align-[1px] text-[10px] leading-none font-semibold uppercase tracking-[0.06em]`}>{group.badge}</span> : null}</p>
+                    <ul className="flex flex-col gap-[7px]">
                       {group.links.map((l) => {
-                        // The page you're on shows in blue (only exact pages: "/services" alone isn't a link here).
-                        const here = l.to.split("#")[0] !== "/" && isCurrent(l.to);
+                        // The link you're on shows in blue: the same page and the same #section, exactly
+                        // (on /portfolio#monogram only Monogram, not every /portfolio link).
+                        const [lp, lh = ""] = l.to.split("#");
+                        const here = lp !== "/" && pathname === lp && hash === (lh ? `#${lh}` : "");
                         return (
-                          <li key={l.label}>
+                          <li key={l.label} className={l.gapBefore ? "mt-3" : undefined}>
                             <button
                               onClick={() => go(l.to)}
                               aria-current={here ? "page" : undefined}
-                              className={`text-[15px] transition-colors text-left hover:text-[var(--acc-blue)] ${here ? "font-semibold text-[var(--acc-blue)]" : "text-[var(--indigo)]"}`}
+                              className={`block whitespace-nowrap text-[12.5px] leading-[1.33337] font-light tracking-wide transition-colors text-left hover:text-[var(--acc-blue)] ${here ? "text-[var(--acc-blue)]" : "text-[var(--indigo)]"}`}
                             >
                               {l.label}
-                              {l.badge ? <span className="ml-1.5 inline-block rounded-full bg-[#fff1cc] px-1.5 py-[1px] align-[2px] text-[10px] font-semibold uppercase tracking-[0.06em] text-[#8a6a10]">{l.badge}</span> : null}
+                              {l.badge ? <span className={`ml-1.5 inline-block rounded-full ${pillTone(l.badge)} px-1.5 py-[1px] align-[2px] text-[10px] font-semibold uppercase tracking-[0.06em]`}>{l.badge}</span> : null}
                             </button>
                           </li>
                         );
@@ -499,7 +562,11 @@ export default function Navbar({
                     </ul>
                   </div>
                 ))}
+                  </div>
+                ))}
               </div>
+                );
+              })()}
             </div>
           </div>
         </div>
@@ -534,7 +601,7 @@ export default function Navbar({
                       }
                     >
                       {item.label}
-                      {item.badge ? <span className="ml-1.5 inline-block rounded-full bg-[#fff1cc] px-1.5 py-[1px] align-[2px] text-[10px] font-semibold uppercase tracking-[0.06em] text-[#8a6a10]">{item.badge}</span> : null}
+                      {item.badge ? <span className={`ml-1.5 inline-block rounded-full ${pillTone(item.badge)} px-1.5 py-[1px] align-[2px] text-[10px] font-semibold uppercase tracking-[0.06em]`}>{item.badge}</span> : null}
                     </span>
                     {item.mega && (
                       <i
@@ -555,16 +622,16 @@ export default function Navbar({
                       {item.mega.feature ? <MegaFeature f={item.mega.feature} go={go} compact /> : null}
                       {item.mega.groups.map((group) => (
                         <div key={group.title}>
-                          <p className="eyebrow mb-1">{group.title}</p>
+                          <p className="eyebrow mb-1">{group.title}{group.badge ? <span className={`ml-1.5 inline-block rounded-full ${pillTone(group.badge)} px-1.5 py-[1px] align-[1px] text-[10px] leading-none font-semibold uppercase tracking-[0.06em]`}>{group.badge}</span> : null}</p>
                           <ul>
                             {group.links.map((l) => (
-                              <li key={l.label}>
+                              <li key={l.label} className={l.gapBefore ? "mt-3" : undefined}>
                                 <button
                                   onClick={() => go(l.to)}
                                   className="block w-full py-2.5 text-[16px] text-[var(--indigo)] text-left"
                                 >
                                   {l.label}
-                                  {l.badge ? <span className="ml-1.5 inline-block rounded-full bg-[#fff1cc] px-1.5 py-[1px] align-[2px] text-[10px] font-semibold uppercase tracking-[0.06em] text-[#8a6a10]">{l.badge}</span> : null}
+                                  {l.badge ? <span className={`ml-1.5 inline-block rounded-full ${pillTone(l.badge)} px-1.5 py-[1px] align-[2px] text-[10px] font-semibold uppercase tracking-[0.06em]`}>{l.badge}</span> : null}
                                 </button>
                               </li>
                             ))}
@@ -624,6 +691,23 @@ export default function Navbar({
         initialEmail={authPreset?.email}
       />
     </header>
+    {/* While a dropdown is open the page behind blurs and dims a touch (apple.com). It sits just
+        under the header. For a dropdown it never takes clicks (moving the mouse onto it leaves the
+        header, which closes the dropdown); for the search, a click on it closes the search. `visibility` waits for the fade-out, then stops the blur rendering. */}
+    <div
+      aria-hidden
+      onClick={() => setSearchOpen(false)}
+      className={`fixed inset-x-0 bottom-0 z-40 motion-reduce:transition-none ${searchOpen ? "block" : "hidden pointer-events-none lg:block"}`}
+      style={{
+        top: blurTop,
+        background: "rgba(0,7,39,0.12)",
+        backdropFilter: "blur(10px)",
+        WebkitBackdropFilter: "blur(10px)",
+        opacity: panelOpen ? 1 : 0,
+        visibility: panelOpen ? "visible" : "hidden",
+        transition: panelOpen ? "opacity 300ms ease" : "opacity 300ms ease, visibility 0s linear 300ms",
+      }}
+    />
     {snow && <Snowfall />}
     </>
   );
@@ -635,15 +719,26 @@ const SEARCH_INDEX = [
     { label: i.label, to: i.to, where: "Page", text: i.label },
     ...(i.mega?.groups ?? []).flatMap((g) => g.links.map((l) => ({ label: l.label, to: l.to, where: `${i.label} · ${g.title}`, text: `${l.label} ${g.title} ${i.label}` }))),
   ]),
-  ...FAQ_CATEGORIES.flatMap((c) => c.items.map((it) => ({ label: it.q, to: `/faqs#${c.slug}`, where: `FAQ · ${c.category}`, text: `${it.q} ${it.a}` }))),
+  ...FAQ_CATEGORIES.flatMap((c) => c.items.map((it) => ({ label: it.q, to: `/faqs#${faqId(it.q)}`, where: `FAQ · ${c.category}`, text: `${it.q} ${it.a}` }))),
   // words people search with that the pages don't use
   { label: "Prices: Build Your Website", to: "/build#pricing", where: "Page", text: "price prices pricing cost costs how much fee fees peso premium free plan plans" },
   { label: "Get a quote", to: "/enquire#start", where: "Page", text: "price prices pricing cost quote how much package packages custom invitation" },
-  { label: "Mesa: free seating charts", to: "/tools/seating-chart-maker", where: "Page", text: "seating chart table plan seat guests mesa" },
-  ...(quizOpen() ? [{ label: "New Year Quiz: who will you be?", to: "/2027", where: "Page", text: "2027 quiz new year character personality test match letter date friend january" }] : []),
+  { label: "Mesa: Seating Charts", to: "/tools/seating-chart-maker", where: "Page", text: "seating chart table plan seat guests mesa" },
+  ...(quizOpen() ? [{ label: "New Year Quiz: Who Will You Be?", to: "/2027", where: "Page", text: "2027 quiz new year character personality test match letter date friend january" }] : []),
   { label: "Pamasko: Christmas gift tree", to: "/pamasko", where: "Page", text: "pamasko christmas tree gift gifts message letter story instagram facebook pasko noche buena midnight" },
-  { label: "Bunot: monito monita draw", to: "/tools/bunot", where: "Page", text: "bunot bunutan monito monita manito manita kris kringle secret santa exchange gift christmas party draw names white elephant" },
+  { label: "Bunot: Monito Monita Draw", to: "/tools/bunot", where: "Page", text: "bunot bunutan monito monita manito manita kris kringle secret santa exchange gift christmas party draw names white elephant" },
 ];
+type SearchLink = { label: string; to: string; where?: string };
+const QUICK_LINKS: SearchLink[] = [
+  { label: "Services", to: "/services" },
+  { label: "Collections", to: "/collections" },
+  { label: "Our work", to: "/portfolio" },
+  { label: "FAQ", to: "/faqs" },
+  { label: "Blog", to: "/blog" },
+  { label: "Contact", to: "/contact" },
+  { label: "Get a quote", to: "/enquire#start" },
+];
+const ASK_LINK: SearchLink[] = [{ label: "Ask us a question", to: "/faqs#ask" }];
 function siteSearch(q: string) {
   const words = q.toLowerCase().split(/\s+/).filter((w) => w.length > 1);
   if (!words.length) return [];
@@ -659,19 +754,40 @@ function siteSearch(q: string) {
     .slice(0, 7);
 }
 
-/** A featured collection in a menu: its real invitations as three small phone screens, then its name. */
+/** A featured collection in a menu: its real invitations as three small phone screens, then its name.
+ *  With one picture (a featured site), that picture wide instead. */
+// Menu tags: FREE in a soft mint green, anything else (NEW) in the yellow.
+const pillTone = (label: string) =>
+  label.toLowerCase() === "free" ? "bg-[#dcf5e4] text-[#2f7d52]" : "bg-[#fff1cc] text-[#8a6a10]";
+
 function MegaFeature({ f, go, compact = false }: { f: NavFeature; go: (to: string) => void; compact?: boolean }) {
   return (
-    <button type="button" onClick={() => go(f.to)} className={`group block text-left ${compact ? "mt-4 mb-2 w-full" : "mt-8 w-full max-w-[300px]"}`}>
+    <button type="button" onClick={() => go(f.to)} className={`group block text-left ${compact ? "mt-4 mb-2 w-full" : "mt-7 w-full max-w-[240px]"}`}>
       <span className={`flex ${compact ? "gap-2" : "gap-2.5"}`}>
-        {f.images.map((im) => (
-          <span key={im.src} className={`block overflow-hidden bg-[var(--warm-white)] shadow-[0_14px_28px_-18px_rgba(0,7,39,0.35)] ${compact ? "w-[64px] rounded-[10px]" : "w-1/3 rounded-[12px]"}`}>
-            <img src={im.src} alt={im.alt} loading="lazy" className="block aspect-[9/16] w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
-          </span>
-        ))}
+        {f.images.map((im) => {
+          const wide = f.images.length === 1;
+          return (
+            <span
+              key={im.src}
+              className={`block overflow-hidden bg-[var(--warm-white)] shadow-[0_14px_28px_-18px_rgba(0,7,39,0.35)] ${
+                wide ? (compact ? "w-[220px] rounded-[10px]" : "w-full rounded-[12px]") : compact ? "w-[64px] rounded-[10px]" : "w-1/3 rounded-[12px]"
+              }`}
+            >
+              <img
+                src={im.src}
+                alt={im.alt}
+                loading="lazy"
+                className={`block w-full object-cover transition-transform duration-500 group-hover:scale-[1.04] ${wide ? "aspect-[16/10]" : "aspect-[9/16]"}`}
+              />
+            </span>
+          );
+        })}
       </span>
-      <span className="mt-3 block text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--slate)]">{f.eyebrow}</span>
-      <span className="mt-1 block font-display text-lg font-semibold text-[var(--ink)] transition-colors group-hover:text-[var(--acc-blue)]">{f.title} →</span>
+      <span className={`mt-3 block text-[var(--slate)] ${compact ? "text-[11px] font-semibold uppercase tracking-[0.16em]" : "text-[12px]"}`}>{f.eyebrow}</span>
+      <span className={`mt-1 block font-display font-semibold ${compact ? "text-lg" : "text-[15px]"} text-[var(--ink)] transition-colors group-hover:text-[var(--acc-blue)]`}>
+        {f.title}
+        <i className="ri-arrow-right-s-line ml-0.5 inline-block align-[-0.12em] font-normal transition-transform group-hover:translate-x-0.5" aria-hidden />
+      </span>
     </button>
   );
 }

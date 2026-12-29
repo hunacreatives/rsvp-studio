@@ -83,7 +83,7 @@ export default function SaveTheDateCard({ project }: { project: Project }) {
               {stats.signups ? (
                 <>
                   {" · "}
-                  <Link to={`/account/projects/${project.id}?tab=guests`} className="font-medium text-[var(--acc-blue)] hover:underline">
+                  <Link to={`/account/projects/${project.id}?tab=guests`} className="text-link font-medium">
                     See them in your invite list
                   </Link>
                 </>
@@ -97,7 +97,7 @@ export default function SaveTheDateCard({ project }: { project: Project }) {
         <>
           <div className="mt-6 flex flex-wrap items-center gap-3 rounded-2xl bg-[var(--paper)] px-4 py-3">
             <i className="ri-link text-[var(--slate)]" />
-            <a href={url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 break-all text-[14px] text-[var(--acc-blue)] hover:underline sm:flex-none sm:truncate">
+            <a href={url} target="_blank" rel="noreferrer" className="text-link min-w-0 flex-1 break-all text-[14px] sm:flex-none sm:truncate">
               {url}
             </a>
             <PillButton className="ml-auto" onClick={() => navigator.clipboard?.writeText(url)}>

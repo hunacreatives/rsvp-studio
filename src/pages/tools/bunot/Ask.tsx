@@ -62,7 +62,7 @@ function Sheet({ q, close }: { q: Q; close: (v: string | true | null) => void })
         }}
       >
         <h2 className="font-display text-[20px] font-semibold text-[var(--ink)]">{q.title}</h2>
-        {q.body ? <p className="mt-2 text-[15px] leading-[1.5] text-[var(--slate)]">{q.body}</p> : null}
+        {q.body ? <p className="mt-2 text-[15px] leading-relaxed text-[var(--slate)]">{q.body}</p> : null}
         {q.node ? <div className="mt-4 max-h-[46vh] overflow-y-auto">{q.node}</div> : null}
         {q.text !== undefined ? <textarea className="bn-textarea mt-4 w-full" rows={5} readOnly value={q.text} onFocus={(e) => e.currentTarget.select()} autoFocus aria-label="Text to copy" /> : null}
         {q.input !== undefined ? <input ref={box} className="bn-input mt-4 w-full" value={text} maxLength={60} onChange={(e) => setText(e.target.value)} aria-label={q.title} /> : null}

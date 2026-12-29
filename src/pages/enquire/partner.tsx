@@ -6,10 +6,12 @@ import AnnouncementBar from "@/pages/home/components/AnnouncementBar";
 import Navbar from "@/pages/home/components/Navbar";
 import FooterSection from "@/pages/home/components/FooterSection";
 import { Reveal } from "@/lib/Reveal";
+import FeatureIcon, { FeatureIconStyles, type FeatureIconName } from "@/pages/home/components/FeatureIcon";
 import { CharacterTrio } from "@/components/CharacterLoader";
 import { PARTNER_TIERS } from "@/pages/partners/tiers";
 import { trackEvent } from "@/lib/analytics";
 import { useVisitor } from "@/pages/partners/visitor";
+import DeskDemo from "@/pages/partners/DeskDemo";
 import TierCards from "@/pages/partners/TierCards";
 import { ApplyForm } from "@/pages/partners/apply";
 
@@ -35,19 +37,19 @@ const RATES = PARTNER_TIERS.map((t) =>
     : `${t.rate}% from your first paying client`,
 ).join(", ");
 
-const PERKS = [
+const PERKS: { icon: FeatureIconName; title: string; desc: string }[] = [
   {
-    icon: "ri-team-line",
+    icon: "guests",
     title: "Every client in one place",
     desc: "Who’s replied, what isn’t live yet and what’s next, with this week’s events first.",
   },
   {
-    icon: "ri-key-2-line",
+    icon: "key",
     title: "Set it up, then hand it over",
     desc: "Build their website and guest list. When it’s ready, send it to your client. They pay, and you stay on as their coordinator.",
   },
   {
-    icon: "ri-gift-line",
+    icon: "gift",
     title: "Free for coordinators",
     desc: "Up to 10 clients at a time before you hand them over.",
   },
@@ -105,7 +107,7 @@ export default function PartnerInquiry() {
       <Navbar />
 
       <main style={{ background: "var(--warm-white)" }}>
-        <section className="pb-4 pt-16 text-center md:pt-28">
+        <section className="pb-4 pt-6 md:pt-10 text-center">
           <div className="container-x mx-auto max-w-3xl">
             {forCreators ? <p className="eyebrow">{invite ? (to ? `${to}, you’re invited` : "You’re invited") : "Creator program"}</p> : null}
             <h1
@@ -118,7 +120,7 @@ export default function PartnerInquiry() {
                   ? "Share your code. Earn up to 20%."
                   : "For coordinators"}
             </h1>
-            <p className="mx-auto mt-5 max-w-xl text-balance text-[var(--slate)] md:text-[17px]">
+            <p className="mx-auto mt-5 max-w-xl text-balance text-[var(--slate)] text-[15px] leading-body md:text-[18px] md:tracking-body">
               {forCreators ? (
                 `For creators, venues and vendors who send couples our way. The people you send get 10% off their event website or package, and you earn ${RATES}.`
               ) : (
@@ -129,7 +131,8 @@ export default function PartnerInquiry() {
                 </>
               )}
             </p>
-            <div className="mt-7">
+            {/* The button, with the other audience’s link beside it (under it on phones). */}
+            <div className="mt-7 flex flex-col items-center justify-center gap-x-6 gap-y-2 sm:flex-row">
               <button
                 type="button"
                 onClick={
@@ -139,29 +142,27 @@ export default function PartnerInquiry() {
                       : toForm
                     : startCoordinator
                 }
-                className="btn btn-primary"
+                className="btn btn-primary !px-5 !py-[9px] !text-[14px] !font-normal !normal-case !tracking-normal !shadow-none"
               >
                 {forCreators ? applyLabel : coordinatorLabel}
               </button>
-            </div>
-            {/* (the invitation keeps to the one thing: applying) */}
-            {invite ? null : <p className="mt-4 text-[14px] text-[var(--slate)]">
-              {forCreators ? (
+              {/* (the invitation keeps to the one thing: applying) */}
+              {invite ? null : forCreators ? (
                 <Link
                   to="/partners"
-                  className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-[var(--ink)]"
+                  className="text-link inline-flex min-h-11 items-center whitespace-nowrap text-[14px]"
                 >
                   Coordinator? See what you get
                 </Link>
               ) : (
                 <Link
                   to="/partners?type=creator"
-                  className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-[var(--ink)]"
+                  className="text-link inline-flex min-h-11 items-center whitespace-nowrap text-[14px]"
                 >
                   Creator or influencer? See the creator program
                 </Link>
               )}
-            </p>}
+            </div>
             {forCreators ? (
               <CharacterTrio className="mx-auto mt-8 w-[200px] md:w-[240px]" />
             ) : null}
@@ -188,7 +189,7 @@ export default function PartnerInquiry() {
                     </p>
                     <Link
                       to="/account/partner"
-                      className="btn btn-primary mt-6 inline-flex"
+                      className="btn btn-primary mt-6 inline-flex !px-5 !py-[9px] !text-[14px] !font-normal !normal-case !tracking-normal !shadow-none"
                     >
                       Open your partner dashboard
                     </Link>
@@ -240,13 +241,11 @@ export default function PartnerInquiry() {
                 <h2 className="font-display text-[1.6rem] font-semibold text-[var(--ink)] md:text-[1.9rem] lg:col-start-1 lg:row-start-1">
                   What you get
                 </h2>
+                <FeatureIconStyles />
                 <ul className="divide-y divide-[var(--line)] lg:col-start-1 lg:row-start-2">
-                  {PERKS.map((p) => (
+                  {PERKS.map((p, i) => (
                     <li key={p.title} className="flex gap-4 py-5">
-                      <i
-                        className={`${p.icon} mt-0.5 shrink-0 text-[24px] text-[var(--acc-blue)]`}
-                        aria-hidden
-                      />
+                      <FeatureIcon name={p.icon} delay={i * 0.35} className="shrink-0 text-[36px]" />
                       <div className="min-w-0">
                         <p className="font-semibold text-[var(--ink)]">
                           {p.title}
@@ -259,15 +258,7 @@ export default function PartnerInquiry() {
                   ))}
                 </ul>
                 <Reveal className="order-first mb-4 lg:order-none lg:col-start-2 lg:row-start-2 lg:mb-0 lg:self-center">
-                  {/* A real capture of the coordinator dashboard (sample clients), not a mock-up. */}
-                  <img
-                    src="/partners/desk.webp"
-                    alt="The coordinator dashboard: every client, this week’s first, with replies and what’s next for each"
-                    width={2264}
-                    height={1402}
-                    loading="lazy"
-                    className="w-full rounded-[22px] border border-[rgba(0,7,39,0.1)] bg-white shadow-[0_18px_50px_-30px_rgba(0,7,39,0.35)]"
-                  />
+                  <DeskDemo />
                 </Reveal>
               </div>
             </section>
@@ -281,8 +272,8 @@ export default function PartnerInquiry() {
                   </h2>
                   <p className="mt-2 text-[15px] leading-relaxed text-[var(--slate)] md:text-[16px]">
                     Your clients get 10% off with your code, and your share
-                    grows as more of them book. Apply from your dashboard once
-                    you’re set&nbsp;up.
+                    grows as more of them book.{" "}
+                    <span className="block">Apply from your dashboard once you’re set&nbsp;up.</span>
                   </p>
                 </div>
                 <div className="mt-8">
@@ -292,7 +283,7 @@ export default function PartnerInquiry() {
                   <button
                     type="button"
                     onClick={startCoordinator}
-                    className="btn btn-primary"
+                    className="btn btn-primary !px-5 !py-[9px] !text-[14px] !font-normal !normal-case !tracking-normal !shadow-none"
                   >
                     {coordinatorLabel}
                   </button>
@@ -300,7 +291,7 @@ export default function PartnerInquiry() {
                     Venue or vendor?{" "}
                     <Link
                       to="/partners?type=creator"
-                      className="underline underline-offset-4 hover:text-[var(--ink)]"
+                      className="text-link"
                     >
                       See the creator program
                     </Link>

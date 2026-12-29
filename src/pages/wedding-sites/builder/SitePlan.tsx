@@ -110,7 +110,7 @@ export function PlanBadge({ plan, onUpgrade }: { plan: SitePlan | null; onUpgrad
     <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--slate)" }}>
       Free plan
       {plan.upgradeCentavos > 0 ? (
-        <button onClick={onUpgrade} style={{ fontSize: 12, fontWeight: 600, color: "var(--acc-blue)", background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>
+        <button className="text-link" onClick={onUpgrade} style={{ fontSize: 12, fontWeight: 600, background: "none", border: "none", padding: 0, cursor: "pointer" }}>
           Upgrade · {peso(plan.upgradeCentavos)}
         </button>
       ) : null}
@@ -130,7 +130,7 @@ export function UpgradeDialog({ flow, plan, onSettings }: { flow: ReturnType<typ
         ) : step.kind === "offer" ? (
           <>
             <h2 style={{ margin: 0, fontSize: 22, fontWeight: 600 }}>Upgrade to Premium</h2>
-            <ul style={{ margin: "14px 0 0", paddingLeft: 20, fontSize: 15, lineHeight: 1.7, color: "#55556a" }}>
+            <ul style={{ margin: "14px 0 0", paddingLeft: 20, fontSize: 15, lineHeight: 1.47, color: "#55556a" }}>
               {PREMIUM_PERKS.map((p) => (
                 <li key={p}>{p}</li>
               ))}
@@ -183,7 +183,7 @@ export function UpgradeDialog({ flow, plan, onSettings }: { flow: ReturnType<typ
           </>
         ) : (
           <>
-            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6 }}>{step.text}</p>
+            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.47 }}>{step.text}</p>
             <button onClick={flow.close} style={{ ...btn(false), marginTop: 18 }}>
               OK
             </button>
@@ -194,7 +194,7 @@ export function UpgradeDialog({ flow, plan, onSettings }: { flow: ReturnType<typ
   );
 }
 
-const perkList: React.CSSProperties = { margin: 0, paddingLeft: 20, fontSize: 15, lineHeight: 1.7, color: "#55556a" };
+const perkList: React.CSSProperties = { margin: 0, paddingLeft: 20, fontSize: 15, lineHeight: 1.47, color: "#55556a" };
 
 function btn(primary: boolean): React.CSSProperties {
   return {

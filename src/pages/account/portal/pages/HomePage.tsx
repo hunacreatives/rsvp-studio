@@ -71,7 +71,7 @@ export default function HomePage() {
           <SectionTitle
             action={
               projects.length > 5 ? (
-                <button onClick={() => navigate("/account/projects")} className="inline-flex min-h-[44px] items-center text-[14px] font-medium text-[var(--acc-blue)] hover:underline md:min-h-0">
+                <button onClick={() => navigate("/account/projects")} className="text-link inline-flex min-h-[44px] items-center text-[14px] font-medium md:min-h-0">
                   All {projects.length} events →
                 </button>
               ) : undefined

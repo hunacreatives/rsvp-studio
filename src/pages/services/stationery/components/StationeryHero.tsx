@@ -17,13 +17,13 @@ type Spot = { x: number; y: number; w: number; z: number; rot: number };
 type Piece = { src: string; wide: Spot; phone: Spot; drift: number; depth: number; float: number };
 const PIECES: Piece[] = [
   { src: "/services/stationery/hero-sun-lucia.webp", wide: { x: 0, y: 61.19, w: 31.9, z: 2, rot: -10 }, phone: { x: 60.7, y: 65.1, w: 34.97, z: 5, rot: 18.8 }, drift: 7, depth: 1.3, float: 6.5 },
-  { src: "/services/stationery/hero-hibiscus-daniela.webp", wide: { x: 2.16, y: 7.01, w: 24.14, z: 1, rot: -6 }, phone: { x: 4.16, y: 6.82, w: 31.68, z: 2, rot: -6.7 }, drift: -6, depth: 0.6, float: 7 },
+  { src: "/services/stationery/hero-arch-daniela.webp", wide: { x: 2.16, y: 7.01, w: 24.14, z: 1, rot: -6 }, phone: { x: 4.16, y: 6.82, w: 31.68, z: 2, rot: -6.7 }, drift: -6, depth: 0.6, float: 7 },
   { src: "/services/stationery/hero-orchid-isabella.webp", wide: { x: 19.18, y: 14.05, w: 32.33, z: 3, rot: 12 }, phone: { x: 21.56, y: 10.86, w: 42.99, z: 3, rot: 19.1 }, drift: -5, depth: 0.8, float: 8 },
   { src: "/services/stationery/hero-tassel-alessandra.webp", wide: { x: 24.57, y: 42.95, w: 17.24, z: 4, rot: 5 }, phone: { x: 12.77, y: 41.95, w: 21.49, z: 9, rot: -8.4 }, drift: 6, depth: 1.2, float: 7.5 },
   { src: "/services/stationery/hero-fan-natalia.webp", wide: { x: 40.3, y: 16.41, w: 29.74, z: 5, rot: 4 }, phone: { x: 41.85, y: 15.05, w: 36.26, z: 10, rot: 7.8 }, drift: -6, depth: 1.4, float: 6 },
   { src: "/services/stationery/hero-lace-camille.webp", wide: { x: 34.91, y: 46.86, w: 33.62, z: 7, rot: -3 }, phone: { x: 29.83, y: 36.59, w: 43.15, z: 1, rot: 0 }, drift: -4, depth: 0.4, float: 9 },
   { src: "/services/stationery/hero-heart-sofia.webp", wide: { x: 62.07, y: 14.23, w: 22.41, z: 8, rot: 8 }, phone: { x: 61.63, y: 3.92, w: 24.51, z: 4, rot: 9.4 }, drift: 5, depth: 0.9, float: 6 },
-  { src: "/services/stationery/hero-shore-andrea.webp", wide: { x: 57.54, y: 51.04, w: 28.02, z: 6, rot: 6 }, phone: { x: 29.76, y: 68.22, w: 32.41, z: 7, rot: 3.9 }, drift: -8, depth: 1.1, float: 5.5 },
+  { src: "/services/stationery/hero-shell-andrea.webp", wide: { x: 58.7, y: 51.04, w: 28.02, z: 6, rot: 6 }, phone: { x: 29.76, y: 68.22, w: 32.41, z: 7, rot: 3.9 }, drift: -8, depth: 1.1, float: 5.5 },
   { src: "/services/stationery/hero-diamond-bianca.webp", wide: { x: 79.09, y: 11.9, w: 19.4, z: 9, rot: 9 }, phone: { x: 64.25, y: 25.33, w: 23.56, z: 6, rot: 11.1 }, drift: 6, depth: 0.9, float: 7 },
   { src: "/services/stationery/hero-orchid-gabriela.webp", wide: { x: 77.16, y: 54.08, w: 22.41, z: 10, rot: -6 }, phone: { x: 54.34, y: 55.91, w: 24.52, z: 8, rot: 0 }, drift: 10, depth: 1.5, float: 5 },
 ];
@@ -106,17 +106,17 @@ export default function StationeryHero() {
   return (
     <section
       ref={root}
-      className="relative overflow-hidden pt-16 md:pt-28 pb-8"
+      className="relative overflow-hidden pt-6 md:pt-10 pb-8"
       style={{ background: "var(--warm-white)" }}
     >
       <div className="container-x relative z-10 text-center">
         <h1
           className="font-display font-semibold leading-[1.1] tracking-[-0.02em] text-[var(--ink)]"
-          style={{ fontSize: "clamp(2.4rem, 5vw, 3.6rem)" }}
+          style={{ fontSize: "clamp(2.125rem, 4.5vw, 3.25rem)" }}
         >
           Stationery Design
         </h1>
-        <p className="mt-3 text-lg md:text-xl text-[var(--slate)]">
+        <p className="mt-3 text-[var(--slate)] text-[15px] leading-body md:text-[18px] md:tracking-body">
           Every detail, thoughtfully considered.
         </p>
       </div>

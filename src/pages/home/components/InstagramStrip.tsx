@@ -33,7 +33,7 @@ export default function InstagramStrip() {
   const posts: (IgPost | null)[] = loaded ? loaded.slice(0, SHOW) : Array.from({ length: SHOW }, () => null);
 
   return (
-    <section className="py-20 md:py-24" style={{ background: "var(--warm-white)" }}>
+    <section className="py-10 md:py-14" style={{ background: "var(--tile-bg, var(--warm-white))" }}>
       <div className="container-x text-center">
         <Reveal as="p" className="eyebrow flex items-center justify-center gap-2 !tracking-[0.12em] sm:!tracking-[0.18em]">
           <i className="ri-instagram-line text-base" />
@@ -44,7 +44,7 @@ export default function InstagramStrip() {
             href={IG_PROFILE.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-1.5 inline-block py-1.5 font-display text-2xl md:text-3xl font-semibold tracking-[-0.01em] text-[var(--ink)] hover:text-[var(--acc-blue)] transition-colors"
+            className="text-link mt-1.5 inline-block py-1.5 font-display text-2xl md:text-3xl font-semibold tracking-[-0.01em]"
           >
             @{IG_PROFILE.handle}
           </a>
@@ -84,7 +84,7 @@ export default function InstagramStrip() {
           href={IG_PROFILE.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="btn btn-ghost"
+          className="btn btn-ghost !px-5 !py-[9px] !text-[14px] !font-normal !normal-case !tracking-normal !shadow-none"
         >
           View Profile
         </a>

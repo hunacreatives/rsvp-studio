@@ -1,3 +1,4 @@
+import { RichText } from "@/components/FaqList";
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -84,7 +85,7 @@ export default function ContactSupportPage() {
         <InfoTile icon="ri-chat-3-line" title="Average Response Time" divider>{SUPPORT.responseTime}</InfoTile>
         <InfoTile icon="ri-mail-line" title="Prefer Email?" divider>
           You can also reach us at{" "}
-          <a href={`mailto:${SUPPORT.email}`} className="break-all py-2 text-[var(--ink)] hover:underline md:py-0">{SUPPORT.email}</a>
+          <a href={`mailto:${SUPPORT.email}`} className="text-link break-all py-2 md:py-0">{SUPPORT.email}</a>
         </InfoTile>
       </div>
 
@@ -108,11 +109,11 @@ export default function ContactSupportPage() {
                   {suggestions.map((qa) => (
                     <details key={qa.q} className="py-2 text-[14px] md:text-[13px]">
                       <summary className="cursor-pointer py-1.5 text-[var(--ink)] md:py-0">{qa.q}</summary>
-                      <p className="mt-1.5 leading-relaxed text-[var(--slate)]">{qa.a}</p>
+                      <p className="mt-1.5 whitespace-pre-line leading-relaxed text-[var(--slate)]"><RichText text={qa.a} strong={qa.strong} links={qa.links} /></p>
                     </details>
                   ))}
                 </div>
-                <Link to={`/account/help?topic=${helpTopic!.slug}`} className="mt-1 inline-flex min-h-[44px] items-center text-[13px] text-[var(--acc-blue)] hover:underline md:min-h-0 md:text-[12px]">
+                <Link to={`/account/help?topic=${helpTopic!.slug}`} className="text-link mt-1 inline-flex min-h-[44px] items-center text-[13px] md:min-h-0 md:text-[12px]">
                   More about {helpTopic!.title.toLowerCase()} →
                 </Link>
               </div>
@@ -163,7 +164,7 @@ export default function ContactSupportPage() {
           </PrimaryButton>
           <p className="mt-3 text-[13px] leading-relaxed text-[var(--slate)] md:text-[12px]">
             We reply within 1 business day ({SUPPORT.hours}). Event in the next 7 days? Also message us on{" "}
-            <a href={SUPPORT.instagramUrl} target="_blank" rel="noreferrer" className="py-1.5 text-[var(--acc-blue)] hover:underline">
+            <a href={SUPPORT.instagramUrl} target="_blank" rel="noreferrer" className="text-link py-1.5">
               Instagram {SUPPORT.instagram}
             </a>
             .
@@ -186,7 +187,7 @@ export default function ContactSupportPage() {
               </Link>
             ))}
           </div>
-          <Link to="/account/help" className="mt-3 inline-flex min-h-[44px] items-center text-[16px] text-[var(--acc-blue)] hover:underline">
+          <Link to="/account/help" className="text-link mt-3 inline-flex min-h-[44px] items-center text-[16px]">
             Browse All Help Articles →
           </Link>
         </aside>

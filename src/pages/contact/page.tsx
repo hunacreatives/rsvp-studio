@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase";
 import AnnouncementBar from "@/pages/home/components/AnnouncementBar";
 import Navbar from "@/pages/home/components/Navbar";
 import FooterSection from "@/pages/home/components/FooterSection";
+import FeatureIcon, { FeatureIconStyles, type FeatureIconName } from "@/pages/home/components/FeatureIcon";
 import { Reveal } from "@/lib/Reveal";
 import { CharacterTrio } from "@/components/CharacterLoader";
 import { ContactRows } from "@/components/ChatLinks";
@@ -16,10 +17,10 @@ import "./contact.css";
 // the three reasons people get in touch sit in Mesa's coloured tiles, then chat and the
 // message form. Kept short: people come here to reach us, not to read.
 
-const WAYS = [
+const WAYS: { tint: string; icon: FeatureIconName; title: string; body: string; to: string; cta: string }[] = [
   {
     tint: "sky",
-    icon: "ri-sparkling-2-line",
+    icon: "sparkle",
     title: "Have us make it",
     body: "Tell us about your event and we’ll design it with you. Custom websites from ₱8,000.",
     to: "/enquire#start",
@@ -27,7 +28,7 @@ const WAYS = [
   },
   {
     tint: "sun",
-    icon: "ri-quill-pen-line",
+    icon: "pen",
     title: "Stuck building your own?",
     body: "Send us what you have and we’ll finish it for you, or sort out what’s in the way.",
     to: inquiryLink({ service: "website", design: "custom", from: "Stuck building their own site (Contact page)" }),
@@ -35,7 +36,7 @@ const WAYS = [
   },
   {
     tint: "coral",
-    icon: "ri-customer-service-2-line",
+    icon: "support",
     title: "Your account or a payment",
     body: "Signed in? Message us from Help & Support and it stays with your event.",
     to: "/account/help/contact",
@@ -60,7 +61,7 @@ export default function ContactPage() {
       <AnnouncementBar />
       <Navbar />
       <main>
-        <section className="relative overflow-hidden pb-8 pt-12 md:pb-10 md:pt-16" style={{ background: "var(--warm-white)" }}>
+        <section className="relative overflow-hidden pb-8 pt-6 md:pt-10 md:pb-10" style={{ background: "var(--warm-white)" }}>
           <div className="container-x relative z-10 mx-auto max-w-2xl text-center">
             <h1 className="font-display font-semibold tracking-[-0.02em] text-[var(--ink)]" style={{ fontSize: "clamp(2rem, 4vw, 2.8rem)" }}>
               Talk to us.
@@ -71,6 +72,8 @@ export default function ContactPage() {
         </section>
 
         <section className="pb-12 md:pb-16" style={{ background: "var(--warm-white)" }}>
+          {/* the home page's "All included" icons, on white tiles */}
+          <FeatureIconStyles />
           <div className="container-x">
             <div className="ct-ways mx-auto max-w-[1000px]">
               {ways.map((w, i) => (
@@ -84,8 +87,8 @@ export default function ContactPage() {
                         document.getElementById(w.to.slice(1))?.scrollIntoView({ behavior: "smooth", block: "start" });
                       }}
                     >
-                      <span className={`ct-icon ${w.tint}`} aria-hidden>
-                        <i className={w.icon} />
+                      <span className="ct-icon" aria-hidden>
+                        <FeatureIcon name={w.icon} delay={i * 0.35} />
                       </span>
                       <span className="ct-way-title">{w.title}</span>
                       <span className="ct-way-body">{w.body}</span>
@@ -95,8 +98,8 @@ export default function ContactPage() {
                     </a>
                   ) : (
                     <Link to={w.to} className={`ct-way ${w.tint}`}>
-                      <span className={`ct-icon ${w.tint}`} aria-hidden>
-                        <i className={w.icon} />
+                      <span className="ct-icon" aria-hidden>
+                        <FeatureIcon name={w.icon} delay={i * 0.35} />
                       </span>
                       <span className="ct-way-title">{w.title}</span>
                       <span className="ct-way-body">{w.body}</span>

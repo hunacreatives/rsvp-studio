@@ -24,7 +24,7 @@ export type Landing = {
   cta: { heading: string; line: string };
 };
 
-const PAY = "GCash, Maya, card or QR Ph. For a Semi-Custom site, 60% to start and the rest when it goes live.";
+const PAY = "GCash, Maya, card or QR Ph. Semi-Custom and Custom sites are paid in full first, then we start.";
 
 export const DEBUT: Landing = {
   path: "/debut-invitation-website",
@@ -111,8 +111,8 @@ export const PRICING = {
       rows: [
         { name: "Make it yourself", price: "Free", detail: "Any Standard design, an RSVP form and a guest list.", href: "/build" },
         { name: "Premium", price: "₱499, once", detail: "For a site you make yourself: Premium designs, an email for every reply, reminders to guests, and guest photos.", href: "/build" },
-        { name: "Semi-Custom", price: "₱3,000", detail: "One of our designs, set up by us with your details and photos. 2 rounds of changes. Ready in 5–7 business days.", href: "/services/milestone" },
-        { name: "Custom", price: "From ₱8,000", detail: "Designed from scratch. 3 rounds of changes, a free .com for a year, and we follow up with guests who haven’t replied. Ready in 3–4 weeks.", href: "/services/milestone" },
+        { name: "Semi-Custom", price: "₱3,000", detail: "One of our designs, set up by us with your details and photos. 1 round of changes. Ready in 5–7 business days.", href: "/services/milestone" },
+        { name: "Custom", price: "From ₱8,000", detail: "Designed from scratch. 2 rounds of changes, a free .com for a year, and we follow up with guests who haven’t replied. Ready in 3–4 weeks.", href: "/services/milestone" },
       ],
     },
     {
@@ -125,9 +125,9 @@ export const PRICING = {
     {
       heading: "Also from us",
       rows: [
-        { name: "Digital save the date", price: "From ₱1,500", detail: "Still from ₱1,500, animated from ₱2,500. Ready in 3–5 business days.", href: "/services/save-the-date" },
+        { name: "Digital save the date", price: "From ₱1,500", detail: "Still from ₱1,500, animated from ₱2,500. 1 round of changes. Ready in 3–5 business days.", href: "/services/save-the-date" },
         { name: "Monogram", price: "From ₱2,500", detail: "Signature ₱2,500, Duo ₱3,500, Crest ₱8,500.", href: "/services/monogram" },
-        { name: "Printed invitation suite", price: "From ₱8,500", detail: "Essential ₱8,500, Signature ₱10,000, Heirloom ₱22,000. 4–6 weeks with printing.", href: "/services/stationery" },
+        { name: "Printed invitation suite", price: "From ₱8,500", detail: "Essential ₱8,500, Signature ₱10,000, Heirloom ₱22,000. 4–8 weeks, excluding printing and shipping.", href: "/services/stationery" },
         { name: "Mesa seating chart maker", price: "Free", detail: "Seat your guests table by table. No sign-up to start.", href: "/tools/seating-chart-maker" },
       ],
     },
@@ -135,7 +135,7 @@ export const PRICING = {
   faq: [
     ["How much is a digital invitation in the Philippines?", "With us, an event website with an RSVP form is ₱3,000 for Semi-Custom or from ₱8,000 for Custom, and making your own is free. A digital save the date starts at ₱1,500."],
     ["Is there a free option?", "Yes. Make your own event website with any Standard design and publish it for free. Premium is ₱499, paid once, if you want Premium designs and an email for every reply."],
-    ["What’s the difference between Semi-Custom and Custom?", "Semi-Custom is one of our ready designs, set up with your details and photos, in 5–7 business days. Custom is designed from scratch around your celebration, with 3 rounds of changes, in 3–4 weeks."],
+    ["What’s the difference between Semi-Custom and Custom?", "Semi-Custom is one of our ready designs, set up with your details and photos, with 1 round of changes, in 5–7 business days. Custom is designed from scratch around your celebration, with 2 rounds of changes, in 3–4 weeks."],
     ["How do we pay?", PAY],
   ] as Faq[],
 };

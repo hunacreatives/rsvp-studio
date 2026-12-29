@@ -16,7 +16,7 @@ const TIERS = [
     price: "₱2,500",
     img: "/services/monogram/mono-m-black.png",
     mask: "/services/monogram/masks/mono-m-black.png",
-    includes: ["2 rounds of changes", "Colour and print-ready files"],
+    includes: ["1 round of changes", "Colour and print-ready files"],
   },
   {
     name: "Duo",
@@ -27,7 +27,7 @@ const TIERS = [
     price: "₱3,500",
     img: "/services/monogram/mono-ra.png",
     mask: "/services/monogram/masks/mono-ra.png",
-    includes: ["2 rounds of changes", "Colour and print-ready files"],
+    includes: ["1 round of changes", "Colour and print-ready files"],
   },
   {
     name: "Crest",
@@ -41,8 +41,8 @@ const TIERS = [
     premium: true,
     includes: [
       "A sketch to approve first",
-      "3 rounds of changes",
-      "Colour, one-colour and vector files, for foil, wax seals and embroidery",
+      "2 rounds of changes",
+      "High-resolution colour and one-colour files, for web and print",
     ],
   },
 ];
@@ -50,7 +50,7 @@ const TIERS = [
 export default function ThreeWays() {
   const navigate = useNavigate();
   return (
-    <section className="py-16 md:py-28" style={{ background: "var(--warm-white)" }}>
+    <section className="pt-3 pb-14 md:pt-5 md:pb-20" style={{ background: "var(--warm-white)" }}>
       <div className="container-x">
         <Reveal
           as="h2"
@@ -109,7 +109,7 @@ export default function ThreeWays() {
                 </ul>
                 <button
                   onClick={() => navigate(inquiryLink({ service: "monogram", pkg: t.name }))}
-                  className="mt-auto self-start pt-6 text-[var(--acc-blue)] font-medium hover:underline underline-offset-4"
+                  className="text-link mt-auto self-start pt-6 font-medium"
                 >
                   Inquire About {t.name} ›
                 </button>

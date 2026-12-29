@@ -175,7 +175,7 @@ export default function InvoicePage() {
               </PillButton>
               <button
               onClick={() => navigate(`/account/messages?project=${inv.event_id}`)}
-              className="min-h-[44px] text-left text-[14px] font-medium text-[var(--acc-blue)] hover:underline print:hidden md:min-h-0"
+              className="text-link min-h-[44px] text-left text-[14px] font-medium print:hidden md:min-h-0"
             >
               Message us about this invoice →
             </button>

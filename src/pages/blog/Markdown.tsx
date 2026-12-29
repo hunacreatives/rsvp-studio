@@ -24,7 +24,7 @@ function inline(text: string, key = 0, newTab = false): ReactNode[] {
       const href = safeUrl(m[2]);
       // Our own pages (/blog/…, or a full thersvpstudio.com address) open in the app; others in a new tab.
       const own = /^\/(?!\/)/.test(href) ? href : /^https?:\/\/(www\.)?thersvpstudio\.com(\/|$)/i.test(href) ? href.replace(/^https?:\/\/(www\.)?thersvpstudio\.com/i, "") || "/" : null;
-      const cls = "text-[var(--acc-blue)] underline underline-offset-[3px]";
+      const cls = "text-link";
       out.push(
         own && !newTab ? (
           <Link key={`l${i++}`} to={own} className={cls}>

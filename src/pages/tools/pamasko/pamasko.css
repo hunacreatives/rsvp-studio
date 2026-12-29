@@ -138,7 +138,7 @@
   .pk-switch { padding: 12px 14px; font-size: 14px; }
 }
 .pk-link { color: var(--pk-gold); font-weight: 600; font-size: 16px; background: none; border: 0; padding: 8px 4px; cursor: pointer; text-decoration: none; white-space: nowrap; font-family: var(--pk-ui); }
-.pk-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.pk-link:hover { color: var(--acc-blue); }
 .pk-small { font-size: 13.5px; color: var(--pk-soft); line-height: 1.45; }
 .pk-small a { color: var(--pk-ink); }
 
@@ -314,13 +314,6 @@
 .pk-how b { display: block; font: 650 16px/1.3 var(--pk-ui); margin-bottom: 3px; }
 .pk-how span { font-size: 14.5px; color: var(--pk-soft); line-height: 1.45; }
 .pk-faq { margin: 26px 0 0; padding: 0 18px; border-radius: 24px; background: var(--pk-fill); }
-.pk-faq details { padding: 15px 0; }
-.pk-faq details + details { box-shadow: 0 -1px 0 var(--pk-hair); }
-.pk-faq summary { cursor: pointer; font-weight: 600; font-size: 15.5px; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
-.pk-faq summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-top: 5px; border-right: 2px solid var(--pk-soft); border-bottom: 2px solid var(--pk-soft); transform: rotate(45deg); transition: transform 0.2s ease; }
-.pk-faq details[open] summary::after { transform: rotate(-135deg); margin-top: 9px; }
-.pk-faq summary::-webkit-details-marker { display: none; }
-.pk-faq p { margin: 8px 0 0; color: var(--pk-soft); font-size: 14.5px; line-height: 1.5; }
 .pk-mine { display: grid; margin: 18px 0 0; }
 .pk-mine > .pk-label { margin-top: 0; }
 .pk-mine a { display: flex; align-items: center; justify-content: space-between; padding: 15px 18px; background: var(--pk-fill); color: var(--pk-ink); text-decoration: none; font-weight: 600; }

@@ -227,7 +227,7 @@ export default function SaveTheDateEditor({ project }: { project: Project }) {
       {saved && url ? (
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-[var(--paper)] px-4 py-3">
           <i className="ri-link text-[var(--slate)]" />
-          <a href={url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 break-all text-[14px] text-[var(--acc-blue)] hover:underline">
+          <a href={url} target="_blank" rel="noreferrer" className="text-link min-w-0 flex-1 break-all text-[14px]">
             {url}
           </a>
           <PillButton onClick={() => navigator.clipboard?.writeText(url)}>Copy link</PillButton>

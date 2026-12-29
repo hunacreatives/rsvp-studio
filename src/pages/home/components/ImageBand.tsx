@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { gsap } from "gsap";
@@ -24,6 +24,12 @@ type Props = {
   bg?: string;
   /** extra softening for the photo, in px */
   blur?: number;
+  /** A pale photo: a lighter shade behind the text and a touch more brightness. */
+  light?: boolean;
+  /** Several photos that crossfade in turn, each with its own shade behind the text
+   *  (0–1, stronger for pale photos so the white words stay readable) and, optionally, its own
+   *  shade colour as "r,g,b" (navy by default; a warm tone suits a white photo). Replaces image. */
+  slides?: { src: string; shade?: number; tint?: string }[];
   /** A page's hero (Services): shorter than the homepage's bands, so the page's own content
    *  starts sooner. */
   short?: boolean;
@@ -39,12 +45,37 @@ export default function ImageBand({
   image,
   bg,
   blur,
+  light,
+  slides,
   short,
   as: Heading = "h2",
 }: Props) {
   const navigate = useNavigate();
   const root = useRef<HTMLDivElement | null>(null);
   const layer = useRef<HTMLDivElement | null>(null);
+  const photos = slides ?? (image ? [{ src: image }] : []);
+  const [shown, setShown] = useState(0);
+
+  const [onScreen, setOnScreen] = useState(false);
+  const [still] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  // The slideshow only runs while the band is on screen. The pill in the indicator fills over
+  // 6s and its animationend moves to the next photo, so the bar and the photos never drift apart.
+  useEffect(() => {
+    const el = root.current;
+    if (!el || photos.length < 2) return;
+    const io = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, [photos.length]);
+
+  const shadeFor = (shade?: number, tint = "0,7,39") =>
+    shade != null
+      ? `radial-gradient(ellipse 55% 60% at 50% 50%, rgba(${tint},${shade}), rgba(${tint},0) 100%)`
+      : light
+        ? "radial-gradient(ellipse 50% 55% at 50% 50%, rgba(0,7,39,0.24), rgba(0,7,39,0) 100%)"
+        : "radial-gradient(ellipse 55% 60% at 50% 50%, rgba(0,7,39,0.38), rgba(0,7,39,0.06) 100%)";
+  const fade = "opacity 1.6s ease-in-out";
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -76,20 +107,31 @@ export default function ImageBand({
         ref={layer}
         className="absolute inset-0 -z-10 scale-110"
         style={{
-          background: image ? `url(${image}) center / cover no-repeat` : bg,
+          background: photos.length ? undefined : bg,
           // the layer is scaled 110% inside overflow-hidden, so blurred edges never show
-          filter: blur ? `blur(${blur}px)` : undefined,
+          filter: [blur ? `blur(${blur}px)` : "", light ? "brightness(1.08)" : ""].join(" ").trim() || undefined,
         }}
-      />
+      >
+        {photos.map((p, i) => (
+          <div
+            key={p.src}
+            className="absolute inset-0"
+            style={{ background: `url(${p.src}) center / cover no-repeat`, opacity: i === shown ? 1 : 0, transition: fade }}
+          />
+        ))}
+      </div>
       {/* Photos get shade only behind the text, so the edges keep their colour. */}
-      <div
-        className="absolute inset-0 -z-10"
-        style={{
-          background: image
-            ? "radial-gradient(ellipse 55% 60% at 50% 50%, rgba(0,7,39,0.38), rgba(0,7,39,0.06) 100%)"
-            : "rgba(0,7,39,0.42)",
-        }}
-      />
+      {photos.length ? (
+        photos.map((p, i) => (
+          <div
+            key={p.src}
+            className="absolute inset-0 -z-10"
+            style={{ background: shadeFor(p.shade, p.tint), opacity: i === shown ? 1 : 0, transition: fade }}
+          />
+        ))
+      ) : (
+        <div className="absolute inset-0 -z-10" style={{ background: "rgba(0,7,39,0.42)" }} />
+      )}
 
       <div className="container-x">
         {eyebrow && (
@@ -102,7 +144,7 @@ export default function ImageBand({
           {[{ label: ctaLabel, to: ctaTo }, ...(secondCta ? [secondCta] : [])].map((c) => (
             <button
               key={c.to}
-              className="btn btn-white max-w-full text-balance"
+              className="btn btn-white max-w-full text-balance !px-5 !py-[9px] !text-[14px] !font-normal !normal-case !tracking-normal !shadow-none"
               onClick={() => goTo(navigate, c.to)}
             >
               {c.label}
@@ -111,6 +153,41 @@ export default function ImageBand({
         </div>
         ) : null}
       </div>
+
+      {/* apple.com-style slideshow indicator, bottom right: the current photo is a pill that fills
+          over its 6s, the others are dots. No backing: a soft shadow keeps them visible on the white veil. */}
+      {photos.length > 1 && (
+        <div className="absolute bottom-5 right-5 flex items-center gap-1.5 md:bottom-7 md:right-8">
+          {photos.map((p, i) => (
+            <button
+              key={p.src}
+              type="button"
+              aria-label={`Show photo ${i + 1} of ${photos.length}`}
+              aria-current={i === shown}
+              onClick={() => setShown(i)}
+              className={`relative h-2 overflow-hidden rounded-full shadow-[0_0_6px_rgba(0,7,39,0.35)] transition-[width,background-color] duration-500 ease-out before:absolute before:-inset-x-1 before:-inset-y-2.5 before:content-[''] ${
+                i === shown ? "w-11 bg-[rgba(0,7,39,0.2)]" : "w-2 bg-white/75 hover:bg-white"
+              }`}
+            >
+              {i === shown && (
+                <span
+                  key={shown}
+                  className="absolute inset-y-0 left-0 rounded-full bg-white"
+                  style={
+                    still
+                      ? { width: "100%" }
+                      : {
+                          animation: "band-fill 6s linear forwards",
+                          animationPlayState: onScreen ? "running" : "paused",
+                        }
+                  }
+                  onAnimationEnd={() => setShown((n) => (n + 1) % photos.length)}
+                />
+              )}
+            </button>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

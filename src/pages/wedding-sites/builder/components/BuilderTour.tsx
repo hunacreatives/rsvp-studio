@@ -143,7 +143,7 @@ export default function BuilderTour({ steps: all, onClose }: { steps: TourStep[]
         <h2 id="rb-tour-title" style={{ margin: "4px 0 0", fontSize: 17, fontWeight: 650, lineHeight: 1.3, textWrap: "balance" }}>
           {step.title}
         </h2>
-        <p id="rb-tour-body" style={{ margin: "6px 0 0", fontSize: 14, lineHeight: 1.5, color: "var(--slate)", textWrap: "pretty" }}>
+        <p id="rb-tour-body" style={{ margin: "6px 0 0", fontSize: 14, lineHeight: 1.47, color: "var(--slate)", textWrap: "pretty" }}>
           {step.body}
         </p>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 16 }}>

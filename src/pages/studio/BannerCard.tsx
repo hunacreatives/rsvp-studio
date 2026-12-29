@@ -152,7 +152,7 @@ export default function BannerCard() {
       {/^#[0-9a-f]{6}$/i.test(b.color) && /^#[0-9a-f]{6}$/i.test(b.text_color) && bannerContrast(b.text_color, b.color) < 4.5 ? (
         <p className="mt-3 text-[13px] text-[#8a5a00]">
           This text is hard to read on this colour.{" "}
-          <button onClick={() => set({ text_color: bannerTextColor(b.color) })} className="font-medium underline underline-offset-2">
+          <button onClick={() => set({ text_color: bannerTextColor(b.color) })} className="text-link font-medium">
             Use {bannerTextColor(b.color) === "#ffffff" ? "white" : "navy"} text
           </button>
         </p>

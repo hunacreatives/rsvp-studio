@@ -1,3 +1,4 @@
+import { RichText } from "@/components/FaqList";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { PageHeader } from "../PortalLayout";
@@ -70,7 +71,7 @@ export default function HelpPage() {
               <Accordion items={searchHits.qa} />
             ) : (
               <p className="text-[15px] text-[var(--slate)]">
-                Nothing matched. <Link to="/account/help/contact" className="text-[var(--acc-blue)] hover:underline">Ask our team</Link> instead.
+                Nothing matched. <Link to="/account/help/contact" className="text-link">Ask our team</Link> instead.
               </p>
             )}
           </div>
@@ -131,7 +132,7 @@ export default function HelpPage() {
         <dl className="space-y-4 text-[var(--ink)]">
           <div>
             <dt className="text-[16px] font-semibold">Email us</dt>
-            <dd className="text-[14px] text-[var(--slate)] md:text-[13px]"><a href={`mailto:${SUPPORT.email}`} className="inline-flex min-h-[44px] items-center break-all hover:underline md:min-h-0">{SUPPORT.email}</a></dd>
+            <dd className="text-[14px] text-[var(--slate)] md:text-[13px]"><a href={`mailto:${SUPPORT.email}`} className="text-link inline-flex min-h-[44px] items-center break-all md:min-h-0">{SUPPORT.email}</a></dd>
           </div>
           <div>
             <dt className="text-[16px] font-semibold">Support hours</dt>
@@ -188,7 +189,7 @@ function Accordion({ items }: { items: QA[] }) {
             {item.q}
             <i className={`ri-arrow-down-s-line shrink-0 text-2xl text-[var(--slate)] transition-transform ${open === i ? "rotate-180" : ""}`} />
           </button>
-          {open === i ? <p className="-mt-1 whitespace-pre-line pb-5 text-[15px] leading-relaxed text-[var(--slate)]">{item.a}</p> : null}
+          {open === i ? <p className="-mt-1 whitespace-pre-line pb-5 text-[15px] leading-relaxed text-[var(--slate)]"><RichText text={item.a} strong={item.strong} links={item.links} /></p> : null}
         </div>
       ))}
     </div>
@@ -248,7 +249,7 @@ function MyRequests() {
         {!list.length ? <p className="px-5 py-6 text-center text-[13px] text-[var(--slate)]">No request matches “{q.trim()}”.</p> : null}
       </div>
       {!all && !term && shown.length > 4 ? (
-        <button onClick={() => setAll(true)} className="mt-1 min-h-[44px] text-[14px] text-[var(--acc-blue)] hover:underline md:min-h-0 md:text-[13px]">
+        <button onClick={() => setAll(true)} className="text-link mt-1 min-h-[44px] text-[14px] md:min-h-0 md:text-[13px]">
           Show all {shown.length}
         </button>
       ) : null}

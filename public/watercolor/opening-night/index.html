@@ -5,6 +5,7 @@
 <meta name="robots" content="noindex">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="/watercolor/desk.js"></script><!-- on a computer: the phone view -->
 <title>Clara &amp; Julian — Opening Night</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,6 +23,7 @@
   }
   * { box-sizing: border-box; }
   html { background: var(--paper); }
+  @media (hover: hover) { html { scrollbar-width: none; } }   /* in the phone on a computer (desk.js) */
   body { margin: 0; color: var(--ink); font-family: var(--serif);
          background: var(--paper) url(assets/page-paper.webp) center / 900px repeat; -webkit-font-smoothing: antialiased; }
 

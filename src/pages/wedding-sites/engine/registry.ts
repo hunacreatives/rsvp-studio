@@ -131,6 +131,9 @@ export interface TemplateDefinition<S extends BaseTemplateSettings = BaseTemplat
   /** False for a design no longer offered (it still renders existing sites). Only matters when
    *  the database catalog can't load; otherwise templates.status decides. */
   offered?: boolean;
+  /** A semi-custom design the studio sets up for each client. It belongs on /collections, so it's
+   *  never in the self-serve gallery (Build your website), whatever its catalog row says. */
+  semiCustom?: boolean;
   /**
    * Sample content used wherever the template is shown as a SAMPLE
    * rather than as someone's event — the gallery card, the dev harness.
@@ -362,5 +365,5 @@ export function listTemplateDefinitions(): TemplateDefinition[] {
     .filter((e) => e.status === "listed")
     .sort((a, b) => premiumFirst(a, b) || a.sort - b.sort || a.label.localeCompare(b.label))
     .map((e) => getTemplateDefinition(e.id))
-    .filter((d): d is TemplateDefinition => Boolean(d));
+    .filter((d): d is TemplateDefinition => Boolean(d) && !d?.semiCustom);
 }

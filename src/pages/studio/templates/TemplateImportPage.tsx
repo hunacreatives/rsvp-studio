@@ -572,7 +572,7 @@ export default function TemplateImportPage() {
                 {saving ? "Saving…" : "Save as draft"}
               </PrimaryButton>
               <p className="mt-2 text-[12px] text-[var(--slate)]">Next you’ll run the checklist and publish it to the gallery.</p>
-              <button onClick={() => setStage("upload")} className="mt-1 min-h-[44px] text-[14px] text-[var(--slate)] underline md:mt-3 md:min-h-0 md:text-[13px]">
+              <button onClick={() => setStage("upload")} className="text-link mt-1 min-h-[44px] text-[14px] md:mt-3 md:min-h-0 md:text-[13px]">
                 Start over with different images
               </button>
             </OutlineCard>

@@ -216,7 +216,7 @@ export default function ProjectsPage() {
                         {/* Live / Draft is the pill below; this line is just the details. */}
                         {diy[p.id].published_at ? (
                           <>
-                            <a href={`/invite/${diy[p.id].slug}`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="text-[var(--acc-blue)] hover:underline">View site</a>
+                            <a href={`/invite/${diy[p.id].slug}`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="text-link">View site</a>
                             {" · "}
                           </>
                         ) : null}
@@ -341,7 +341,7 @@ function ToolList({ which, tools, demo }: { which: "bunot" | "mesa"; tools: stud
                         {g.invite_slug ? (
                           <>
                             {" · "}
-                            <a href={`/invite/${g.invite_slug}`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="text-[var(--acc-blue)] hover:underline">View invite</a>
+                            <a href={`/invite/${g.invite_slug}`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="text-link">View invite</a>
                           </>
                         ) : null}
                       </span>
@@ -369,7 +369,7 @@ function ToolList({ which, tools, demo }: { which: "bunot" | "mesa"; tools: stud
                       {m.site_slug ? (
                         <>
                           {" · "}
-                          <a href={`/invite/${m.site_slug}`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="text-[var(--acc-blue)] hover:underline">Linked to an invite</a>
+                          <a href={`/invite/${m.site_slug}`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="text-link">Linked to an invite</a>
                         </>
                       ) : null}
                     </span>
@@ -431,7 +431,7 @@ function BunotDetail({ id, kind, demo }: { id: string; kind: studio.BunotUse["ki
     <div className="space-y-5 border-t border-[var(--line)] bg-[#faf8f4] px-5 py-5">
       <Facts
         items={[
-          ["Group link", d.open_link ? <a href={`/bunot/${d.code}`} target="_blank" rel="noreferrer" className="text-[var(--acc-blue)] hover:underline">/bunot/{d.code}</a> : "Turned off"],
+          ["Group link", d.open_link ? <a href={`/bunot/${d.code}`} target="_blank" rel="noreferrer" className="text-link">/bunot/{d.code}</a> : "Turned off"],
           ["Budget", peso(d.budget)],
           ["Weekly budget", kind === "weekly" ? peso(d.weekly_budget) : null],
           ["Venue", d.venue],
@@ -459,7 +459,7 @@ function BunotDetail({ id, kind, demo }: { id: string; kind: studio.BunotUse["ki
         <div className="mb-1.5 flex items-center justify-between gap-3">
           <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--slate)]">People ({inIt.length})</p>
           {hasPairs ? (
-            <button type="button" onClick={() => setPairs(!pairs)} className="text-[13px] font-medium text-[var(--acc-blue)] hover:underline">
+            <button type="button" onClick={() => setPairs(!pairs)} className="text-link text-[13px] font-medium">
               {pairs ? "Hide who drew whom" : "Show who drew whom"}
             </button>
           ) : null}
@@ -506,7 +506,7 @@ function BunotDetail({ id, kind, demo }: { id: string; kind: studio.BunotUse["ki
                                   ) : null}
                                   <span>{text}</span>
                                   {link ? (
-                                    <a href={link} target="_blank" rel="noopener noreferrer nofollow" className="text-[var(--acc-blue,#2f61d5)] underline underline-offset-2">
+                                    <a href={link} target="_blank" rel="noopener noreferrer nofollow" className="text-link">
                                       {linkHost(link)}
                                     </a>
                                   ) : null}
@@ -565,7 +565,7 @@ function MesaDetail({ id, demo }: { id: string; demo: boolean }) {
           ["Tables", `${d.tables.length} · ${d.tables.reduce((n, t) => n + t.seats, 0)} seats`],
           ["Replies", replies.yes || replies.no ? `${replies.yes} coming · ${replies.no} can’t` : null],
           ["Meals", meals.size ? [...meals].map(([k, n]) => `${n} ${k}`).join(" · ") : null],
-          ["Share link", d.share_token ? <a href={`/tools/seating-chart-maker/view/${d.share_token}`} target="_blank" rel="noreferrer" className="text-[var(--acc-blue)] hover:underline">View the plan</a> : null],
+          ["Share link", d.share_token ? <a href={`/tools/seating-chart-maker/view/${d.share_token}`} target="_blank" rel="noreferrer" className="text-link">View the plan</a> : null],
         ]}
       />
       {d.tables.length ? (

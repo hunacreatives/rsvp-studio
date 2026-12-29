@@ -1,3 +1,5 @@
+import { useRef } from "react";
+import { usePauseOffscreen } from "@/lib/usePauseOffscreen";
 import AnnouncementBar from "./components/AnnouncementBar";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
@@ -9,21 +11,26 @@ import IncludedGrid from "./components/IncludedGrid";
 import ImageBand from "./components/ImageBand";
 import HowItWorks from "./components/HowItWorks";
 import Testimonials from "./components/Testimonials";
+import ThreeWays from "./components/ThreeWays";
+import FinalCta from "./components/FinalCta";
 import QuestionsAnswered from "./components/QuestionsAnswered";
-import InstagramStrip from "./components/InstagramStrip";
 import FooterSection from "./components/FooterSection";
 
 export default function Home() {
+  const main = useRef<HTMLElement | null>(null);
+  usePauseOffscreen(main);
   return (
     <>
       <AnnouncementBar />
       <Navbar />
-      <main>
+      {/* apple.com's home page: below the hero, each section is its own full-width tile (light warm
+          grey, or the band's photo) with a thin white gap between tiles. Sections read --tile-bg. */}
+      {/* mb-3: the same white gap before the footer as between tiles, so the last photo band doesn't run into it. */}
+      <main ref={main} className="mb-3 flex flex-col gap-3" style={{ ["--tile-bg" as string]: "#f9f9f1" }}>
         <Hero />
         {/* The 2027 quiz from Dec 28; until then Bunot (HolidaySlides). PickleballBand.tsx is kept for next time. */}
         {quizOpen() ? <QuizBand /> : <HolidaySlides />}
         <ValueProps />
-        <IncludedGrid />
         <ImageBand
           title={
             <>
@@ -38,13 +45,21 @@ export default function Home() {
               or you build your own in&nbsp;minutes.
             </>
           }
-          ctaLabel="Explore More of Our Services"
+          ctaLabel="Explore more of our services"
           ctaTo="/services"
-          image="/home/band-balloons.webp"
-          blur={8}
+          slides={[
+            { src: "/home/band-celebration.webp", shade: 0.24 },
+            { src: "/home/band-veil.webp", shade: 0.5, tint: "96,76,60" },
+            { src: "/home/band-graduation.webp", shade: 0.2 },
+          ]}
+          light
         />
+        <IncludedGrid />
         <HowItWorks />
         <Testimonials />
+        <ThreeWays />
+        <QuestionsAnswered />
+        <FinalCta />
         <ImageBand
           title={
             <>
@@ -65,8 +80,6 @@ export default function Home() {
           secondCta={{ label: "Creators", to: "/partners?type=creator" }}
           image="/home/band-flatlay.webp"
         />
-        <QuestionsAnswered />
-        <InstagramStrip />
       </main>
       <FooterSection />
     </>

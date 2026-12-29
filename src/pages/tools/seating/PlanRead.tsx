@@ -105,7 +105,7 @@ export default function PlanReader({ chart, pic, userId, onSignIn, onApplied }: 
                 <b>Mesa can read the plan for you, with Premium</b>
                 <span>It finds the walls, stage, doors, pillars and tables. Any RSVP Studio Premium website includes it. Measuring it yourself below is free.</span>
               </div>
-              <Link className="sp-btn soft" to="/build">
+              <Link className="sp-btn soft" to="/build#pricing">
                 See Premium
               </Link>
             </div>

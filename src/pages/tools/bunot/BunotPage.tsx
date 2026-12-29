@@ -1,3 +1,4 @@
+import FaqList from "@/components/FaqList";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Navbar from "@/pages/home/components/Navbar";
@@ -178,14 +179,7 @@ export default function BunotPage() {
         <section className="bn-section">
           <div className="container-x bn-faq-wrap">
             <h2 className="bn-h2-big">Questions</h2>
-            <div className="bn-faq">
-              {BUNOT_FAQ.map(([q, a]) => (
-                <details key={q}>
-                  <summary>{q}</summary>
-                  <p>{a}</p>
-                </details>
-              ))}
-            </div>
+            <FaqList className="bn-faq" items={BUNOT_FAQ.map(([q, a]) => ({ q, a }))} />
           </div>
         </section>
 

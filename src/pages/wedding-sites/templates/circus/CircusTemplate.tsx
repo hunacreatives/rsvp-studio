@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { inquiryLink } from "@/pages/enquire/prefill";
 import type { TemplateProps } from "../../engine/registry";
 import { usePrefersReducedMotion } from "../../engine/motion";
 import type { BaseTemplateSettings } from "../../presentation/types";
@@ -353,6 +354,24 @@ const FLOATS = [
   },
 ] as const;
 
+/** Shown as a phone on a computer (as Little Prince is): wide enough, and a mouse. */
+const DESK_QUERY = "(min-width: 860px) and (hover: hover)";
+/** The phone's height on a computer (at most 880px, 92% of the window); 0 when not on one. */
+const deskHeight = () => (window.matchMedia(DESK_QUERY).matches ? Math.round(Math.min(880, window.innerHeight * 0.92)) : 0);
+const deskWidth = (h: number) => Math.round((h * 390) / 844);
+/** The stylesheet for the phone on a computer: the screen's sizes in it become the phone's, in px. */
+const deskCss = (h: number) =>
+  CK_CSS.replace(/min-height:560px/g, "min-height:0")
+    .replace(/max\(100svh,560px\)/g, `${h}px`)
+    .replace(/100vw/g, `${deskWidth(h)}px`)
+    .replace(/(\d*\.?\d+)s?vh\b/g, (_m, n: string) => `${((Number(n) * h) / 100).toFixed(2)}px`);
+/** What scrolls: the page, or the phone on a computer (box). Where it is, its height, its top edge
+ *  in the window, and how far it can go. */
+const viewOf = (box: HTMLElement | null) =>
+  box
+    ? { y: box.scrollTop, vh: box.clientHeight, top: box.getBoundingClientRect().top, full: box.scrollHeight }
+    : { y: window.scrollY, vh: window.innerHeight, top: 0, full: document.documentElement.scrollHeight };
+
 export default function CircusTemplate({ content, settings, editorPreview = false, live = false, demo = false, gallery = false }: TemplateProps<BaseTemplateSettings>) {
   const credit = useSiteCredit();
   loadFontFamilies("circus", FONTS);
@@ -361,6 +380,35 @@ export default function CircusTemplate({ content, settings, editorPreview = fals
   const page = live || demo;
   const moving = !reduced && !E && !gallery;
   const rootRef = useRef<HTMLDivElement>(null);
+  // On a computer the published page and the design preview show as a phone on the right, the words and
+  // a QR code on the left (Little Prince's). The page then scrolls inside that phone (scrollRef).
+  // desk: the phone's height in px, 0 when it's not shown that way.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const framed = page && !E && !gallery;
+  const [desk, setDesk] = useState(() => (framed && typeof window !== "undefined" ? deskHeight() : 0));
+  const [qr, setQr] = useState("");
+  useEffect(() => {
+    if (!framed) return;
+    const mq = window.matchMedia(DESK_QUERY);
+    const on = () => setDesk(deskHeight());
+    mq.addEventListener("change", on);
+    window.addEventListener("resize", on);
+    return () => {
+      mq.removeEventListener("change", on);
+      window.removeEventListener("resize", on);
+    };
+  }, [framed]);
+  useEffect(() => {
+    if (!desk || qr) return;
+    let off = false;
+    import("qrcode")
+      .then((QR) => QR.toDataURL(window.location.href.split("#")[0], { margin: 0, width: 296, color: { dark: "#a8433b", light: "#00000000" } }))
+      .then((u) => !off && setQr(u))
+      .catch(() => {});
+    return () => {
+      off = true;
+    };
+  }, [desk, qr]);
   const [boot] = useState(() => page && moving && (typeof window === "undefined" || window.location.hash !== "#rsvp"));
   // loading: the curtain closed while its frames come in; intro: it opens on its own; sealed: the
   // ticket waits for a tap; opening: the tear
@@ -409,10 +457,11 @@ export default function CircusTemplate({ content, settings, editorPreview = fals
   // Space, or a scroll down on a computer; the page can't scroll until it's open.
   useEffect(() => {
     if (phase === "open") return;
-    const html = document.documentElement,
+    const box = desk ? scrollRef.current : null; // what scrolls: the page, or the phone on a computer
+    const html = box ?? document.documentElement,
       prev = html.style.overflow;
     html.style.overflow = "hidden";
-    window.scrollTo(0, 0);
+    (box ?? window).scrollTo(0, 0);
     // every frame of the curtain, and the ticket, in and decoded before it starts to open (so none
     // flickers in on a slow connection), or LOAD_MAX_MS, whichever comes first
     if (phase === "loading") {
@@ -454,7 +503,7 @@ export default function CircusTemplate({ content, settings, editorPreview = fals
       evs.forEach((ev) => window.removeEventListener(ev, go));
       html.style.overflow = prev;
     };
-  }, [phase]);
+  }, [phase, desk]);
   // The balloons: never over the invitation (the first section, with its own balloons): the layer
   // melts away at its foot (--cut), so they drift out of the paper below it as it scrolls away. Each
   // climbs its own loop a little faster than the page goes by, and drifts up on its own when the page
@@ -467,14 +516,14 @@ export default function CircusTemplate({ content, settings, editorPreview = fals
     if (!floating || !layer) return;
     const kids = Array.from(layer.children) as HTMLElement[];
     const hero = rootRef.current?.querySelector<HTMLElement>(".ck-hero");
+    const box = desk ? scrollRef.current : null;
     const LEAD = 260; // room above the top for the tallest balloon, string and all
     const t0 = performance.now();
     let raf = 0;
     const step = (now: number) => {
-      const y = window.scrollY,
-        vh = window.innerHeight,
+      const { y, vh, top } = viewOf(box),
         t = (now - t0) / 1000;
-      const cut = Math.max(0, Math.round(hero ? hero.getBoundingClientRect().bottom : 0));
+      const cut = Math.max(0, Math.round(hero ? hero.getBoundingClientRect().bottom - top : 0));
       layer.style.setProperty("--cut", `${Math.min(cut, vh)}px`);
       if (cut < vh) {
         const span = vh + LEAD;
@@ -490,7 +539,7 @@ export default function CircusTemplate({ content, settings, editorPreview = fals
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [floating]);
+  }, [floating, desk]);
   useEffect(() => {
     if (live && window.location.hash === "#rsvp") setTimeout(() => document.getElementById("rsvp")?.scrollIntoView({ block: "start" }), 300);
   }, [live]);
@@ -503,12 +552,14 @@ export default function CircusTemplate({ content, settings, editorPreview = fals
     if (!page || !moving || phase !== "open") return;
     const stand = rootRef.current?.querySelector<HTMLElement>(".ck-hero__stand--l");
     if (!stand) return;
+    const scroller = desk ? scrollRef.current : null;
     let raf = 0,
       shown = -1;
     const target = () => {
-      const box = stand.getBoundingClientRect();
-      const end = box.bottom + window.scrollY - window.innerHeight * 0.2; // his wheel near the top
-      const t = Math.min(1, Math.max(0, window.scrollY / Math.max(1, end)));
+      const box = stand.getBoundingClientRect(),
+        { y, vh, top } = viewOf(scroller);
+      const end = box.bottom - top + y - vh * 0.2; // his wheel near the top
+      const t = Math.min(1, Math.max(0, y / Math.max(1, end)));
       return t * t * (3 - 2 * t);
     };
     const step = () => {
@@ -522,15 +573,15 @@ export default function CircusTemplate({ content, settings, editorPreview = fals
       if (!raf) raf = requestAnimationFrame(step);
     };
     go();
-    window.addEventListener("scroll", go, { passive: true });
+    (scroller ?? window).addEventListener("scroll", go, { passive: true });
     window.addEventListener("resize", go);
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", go);
+      (scroller ?? window).removeEventListener("scroll", go);
       window.removeEventListener("resize", go);
       stand.style.removeProperty("--ck-ride");
     };
-  }, [page, moving, phase]);
+  }, [page, moving, phase, desk]);
 
   // The bear at the end rides in from past the right edge to his place beside the big top as the page
   // scrolls down to him: how far
@@ -542,16 +593,17 @@ export default function CircusTemplate({ content, settings, editorPreview = fals
     const bear = rootRef.current?.querySelector<HTMLElement>(".ck-end__bear");
     const ring = bear?.parentElement;
     if (!bear || !ring) return;
+    const scroller = desk ? scrollRef.current : null;
     let raf = 0,
       shown = -1;
     const target = () => {
       const box = ring.getBoundingClientRect(),
-        vh = window.innerHeight,
-        top = box.top + window.scrollY;
+        { y, vh, top: edge, full } = viewOf(scroller),
+        top = box.top - edge + y;
       const start = top - vh,
-        most = document.documentElement.scrollHeight - vh,
+        most = full - vh,
         end = Math.max(start + 1, Math.min(most, top + box.height - vh * 0.9));
-      const t = Math.min(1, Math.max(0, (window.scrollY - start) / (end - start)));
+      const t = Math.min(1, Math.max(0, (y - start) / (end - start)));
       return t * t * (3 - 2 * t);
     };
     const step = () => {
@@ -565,15 +617,15 @@ export default function CircusTemplate({ content, settings, editorPreview = fals
       if (!raf) raf = requestAnimationFrame(step);
     };
     go();
-    window.addEventListener("scroll", go, { passive: true });
+    (scroller ?? window).addEventListener("scroll", go, { passive: true });
     window.addEventListener("resize", go);
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", go);
+      (scroller ?? window).removeEventListener("scroll", go);
       window.removeEventListener("resize", go);
       bear.style.removeProperty("--ck-ride");
     };
-  }, [page, moving, phase]);
+  }, [page, moving, phase, desk]);
 
   // The near balloons rise from the very foot of the invitation: how far that is below the poster's
   // foot (--ck-below), and so how much longer their rise takes at the same pace (--ck-k; it was 225cqw)
@@ -1314,9 +1366,9 @@ export default function CircusTemplate({ content, settings, editorPreview = fals
       </div>
     );
 
-  return (
+  const site = (
     <div ref={rootRef} className={cls} style={vars}>
-      <style>{CK_CSS}</style>
+      <style>{desk ? deskCss(desk) : CK_CSS}</style>
       <SketchDefs />
       {phase !== "open" ? cover : null}
       {/* the page, a phone's column on every screen (the velvet either side of it on a wider one) */}
@@ -1352,4 +1404,72 @@ export default function CircusTemplate({ content, settings, editorPreview = fals
       </div>
     </div>
   );
+  if (!framed) return site;
+
+  // The phone's frame is always there on the published page and the design preview, just switched off
+  // (display: contents) on a phone, so a window crossing the line doesn't rebuild the page. A scroll
+  // over the left side scrolls the phone too, once the ticket is torn.
+  return (
+    <div
+      className={desk ? "ck-desk" : "ck-desk ck-desk--off"}
+      style={desk ? ({ ["--ck-ph" as string]: `${desk}px`, ["--ck-pw" as string]: `${deskWidth(desk)}px` } as CSSProperties) : undefined}
+      onWheel={(e) => {
+        const box = desk && phase === "open" ? scrollRef.current : null;
+        if (box && !box.contains(e.target as Node)) box.scrollBy({ top: e.deltaY });
+      }}
+    >
+      <style>{CK_DESK_CSS}</style>
+      {desk ? (
+        <aside className="ck-desk__aside">
+          {/* the sample is titled with the design; a client's own invitation with the child's name */}
+          {demo || name ? <p className="ck-desk__name">{demo ? "Circus" : name}</p> : null}
+          {demo ? (
+            <>
+              <p className="ck-desk__d">Tear the ticket and step inside a storybook circus, made for a first birthday.</p>
+              <a className="ck-desk__cta" href={inquiryLink({ service: "website", design: "semi-custom", collection: "Circus", occasion: "birthday" })}>
+                Have us make this
+              </a>
+            </>
+          ) : null}
+          <div className={demo ? "ck-desk__scan ck-desk__scan--ruled" : "ck-desk__scan"}>
+            {qr ? <img src={qr} alt="QR code that opens this invitation" /> : null}
+            <div>
+              <p className="ck-desk__k">Best opened on your phone</p>
+              <p className="ck-desk__t">Scan the code with your camera, or explore it right here.</p>
+            </div>
+          </div>
+        </aside>
+      ) : null}
+      <div className="ck-desk__phone">
+        <div ref={scrollRef} className="ck-desk__scroll">
+          {site}
+        </div>
+      </div>
+    </div>
+  );
 }
+
+// The computer's view: cream paper round the phone, and the phone itself. Its transform makes it the
+// frame the drifting balloons (position: fixed, styles.ts) fill, as a phone's screen is on a phone.
+const CK_DESK_CSS = `
+.ck-desk{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:clamp(48px,8vw,140px);padding:0 24px;
+  background:linear-gradient(180deg,#fdf9f0 0,#f9f0df 45%,#f5e7cd 100%);color:${INK};font-family:${BODY};}
+.ck-desk__aside{max-width:372px;text-align:left;}
+.ck-desk__name{margin:0 0 18px;font:400 60px/1.05 ${DISPLAY};color:#d6625a;}
+.ck-desk__d{margin:-6px 0 22px;font-size:19px;font-weight:400;line-height:1.25;text-wrap:balance;}
+.ck-desk__cta{display:inline-block;padding:12px 26px;border-radius:999px;background:#b84a42;color:#fff;font-size:16px;font-weight:500;line-height:1.2;text-decoration:none;box-shadow:0 12px 30px -12px rgba(184,74,66,.6);transition:transform .2s ease,background-color .2s ease;}
+@media (hover:hover){.ck-desk__cta:hover{background:#a03d36;}}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){.ck-desk__cta:hover{transform:translateY(-1px);}}
+.ck-desk__cta:focus-visible{outline:2px solid #b84a42;outline-offset:3px;}
+.ck-desk__scan{display:flex;align-items:center;gap:18px;}
+.ck-desk__scan--ruled{margin-top:32px;padding-top:28px;border-top:1px solid rgba(184,74,66,.25);}
+.ck-desk__scan img{display:block;flex:none;width:112px;height:112px;}
+.ck-desk__k{margin:0;font-size:16px;font-weight:500;line-height:1.25;color:#b84a42;}
+.ck-desk__t{margin:4px 0 0;font-size:15px;line-height:1.25;}
+.ck-desk__phone{position:relative;flex:none;width:var(--ck-pw);height:var(--ck-ph);overflow:hidden;transform:translateZ(0);border-radius:44px;
+  background:${PAGE_BG};box-shadow:0 0 0 1px rgba(125,100,85,.2),0 30px 80px -30px rgba(94,66,57,.45);}
+.ck-desk__scroll{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;}
+.ck-desk__scroll::-webkit-scrollbar{display:none;}
+/* on a phone: no frame at all, the page is the page */
+.ck-desk--off,.ck-desk--off .ck-desk__phone,.ck-desk--off .ck-desk__scroll{display:contents;}
+`;

@@ -104,7 +104,7 @@ export default function SmsSettings({ eventId, premium, onUpgrade }: { eventId: 
     void run(() => api.setHostAlerts(eventId, a, a === "email" ? null : p));
   };
   const busy = state.kind === "saving" || state.kind === "paying";
-  const sub = { margin: "-4px 0 6px", fontSize: 13, lineHeight: 1.5, color: "var(--slate)" } as const;
+  const sub = { margin: "-4px 0 6px", fontSize: 13, lineHeight: 1.47, color: "var(--slate)" } as const;
 
   return (
     <div style={{ display: "grid", gap: 4, marginTop: 18, paddingTop: 18, borderTop: "1px solid var(--line)" }}>
@@ -158,7 +158,7 @@ export default function SmsSettings({ eventId, premium, onUpgrade }: { eventId: 
         <button type="button" onClick={onUpgrade} className="dp-row" style={{ display: "flex", alignItems: "center", gap: 12, width: "calc(100% + 20px)", minHeight: 52, margin: "0 -10px", padding: "6px 10px", border: 0, borderRadius: 8, background: "transparent", textAlign: "left", cursor: "pointer", fontFamily: "inherit" }}>
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: "block", fontSize: 14, color: "var(--ink)" }}>A text for every reply</span>
-            <span style={{ display: "block", marginTop: 2, fontSize: 12.5, lineHeight: 1.45, color: "var(--slate)" }}>Premium: hear about each RSVP by text, email or both.</span>
+            <span style={{ display: "block", marginTop: 2, fontSize: 12.5, lineHeight: 1.47, color: "var(--slate)" }}>Premium: hear about each RSVP by text, email or both.</span>
           </span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--slate)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flex: "none" }}>
             <rect x="5" y="11" width="14" height="9" rx="2" />

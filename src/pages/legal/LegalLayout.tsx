@@ -44,7 +44,7 @@ export default function LegalLayout({
       <AnnouncementBar />
       <Navbar />
       <main>
-        <section className="pt-16 md:pt-28 pb-4" style={{ background: "var(--warm-white)" }}>
+        <section className="pt-6 md:pt-10 pb-4" style={{ background: "var(--warm-white)" }}>
           <div className="container-x mx-auto max-w-3xl">
             <h1
               className="text-balance font-display font-semibold leading-[1.1] tracking-[-0.02em] text-[var(--ink)]"
@@ -53,7 +53,7 @@ export default function LegalLayout({
               {title}
             </h1>
             <p className="mt-3 text-sm text-[var(--slate)]">Last updated: {lastUpdated}</p>
-            <div className="mt-6 text-base leading-[1.7] text-[#4a4a5c]">{intro}</div>
+            <div className="mt-6 text-base leading-relaxed text-[#4a4a5c]">{intro}</div>
             {toc.length > 1 && (
               <details className="group mt-8 rounded-xl border border-[var(--line)] bg-white">
                 <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between px-4 text-sm font-semibold text-[var(--ink)] [&::-webkit-details-marker]:hidden">
@@ -81,11 +81,11 @@ export default function LegalLayout({
         <section className="pb-24 pt-8" style={{ background: "var(--warm-white)" }}>
           <div
             ref={bodyRef}
-            className="container-x mx-auto max-w-3xl space-y-10 text-base leading-[1.7] text-[#4a4a5c]
+            className="container-x mx-auto max-w-3xl space-y-10 text-base leading-relaxed text-[#4a4a5c]
               [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-[var(--ink)] [&_h2]:mb-3
               [&_h3]:font-semibold [&_h3]:text-[var(--ink)] [&_h3]:mt-4 [&_h3]:mb-1
               [&_p]:mt-3 [&_ul]:mt-3 [&_ul]:space-y-1.5 [&_ul]:list-disc [&_ul]:pl-5
-              [&_a]:text-[var(--ink)] [&_a]:underline [&_a]:underline-offset-4"
+              [&_a]:text-[var(--acc-blue)] [&_a:hover]:underline [&_a]:underline-offset-4"
           >
             {children}
           </div>

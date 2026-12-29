@@ -19,7 +19,7 @@ export default function RsvpQuestionsFields({ content, onChange, premium, onUpgr
   const set = (next: RsvpQuestion[]) => onChange({ ...content, rsvpQuestions: next });
   const patch = (i: number, p: Partial<RsvpQuestion>) => set(qs.map((q, j) => (j === i ? { ...q, ...p } : q)));
   const edit = usePageEdit();
-  const small: React.CSSProperties = { fontSize: 13, lineHeight: 1.5, color: "var(--slate)", margin: 0 };
+  const small: React.CSSProperties = { fontSize: 13, lineHeight: 1.47, color: "var(--slate)", margin: 0 };
   const remove = (i: number) => {
     edit?.checkpoint();
     set(qs.filter((_, j) => j !== i));
@@ -57,7 +57,7 @@ export default function RsvpQuestionsFields({ content, onChange, premium, onUpgr
           <div style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 40, marginTop: -4 }}>
             <span style={{ flex: 1, fontSize: 14, color: "var(--ink)" }}>Guests must answer</span>
             <Switch on={!!q.required} onChange={(v) => patch(i, { required: v })} label="Guests must answer" />
-            <button type="button" onClick={() => remove(i)} style={{ minHeight: 36, padding: "0 4px", border: "none", background: "none", color: "var(--slate)", fontSize: 13, cursor: "pointer", fontFamily: "inherit", textDecoration: "underline", textUnderlineOffset: 3 }}>
+            <button className="text-link" type="button" onClick={() => remove(i)} style={{ minHeight: 36, padding: "0 4px", border: "none", background: "none", fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
               Remove
             </button>
           </div>
@@ -74,7 +74,7 @@ export default function RsvpQuestionsFields({ content, onChange, premium, onUpgr
         <p style={{ ...small, marginTop: 12 }}>
           One question on the free plan. Premium gives you five.{" "}
           {onUpgrade ? (
-            <button type="button" onClick={onUpgrade} style={{ padding: 0, border: "none", background: "none", color: "var(--ink)", fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 3, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+            <button className="text-link" type="button" onClick={onUpgrade} style={{ padding: 0, border: "none", background: "none", fontWeight: 600, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
               Go Premium
             </button>
           ) : null}
@@ -87,7 +87,7 @@ export default function RsvpQuestionsFields({ content, onChange, premium, onUpgr
       <div style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 44 }}>
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: "block", fontSize: 14, color: "var(--ink)" }}>Ask for everyone’s names</span>
-          <span style={{ display: "block", marginTop: 2, fontSize: 12.5, lineHeight: 1.45, color: "var(--slate)" }}>Guests list who they’re bringing, so your count comes with names.</span>
+          <span style={{ display: "block", marginTop: 2, fontSize: 12.5, lineHeight: 1.47, color: "var(--slate)" }}>Guests list who they’re bringing, so your count comes with names.</span>
         </span>
         <Switch on={!!content.askPartyNames} onChange={(v) => onChange({ ...content, askPartyNames: v || undefined })} label="Ask for everyone’s names" />
       </div>

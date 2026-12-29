@@ -559,7 +559,7 @@ function sample(): Row {
     total_value: items.reduce((t, i) => t + i.price, 0),
     agreed_price: 10000,
     discount_pct: 50,
-    deposit_pct: 50,
+    deposit_pct: 100,
     progress: { gc_at: new Date().toISOString(), deposit_at: new Date().toISOString(), stages: { std: { status: "open" } } },
     details: {},
     signed_at: new Date().toISOString(),

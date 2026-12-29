@@ -264,7 +264,7 @@ export default function StartFlow({ onClose, onReady, current, onContinue, start
                   <span>
                     You have <b className="font-semibold">“{current.title}”</b> in progress.
                   </span>
-                  <button className="font-semibold underline underline-offset-4" onClick={onContinue}>
+                  <button className="text-link font-semibold" onClick={onContinue}>
                     Continue it
                   </button>
                 </div>
@@ -325,7 +325,7 @@ export default function StartFlow({ onClose, onReady, current, onContinue, start
                       <b>{venue.name}</b>
                       <small>Your room is set up from it once the plan opens.</small>
                     </span>
-                    <button className="font-semibold underline underline-offset-4" onClick={() => setVenue(null)}>
+                    <button className="text-link font-semibold" onClick={() => setVenue(null)}>
                       Remove
                     </button>
                   </div>
@@ -447,7 +447,7 @@ export default function StartFlow({ onClose, onReady, current, onContinue, start
                   </div>
                   <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3">
                     {status ?? <p className="text-[13.5px] text-[var(--slate)]">Headings like “Bride’s family” or “Table 5” keep people together.</p>}
-                    <button className="text-[13.5px] font-medium text-[var(--ink)] underline underline-offset-4" onClick={() => setText(text ? "" : SAMPLE_LIST)}>
+                    <button className="text-link text-[13.5px] font-medium" onClick={() => setText(text ? "" : SAMPLE_LIST)}>
                       {text ? "Clear" : "Use a sample list"}
                     </button>
                   </div>
@@ -551,18 +551,18 @@ export default function StartFlow({ onClose, onReady, current, onContinue, start
           {current && step === 3 ? <p className="mb-3 text-[12.5px] text-[var(--slate)]">This replaces “{current.title}” in this browser. Save it as a Mesa file or to a free account first to keep it.</p> : null}
           <div className="flex items-center justify-between gap-3">
             {step > 1 ? (
-              <button className="btn btn-ghost" onClick={() => setStep((s) => (s - 1) as 1 | 2)}>
+              <button className="btn btn-ghost !px-5 !py-[9px] !text-[14px] !font-normal !normal-case !tracking-normal !shadow-none" onClick={() => setStep((s) => (s - 1) as 1 | 2)}>
                 Back
               </button>
             ) : (
               <span />
             )}
             {step < 3 ? (
-              <button className="btn btn-primary disabled:opacity-40" disabled={!canNext} onClick={() => setStep((s) => (s + 1) as 2 | 3)}>
+              <button className="btn btn-primary disabled:opacity-40 !px-5 !py-[9px] !text-[14px] !font-normal !normal-case !tracking-normal !shadow-none" disabled={!canNext} onClick={() => setStep((s) => (s + 1) as 2 | 3)}>
                 Next
               </button>
             ) : (
-              <button className="btn btn-primary" onClick={build}>
+              <button className="btn btn-primary !px-5 !py-[9px] !text-[14px] !font-normal !normal-case !tracking-normal !shadow-none" onClick={build}>
                 Create my plan
               </button>
             )}

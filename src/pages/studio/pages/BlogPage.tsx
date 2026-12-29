@@ -293,7 +293,7 @@ function PostEditor({ initial, posts, onDone }: { initial: { id: string | null; 
                 </p>
               </>
             ) : (
-              <div className="mt-4 min-h-[460px] space-y-5 rounded-2xl border border-[var(--line)] p-5 text-[17px] leading-[1.75] text-[#2a2c3d]">
+              <div className="mt-4 min-h-[460px] space-y-5 rounded-2xl border border-[var(--line)] p-5 text-[17px] leading-relaxed text-[#2a2c3d]">
                 {p.body.trim() ? <Markdown source={p.body} newTab /> : <p className="text-[var(--slate)]">Nothing written yet.</p>}
               </div>
             )}
@@ -364,7 +364,7 @@ function PostEditor({ initial, posts, onDone }: { initial: { id: string | null; 
             </label>
           </div>
 
-          <button onClick={remove} disabled={!!busy} className="min-h-[44px] px-1 text-[14px] text-[#b3382c] hover:underline">
+          <button onClick={remove} disabled={!!busy} className="underline-offset-4 hover:underline min-h-[44px] px-1 text-[14px] text-[#b3382c]">
             Delete article
           </button>
         </aside>

@@ -157,7 +157,7 @@ export async function agreementPdf(a: PdfAgreement, signaturePng: Buffer, signat
   if (a.discount_pct) row(`Discount, ${a.discount_pct}% off`, `−${peso(agreed - price)}`, { color: BODY });
   row("Your price", peso(price), { bold: true, size: 11.5 });
   if (a.deposit_pct) {
-    row(`Downpayment (${a.deposit_pct}%), to start, non-refundable`, peso(deposit), { color: BODY });
+    row(balance > 0 ? `Downpayment (${a.deposit_pct}%), to start, non-refundable` : "Paid in full, before we start, non-refundable", peso(deposit), { color: BODY });
     if (balance > 0) row("Balance, before your website goes live", peso(balance), { color: BODY });
   }
 
@@ -180,7 +180,9 @@ export async function agreementPdf(a: PdfAgreement, signaturePng: Buffer, signat
   text("Next steps", { font: semi, size: 11, color: INK, gap: 4 });
   const steps = [
     "We create your Viber group chat.",
-    `You pay the ${a.deposit_pct || 0}% downpayment${a.deposit_pct ? ` of ${peso(deposit)}` : ""}. It starts the work.`,
+    a.deposit_pct && balance <= 0
+      ? `You pay in full, ${peso(deposit)}. It starts the work.`
+      : `You pay the ${a.deposit_pct || 0}% downpayment${a.deposit_pct ? ` of ${peso(deposit)}` : ""}. It starts the work.`,
     "You fill in your details form (sent to your email), section by section, with whatever you have so far. We make your save the date first, then your monogram, then your website, each approved before the next.",
     "If you’d like printed invitations, we send you a separate quotation.",
   ];

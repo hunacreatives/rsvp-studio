@@ -142,7 +142,7 @@ export default function DomainsCard() {
               <div className="flex items-start justify-between gap-3">
                 <span className="min-w-0 break-all font-medium text-[var(--ink)]">
                   {d.status === "active" ? (
-                    <a href={`https://${d.domain}`} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
+                    <a href={`https://${d.domain}`} target="_blank" rel="noreferrer" className="text-link">
                       {d.domain}
                     </a>
                   ) : (
@@ -182,7 +182,7 @@ export default function DomainsCard() {
                 <tr key={d.id}>
                   <td className="py-2.5 font-medium text-[var(--ink)]">
                     {d.status === "active" ? (
-                      <a href={`https://${d.domain}`} target="_blank" rel="noreferrer" className="hover:underline">
+                      <a href={`https://${d.domain}`} target="_blank" rel="noreferrer" className="text-link">
                         {d.domain}
                       </a>
                     ) : (

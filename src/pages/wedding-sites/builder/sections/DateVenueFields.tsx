@@ -71,20 +71,20 @@ export default function DateVenueFields({ content, onChange }: DateVenueFieldsPr
           {where && !editing ? (
             <div style={{ margin: "-4px 0 16px", padding: "12px 14px", border: "1px solid var(--line)", borderRadius: 10, background: "#fff" }}>
               <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: "var(--ink)" }}>{content.primaryLocation.name || content.primaryLocation.addressLine}</p>
-              {content.primaryLocation.name && content.primaryLocation.addressLine ? <p style={{ margin: "2px 0 0", fontSize: 13, lineHeight: 1.45, color: "var(--slate)" }}>{content.primaryLocation.addressLine}</p> : null}
+              {content.primaryLocation.name && content.primaryLocation.addressLine ? <p style={{ margin: "2px 0 0", fontSize: 13, lineHeight: 1.47, color: "var(--slate)" }}>{content.primaryLocation.addressLine}</p> : null}
               <div style={{ display: "flex", gap: 16, marginTop: 8, fontSize: 13 }}>
                 {map ? (
                   <a href={map} target="_blank" rel="noopener noreferrer" style={{ color: "var(--ink)", fontWeight: 600 }}>
                     View on Google Maps ↗
                   </a>
                 ) : null}
-                <button type="button" onClick={() => setEditing(true)} style={{ padding: 0, border: 0, background: "none", color: "var(--slate)", fontSize: 13, textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer" }}>
+                <button className="text-link" type="button" onClick={() => setEditing(true)} style={{ padding: 0, border: 0, background: "none", fontSize: 13, cursor: "pointer" }}>
                   Edit details
                 </button>
               </div>
             </div>
           ) : !where && !editing ? (
-            <button type="button" onClick={() => setEditing(true)} style={{ margin: "-6px 0 16px", padding: 0, border: 0, background: "none", color: "var(--slate)", fontSize: 13, textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer" }}>
+            <button className="text-link" type="button" onClick={() => setEditing(true)} style={{ margin: "-6px 0 16px", padding: 0, border: 0, background: "none", fontSize: 13, cursor: "pointer" }}>
               Not on Google Maps? Type it in
             </button>
           ) : null}
@@ -110,7 +110,7 @@ export default function DateVenueFields({ content, onChange }: DateVenueFieldsPr
           their own is the exception, so it sits behind a toggle. */}
       <div style={{ marginBottom: 16 }}>
         {!MAPS_ON || editing ? (
-          <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: "var(--slate)" }}>
+          <p style={{ margin: 0, fontSize: 13, lineHeight: 1.47, color: "var(--slate)" }}>
             {map ? (
               <>
                 {picked ? "“Open in Maps” goes to this place on Google Maps." : content.primaryLocation.mapUrl ? "“Open in Maps” uses your link." : "“Open in Maps” searches Google Maps for the name and address."}{" "}

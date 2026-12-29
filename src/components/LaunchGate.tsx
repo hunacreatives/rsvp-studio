@@ -143,7 +143,7 @@ export default function LaunchGate({ pathname, children }: { pathname: string; c
         </form>
       )}
       {!showPass ? (
-        <button type="button" onClick={() => setShowPass(true)} className="mt-2 text-[14px] text-[var(--slate)] underline underline-offset-4">
+        <button type="button" onClick={() => setShowPass(true)} className="text-link mt-2 text-[14px]">
           Have the password?
         </button>
       ) : (

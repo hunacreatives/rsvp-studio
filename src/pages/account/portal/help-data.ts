@@ -12,7 +12,7 @@ export const SUPPORT = {
   base: "Philippines — working remotely with clients worldwide",
 };
 
-export type QA = { q: string; a: string };
+export type QA = { q: string; a: string; strong?: string | string[]; links?: Record<string, string> };
 
 const faq = (slug: string) => FAQ_CATEGORIES.find((c) => c.slug === slug)?.items ?? [];
 
@@ -35,7 +35,7 @@ export const TOPICS: Topic[] = [
   { slug: "website", title: "Website Experience", blurb: "Managing your event website.", icon: "ri-computer-line", tint: "#bfe5f7", items: [...faq("website"), ...faq("build")] },
   { slug: "invitations", title: "Digital Invitations", blurb: "Designs, sending, and guest RSVPs.", icon: "ri-mail-line", tint: "#ecdcfb", items: [...faq("invitations"), ...faq("rsvp")] },
   { slug: "billing", title: "Billing & Payments", blurb: "Invoices, payments, and receipts.", icon: "ri-bank-card-line", tint: "#fbd5ef", items: BILLING },
-  { slug: "stationery", title: "Stationery Design", blurb: "Customization, proofs, and printing.", icon: "ri-quill-pen-line", tint: "#ecfbcc", items: faq("stationery") },
+  { slug: "stationery", title: "Stationery Design", blurb: "Customization, proofs, and printing.", icon: "ri-quill-pen-line", tint: "#ecfbcc", items: [...faq("stationery-design"), ...faq("stationery")] },
   { slug: "planners", title: "For Event Planners", blurb: "Partnerships and collaboration.", icon: "ri-team-line", tint: "#ffe7a3", items: PLANNERS, link: { to: "/partners", label: "Become a partner" } },
 ];
 

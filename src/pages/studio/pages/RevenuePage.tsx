@@ -269,7 +269,7 @@ export default function RevenuePage() {
         <section className="rounded-[22px] border border-[var(--line)] bg-white p-5">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-[15px] font-semibold text-[var(--ink)]">Coming in</h2>
-            <Link to="/studio/invoices" className="text-[14px] text-[var(--acc-blue)] hover:underline">
+            <Link to="/studio/invoices" className="text-link text-[14px]">
               Invoices →
             </Link>
           </div>

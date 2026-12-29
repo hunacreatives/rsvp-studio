@@ -50,7 +50,7 @@ export default class ErrorBoundary extends Component<Props, { failed: boolean }>
           <h1 className="mt-3 font-display text-[2rem] font-semibold leading-tight text-[var(--ink)]">This page didn’t load properly</h1>
           <p className="mt-3 text-[15px] text-[var(--slate)]">
             Please refresh the page. If it keeps happening, email us at{" "}
-            <a href="mailto:hello@thersvpstudio.com" className="underline underline-offset-4">
+            <a href="mailto:hello@thersvpstudio.com" className="text-link">
               hello@thersvpstudio.com
             </a>{" "}
             and tell us what you were doing.

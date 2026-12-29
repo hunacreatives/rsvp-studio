@@ -273,7 +273,7 @@ export default function ProjectInquiry() {
 
       <main>
         <section
-          className="relative overflow-hidden pt-16 md:pt-24 pb-10"
+          className="relative overflow-hidden pt-6 md:pt-10 pb-10"
           style={{ background: "var(--warm-white)" }}
         >
           <Fireworks />
@@ -281,7 +281,7 @@ export default function ProjectInquiry() {
             <p className="eyebrow">Start a Project</p>
             <h1
               className="mt-4 font-display font-semibold tracking-[-0.02em] text-[var(--ink)]"
-              style={{ fontSize: "clamp(2.2rem, 4.5vw, 3.4rem)" }}
+              style={{ fontSize: "clamp(2.125rem, 4.5vw, 3.25rem)" }}
             >
               Let&apos;s bring your celebration to life.
             </h1>
@@ -303,7 +303,7 @@ export default function ProjectInquiry() {
                     <>
                       We couldn’t attach {omitted.length === 1 ? "this file" : "these files"}: {omitted.join(", ")}. Please email{" "}
                       {omitted.length === 1 ? "it" : "them"} to{" "}
-                      <a href="mailto:hello@thersvpstudio.com" className="underline underline-offset-4">
+                      <a href="mailto:hello@thersvpstudio.com" className="text-link">
                         hello@thersvpstudio.com
                       </a>
                       .
@@ -314,7 +314,7 @@ export default function ProjectInquiry() {
                 {BOOKING_URL ? (
                   <div className="mt-7">
                     <p className="text-[14px] text-[var(--ink)]">Rather talk it through? Pick a time that suits you.</p>
-                    <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer" className="btn btn-primary mt-4 inline-flex">
+                    <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer" className="btn btn-primary mt-4 inline-flex !px-5 !py-[9px] !text-[14px] !font-normal !normal-case !tracking-normal !shadow-none">
                       Book a call
                     </a>
                   </div>
@@ -336,7 +336,7 @@ export default function ProjectInquiry() {
                       You’re asking about: <strong>{askingAbout}</strong>
                       <span className="block text-[13px] text-[var(--slate)] md:text-[12px]">We’ve filled that in for you on step 3 — you can change it there.</span>
                     </p>
-                    <button type="button" onClick={clearPrefill} className="-my-2 -mr-2 min-h-[44px] shrink-0 px-2 text-[13px] text-[var(--slate)] underline underline-offset-2 hover:text-[var(--ink)]">
+                    <button type="button" onClick={clearPrefill} className="text-link -my-2 -mr-2 min-h-[44px] shrink-0 px-2 text-[13px]">
                       Clear
                     </button>
                   </div>
@@ -575,7 +575,7 @@ export default function ProjectInquiry() {
                   <p role="alert" className="mt-6 text-sm text-[#c2410c]">
                     Something went wrong sending your inquiry. Please try again, or email us
                     directly at{" "}
-                    <a href="mailto:hello@thersvpstudio.com" className="underline underline-offset-4">
+                    <a href="mailto:hello@thersvpstudio.com" className="text-link">
                       hello@thersvpstudio.com
                     </a>
                     .
@@ -586,21 +586,21 @@ export default function ProjectInquiry() {
                 {/* Phones: full-width stacked buttons (main action first) so they never wrap or collide. */}
                 <div className="mt-10 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
                   {step > 1 ? (
-                    <button type="button" onClick={back} className="btn btn-ghost w-full sm:w-auto">
+                    <button type="button" onClick={back} className="btn btn-ghost w-full sm:w-auto !px-5 !py-[9px] !text-[14px] !font-normal !normal-case !tracking-normal !shadow-none">
                       Back
                     </button>
                   ) : (
                     <span className="hidden sm:block" />
                   )}
                   {step < 3 ? (
-                    <button type="button" onClick={next} className="btn btn-primary w-full sm:w-auto">
+                    <button type="button" onClick={next} className="btn btn-primary w-full sm:w-auto !px-5 !py-[9px] !text-[14px] !font-normal !normal-case !tracking-normal !shadow-none">
                       Continue
                     </button>
                   ) : (
                     <button
                       type="submit"
                       disabled={submitting || visionLen > 500}
-                      className="btn btn-primary w-full whitespace-nowrap disabled:opacity-50 sm:w-auto"
+                      className="btn btn-primary w-full whitespace-nowrap disabled:opacity-50 sm:w-auto !px-5 !py-[9px] !text-[14px] !font-normal !normal-case !tracking-normal !shadow-none"
                     >
                       {submitting ? "Sending…" : "Submit Inquiry"}
                     </button>
@@ -611,7 +611,7 @@ export default function ProjectInquiry() {
             {!submitted && (
               <p className="mt-6 text-center text-[13px]" style={{ color: "var(--slate)" }}>
                 For urgent inquiries, email{" "}
-                <a href="mailto:hello@thersvpstudio.com" className="underline underline-offset-4" style={{ color: "var(--ink)" }}>
+                <a href="mailto:hello@thersvpstudio.com" className="text-link">
                   hello@thersvpstudio.com
                 </a>
               </p>

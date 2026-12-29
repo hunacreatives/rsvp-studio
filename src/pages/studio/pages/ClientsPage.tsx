@@ -114,7 +114,7 @@ export default function ClientsPage() {
                       if (!mine.length) return <span className="text-[13px] text-[var(--slate)]">None</span>;
                       const owed = mine.filter((i) => i.status === "open").reduce((s, i) => s + i.amount, 0);
                       return (
-                        <Link to={`/studio/invoices?q=${encodeURIComponent(c.email ?? c.full_name ?? "")}`} className="text-[13px] text-[var(--acc-blue)] hover:underline">
+                        <Link to={`/studio/invoices?q=${encodeURIComponent(c.email ?? c.full_name ?? "")}`} className="text-link text-[13px]">
                           {mine.length} invoice{mine.length === 1 ? "" : "s"}
                           {owed ? <span className="text-[#c2412d]"> · {formatMoney(owed)} unpaid</span> : null} →
                         </Link>

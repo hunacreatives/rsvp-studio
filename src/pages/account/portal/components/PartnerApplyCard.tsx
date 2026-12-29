@@ -14,7 +14,7 @@ export default function PartnerApplyCard() {
         <b className="font-semibold">Finish your partner application.</b>{" "}
         <span className="text-[var(--slate)]">It takes a minute. Your code and earnings show on your Partner page once you’re&nbsp;approved.</span>
       </p>
-      <Link to={`/account/partner?type=${encodeURIComponent(intent)}`} className="inline-flex min-h-[44px] items-center text-[14px] font-semibold text-[var(--acc-blue)] hover:underline md:min-h-0">
+      <Link to={`/account/partner?type=${encodeURIComponent(intent)}`} className="text-link inline-flex min-h-[44px] items-center text-[14px] font-semibold md:min-h-0">
         Apply →
       </Link>
       <button

@@ -83,18 +83,18 @@
 .std-send span { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px; background: rgba(255, 255, 255, 0.8); font-size: 13px; font-weight: 500; color: var(--ink); }
 
 /* ---- what you get (Mesa's tiles) ---- */
-.std-specs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.std-spec { padding: 22px 22px 24px; border-radius: 22px; }
-.std-spec dt { font-size: 17px; font-weight: 600; color: var(--ink); }
-.std-spec dd { margin: 6px 0 0; font-size: 15px; line-height: 1.5; color: var(--slate); text-wrap: pretty; }
-.std-icon { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 14px; border-radius: 13px; background: #fff; font-size: 20px; }
-.std-spec.pink { background: #fde8ee; } .std-icon.pink { color: #c2416b; }
-.std-spec.sun { background: #fff4d1; } .std-icon.sun { color: #b8860b; }
-.std-spec.sky { background: #e6f4fa; } .std-icon.sky { color: #1f8fb3; }
-.std-spec.lilac { background: #efe8fd; } .std-icon.lilac { color: #6a3fd6; }
+.std-specs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.std-spec { padding: 18px 18px 20px; border-radius: 18px; }
+.std-spec dt { font-size: 15px; line-height: 1.381; font-weight: 600; color: var(--ink); }
+.std-spec dd { font-weight: 300; margin: 4px 0 0; font-size: 13px; line-height: 1.42859; letter-spacing: -0.016em; color: var(--slate); text-wrap: pretty; }
+.std-icon { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 10px; border-radius: 12px; background: #fff; font-size: 30px; }
+.std-spec.pink { background: #fde8ee; }
+.std-spec.sun { background: #fff4d1; }
+.std-spec.sky { background: #e6f4fa; }
+.std-spec.lilac { background: #efe8fd; }
 
 @media (max-width: 1023px) {
-  .std-cards { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 6px 16px 20px; scrollbar-width: none; }
+  .std-cards { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; margin-left: -16px; margin-right: -16px; padding: 6px 16px 20px; scrollbar-width: none; }
   .std-cards::-webkit-scrollbar { display: none; }
   .std-card { flex: 0 0 56%; max-width: 260px; scroll-snap-align: center; }
   .std-card:nth-child(even) { margin-top: 0; }
@@ -107,8 +107,10 @@
   .std-swatches { position: static; flex-direction: row; flex-wrap: wrap; justify-content: center; margin-top: 22px; gap: 8px; }
   .std-design { width: min(260px, 80%); }
   .std-specs { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .std-spec { display: grid; grid-template-columns: 42px minmax(0, 1fr); column-gap: 14px; align-items: start; padding: 16px 18px; border-radius: 18px; }
+  .std-spec { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; align-items: start; padding: 14px 16px; border-radius: 18px; }
   .std-spec .std-icon { grid-row: span 2; margin-bottom: 0; }
+  .std-spec dt { font-size: 15px; }
+  .std-spec dd { margin-top: 2px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .std-card-art, .std-msg.enter, .is-on .std-swatch, .is-on .std-file { animation: none !important; }
@@ -118,22 +120,22 @@
 
 /* "You review it": the review thread (ReviewChat.tsx). Studio left in grey, the couple right in blue. */
 .std-review { overflow: hidden; border-radius: 22px; background: #fff; box-shadow: 0 50px 100px -50px rgba(0, 7, 39, 0.45), 0 0 0 1px rgba(0, 7, 39, 0.06); text-align: left; }
-.std-review-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid #eeeef2; }
+.std-review-head { display: flex; align-items: center; gap: 12px; padding: 11px 16px; border-bottom: 1px solid #eeeef2; }
 .std-review-name { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); }
 .std-review-sub { margin: 1px 0 0; font-size: 13px; color: var(--slate); }
 .std-review-where { margin-left: auto; padding: 4px 10px; border-radius: 999px; background: #eef2ff; color: #2f61d5; font-size: 12px; font-weight: 600; }
-.std-review-thread { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 18px 16px 20px; background: #fafafb; }
+.std-review-thread { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 13px 14px 13px; background: #fafafb; }
 .std-rmsg { display: flex; align-items: flex-start; gap: 10px; opacity: 0; transform: translateY(10px); transition: opacity 0.4s ease, transform 0.45s cubic-bezier(0.2, 1.2, 0.4, 1); }
 .std-rmsg.on { opacity: 1; transform: none; }
 .std-rmsg.couple { justify-content: flex-end; }
-.std-rcol { display: flex; max-width: 80%; flex-direction: column; gap: 6px; }
+.std-rcol { display: flex; max-width: 80%; flex-direction: column; gap: 5px; }
 .std-rmsg.couple .std-rcol { align-items: flex-end; }
 .std-rwho { margin: 0; font-size: 11.5px; font-weight: 600; color: var(--slate); }
-.std-rbubble { padding: 10px 14px; border-radius: 18px; font-size: 14px; line-height: 1.45; text-wrap: pretty; }
+.std-rbubble { padding: 8px 13px; border-radius: 18px; font-size: 14px; line-height: 1.47; text-wrap: pretty; }
 .std-rmsg.studio .std-rbubble { background: #fff; color: var(--ink); border-top-left-radius: 6px; box-shadow: 0 0 0 1px #ececf1; }
 .std-rmsg.couple .std-rbubble { background: #2f61d5; color: #fff; border-top-right-radius: 6px; }
-.std-rdraft { display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 8px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px #ececf1, 0 10px 24px -18px rgba(0, 7, 39, 0.35); }
-.std-rdraft img { width: 46px; height: 62px; border-radius: 6px; object-fit: cover; }
+.std-rdraft { display: flex; align-items: center; gap: 12px; padding: 6px 14px 6px 6px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px #ececf1, 0 10px 24px -18px rgba(0, 7, 39, 0.35); }
+.std-rdraft img { width: 36px; height: 48px; border-radius: 6px; object-fit: cover; }
 .std-rdraft b { display: block; font-size: 13.5px; font-weight: 600; color: var(--ink); }
 .std-rdraft span { font-size: 12px; color: var(--slate); }
 .std-rtyping { position: absolute; left: 0; top: 18px; display: flex; align-items: center; gap: 8px; opacity: 0; transition: opacity 0.25s; }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 // "You review it": the review thread in the client dashboard's Messages, played back one
 // message at a time each time it comes into view. The studio is on the left (navy, with our
@@ -63,6 +63,36 @@ function CoupleMark() {
 export default function ReviewChat() {
   const box = useRef<HTMLDivElement | null>(null);
   const [t, setT] = useState(-1);
+
+  // The whole thread always fits between the menu and the bottom of the screen: on shorter
+  // screens the card scales down (never up), and follows window resizes.
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.setProperty("zoom", "1");
+      const room = window.innerHeight - 60 - 40; // menu, then 20px of air above and below
+      const k = Math.max(0.7, Math.min(1, room / el.offsetHeight));
+      el.style.setProperty("zoom", k.toFixed(3));
+    };
+    fit();
+    let live = true;
+    document.fonts?.ready.then(() => live && fit());
+    // Phones fire resize as the address bar slides away; only a real change of size counts.
+    let w = window.innerWidth;
+    let h = window.innerHeight;
+    const onResize = () => {
+      if (window.innerWidth === w && Math.abs(window.innerHeight - h) < 120 && w < 768) return;
+      w = window.innerWidth;
+      h = window.innerHeight;
+      fit();
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      live = false;
+      window.removeEventListener("resize", onResize);
+    };
+  }, []);
 
   useEffect(() => {
     const el = box.current;

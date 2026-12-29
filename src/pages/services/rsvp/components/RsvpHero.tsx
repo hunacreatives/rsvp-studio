@@ -87,7 +87,7 @@ function Arrivals() {
 export default function RsvpHero() {
   return (
     <section
-      className="relative overflow-hidden pb-16 pt-10 text-center sm:pb-20 sm:pt-14 md:pb-24 md:pt-20"
+      className="relative overflow-hidden pb-16 pt-6 text-center sm:pb-20 md:pb-24 md:pt-10"
       style={{
         background:
           "linear-gradient(180deg, #dfeaff 0%, #eef4ff 48%, var(--warm-white) 100%)",
@@ -97,11 +97,11 @@ export default function RsvpHero() {
         {/* Sized like the Stationery Design hero. */}
         <h1
           className="mx-auto max-w-3xl font-display font-semibold leading-[1.1] tracking-[-0.02em] text-[var(--ink)] text-balance"
-          style={{ fontSize: "clamp(2.4rem, 5vw, 3.6rem)" }}
+          style={{ fontSize: "clamp(2.125rem, 4.5vw, 3.25rem)" }}
         >
           RSVP Management
         </h1>
-        <p className="mx-auto mt-3 max-w-xl text-lg leading-relaxed text-[var(--slate)] text-balance md:text-xl">
+        <p className="mx-auto mt-3 max-w-xl text-[var(--slate)] text-balance text-[15px] leading-body md:text-[18px] md:tracking-body">
           Know who’s coming the moment they reply.{" "}
           <br className="hidden sm:inline" />
           Free with every RSVP Studio&nbsp;website.
@@ -109,15 +109,15 @@ export default function RsvpHero() {
         <div className="mt-8 flex flex-col items-center justify-center gap-x-6 gap-y-2 sm:flex-row">
           <Link
             to="/build"
-            className="btn btn-primary w-full max-w-[280px] sm:w-auto"
+            className="btn btn-primary w-full max-w-[280px] sm:w-auto !px-5 !py-[9px] !text-[14px] !font-normal !normal-case !tracking-normal !shadow-none"
           >
             Start free
           </Link>
           <a
             href="#how"
-            className="group inline-flex min-h-11 items-center gap-1.5 text-[15px] font-medium text-[var(--ink)]"
+            className="text-link group inline-flex min-h-11 items-center gap-1.5 text-[15px] font-medium"
           >
-            <span className="underline-offset-[5px] group-hover:underline">
+            <span>
               See how it works
             </span>
             <i className="ri-arrow-down-line" aria-hidden />
@@ -141,7 +141,7 @@ export default function RsvpHero() {
         </div>
         {/* Under the laptop, centred on it (the laptop sits right of centre on wide screens). */}
         <p className="rsvp-under-laptop mt-8 text-center text-[14px] text-[var(--slate)] text-balance">
-          <a href="/build" className="font-medium text-[var(--ink)] underline underline-offset-4">Premium</a> emails you the moment each guest replies, and reminds guests two days before.
+          <a href="/build#pricing" className="text-link font-medium">Premium</a> emails you the moment each guest replies, and reminds guests two days before.
         </p>
       </div>
     </section>

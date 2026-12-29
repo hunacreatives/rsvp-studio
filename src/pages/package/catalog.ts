@@ -44,7 +44,7 @@ export const CATALOG: Record<ItemGroup, PackageItem[]> = {
       ready: "2–3 business days",
       days: 3,
       summary: "A refined monogram built from a single initial.",
-      includes: ["2 rounds of changes", "Colour and print-ready files"],
+      includes: ["1 round of changes", "Colour and print-ready files"],
     },
     {
       id: "monogram-duo",
@@ -56,7 +56,7 @@ export const CATALOG: Record<ItemGroup, PackageItem[]> = {
       ready: "3–5 business days",
       days: 5,
       summary: "Your initials thoughtfully combined into one balanced mark.",
-      includes: ["2 rounds of changes", "Colour and print-ready files"],
+      includes: ["1 round of changes", "Colour and print-ready files"],
     },
     {
       id: "monogram-crest",
@@ -69,8 +69,8 @@ export const CATALOG: Record<ItemGroup, PackageItem[]> = {
       days: 10,
       summary: "An illustrated crest of your flowers, your places and your date.",
       includes: [
-        "A sketch to approve before we paint",
-        "3 rounds of changes",
+        "A sketch to approve before the final artwork",
+        "2 rounds of changes",
         "Print-ready files for foil, wax and embroidery",
       ],
     },
@@ -86,7 +86,7 @@ export const CATALOG: Record<ItemGroup, PackageItem[]> = {
       ready: "3–5 business days",
       days: 5,
       summary: "A still save the date, made for sharing.",
-      includes: ["A JPEG and a PDF", "Your own link to share in every group chat"],
+      includes: ["A JPEG and a PDF", "Your own link to share in every group chat", "1 round of changes"],
     },
     {
       id: "std-animated",
@@ -98,7 +98,7 @@ export const CATALOG: Record<ItemGroup, PackageItem[]> = {
       ready: "3–5 business days",
       days: 5,
       summary: "A short animated save the date, playing on your own link.",
-      includes: ["A short video, playing on your link", "Your own link to share in every group chat"],
+      includes: ["A short video, playing on your link", "Your own link to share in every group chat", "1 round of changes"],
     },
   ],
   website: [
@@ -112,7 +112,7 @@ export const CATALOG: Record<ItemGroup, PackageItem[]> = {
       ready: "5–7 business days",
       days: 7,
       summary: "One of our designs, set up by us with your details and photos.",
-      includes: ["2 rounds of changes", "Your RSVP form and guest list", "One month of after-launch support"],
+      includes: ["1 round of changes", "Your RSVP form and guest list", "One month of after-launch support"],
     },
     {
       id: "website-custom",
@@ -126,7 +126,7 @@ export const CATALOG: Record<ItemGroup, PackageItem[]> = {
       days: 20,
       summary: "Designed from scratch around your celebration, with your monogram on it.",
       includes: [
-        "3 rounds of changes",
+        "2 rounds of changes",
         "Your own web address, free for the first year",
         "An RSVP form with the questions you need",
         "A personal invite link for every guest",
@@ -238,7 +238,9 @@ export function buildTerms(opts: { items: PackageItem[]; packageName: string; pr
     title: "Price and payment",
     body:
       (p.discountPct ? `The agreed price is ${peso(p.agreed)}, less ${p.discountPct}%: ${peso(p.price)}.` : `The agreed price is ${peso(p.price)}.`) +
-      (p.depositPct
+      (p.depositPct && p.balance <= 0
+        ? " It is paid in full before we start, and is non-refundable."
+        : p.depositPct
         ? ` A ${p.depositPct}% downpayment of ${peso(p.deposit)} starts the work and is non-refundable.` +
           (p.balance > 0 ? ` The balance of ${peso(p.balance)} is settled before your website goes live.` : "")
         : site
@@ -260,7 +262,8 @@ export function buildTerms(opts: { items: PackageItem[]; packageName: string; pr
   });
 
   const rounds: string[] = [];
-  if (mono) rounds.push(mono.id === "monogram-crest" ? "your Crest includes a sketch to approve and 3 rounds of changes" : `your monogram includes ${mono.includes[0]}`);
+  if (has("std")) rounds.push("your save the date includes 1 round of changes");
+  if (mono) rounds.push(mono.id === "monogram-crest" ? "your Crest includes a sketch to approve and 2 rounds of changes" : `your monogram includes ${mono.includes[0]}`);
   if (site) rounds.push(`your website includes ${site.includes[0]}`);
   if (rounds.length)
     terms.push({

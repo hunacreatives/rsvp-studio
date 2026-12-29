@@ -75,7 +75,7 @@ export default function SiteHealthCard({ demo = false }: { demo?: boolean }) {
         </ul>
       )}
       {s?.configured && s.allUrl && !s.error ? (
-        <a href={s.allUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-[44px] items-center text-[14px] text-[var(--acc-blue)] hover:underline md:min-h-0 md:text-[13px]">
+        <a href={s.allUrl} target="_blank" rel="noreferrer" className="text-link mt-2 inline-flex min-h-[44px] items-center text-[14px] md:min-h-0 md:text-[13px]">
           Open Sentry →
         </a>
       ) : null}

@@ -1,0 +1,61 @@
+/* The moving coordinator dashboard (DeskDemo.tsx). Everything is sized in --u, one pixel of the
+   real dashboard at 1132 wide, so it scales with its frame like a picture. */
+.dk { position: relative; container-type: inline-size; overflow: hidden; border-radius: 22px; border: 1px solid rgba(0, 7, 39, 0.1); background: #fff; box-shadow: 0 18px 50px -30px rgba(0, 7, 39, 0.35); }
+.dk-in { --u: calc(100cqw / 1132); display: flex; gap: calc(32 * var(--u)); padding: calc(36 * var(--u)) calc(28 * var(--u)) calc(30 * var(--u)) calc(16 * var(--u)); color: var(--ink); font-family: var(--font-body); line-height: 1.35; letter-spacing: -0.01em; transition: opacity 0.4s ease; }
+.dk-out .dk-in { opacity: 0; }
+
+.dk-side { flex: none; align-self: flex-start; width: calc(232 * var(--u)); padding: calc(12 * var(--u)); border-radius: calc(22 * var(--u)); background: #f5f5f2; display: grid; gap: calc(4 * var(--u)); font-size: calc(15 * var(--u)); }
+.dk-side span { display: flex; align-items: center; gap: calc(13 * var(--u)); height: calc(46 * var(--u)); padding: 0 calc(13 * var(--u)); border-radius: calc(12 * var(--u)); }
+.dk-side span.on { background: #e3e3e6; }
+.dk-side i { font-size: calc(19 * var(--u)); }
+.dk-side hr { margin: calc(12 * var(--u)) calc(8 * var(--u)); border: 0; border-top: 1px solid rgba(0, 7, 39, 0.08); }
+
+.dk .quiet { color: var(--slate); }
+.dk-main { flex: 1; min-width: 0; }
+.dk-title { font-family: var(--font-display); font-weight: 600; font-size: calc(46 * var(--u)); line-height: 1.1; letter-spacing: -0.02em; }
+.dk-sub { margin-top: calc(12 * var(--u)); font-size: calc(18 * var(--u)); }
+.dk-head { margin-top: calc(34 * var(--u)); display: flex; align-items: center; justify-content: space-between; }
+.dk-head p { font-family: var(--font-display); font-weight: 600; font-size: calc(29 * var(--u)); letter-spacing: -0.01em; }
+.dk-head p span { color: var(--slate); }
+.dk-head b { font-weight: inherit; }
+.dk-add { display: inline-flex; align-items: center; gap: calc(8 * var(--u)); height: calc(46 * var(--u)); padding: 0 calc(21 * var(--u)); border-radius: 999px; background: var(--acc-blue); color: #fff; font-size: calc(15 * var(--u)); white-space: nowrap; transition: transform 0.16s ease, filter 0.16s ease; }
+.dk-add.press { transform: scale(0.94); filter: brightness(0.88); }
+.dk-tools { margin-top: calc(18 * var(--u)); display: flex; align-items: center; gap: calc(9 * var(--u)); font-size: calc(14 * var(--u)); }
+.dk-search { display: flex; align-items: center; gap: calc(12 * var(--u)); width: calc(296 * var(--u)); height: calc(40 * var(--u)); margin-right: calc(4 * var(--u)); padding: 0 calc(16 * var(--u)); border: 1px solid rgba(0, 7, 39, 0.18); border-radius: 999px; color: #9a9ba8; }
+.dk-tab { height: calc(32 * var(--u)); display: inline-flex; align-items: center; padding: 0 calc(16 * var(--u)); border: 1px solid var(--ink); border-radius: 999px; white-space: nowrap; }
+.dk-tab.on { background: var(--ink); color: #fff; }
+
+/* Room for all five rows from the start, so the page never moves when the fifth arrives. */
+.dk-space { margin-top: calc(20 * var(--u)); height: calc(388 * var(--u)); }
+.dk-list { overflow: hidden; border: 1px solid rgba(0, 7, 39, 0.14); border-radius: calc(22 * var(--u)); }
+.dk-row { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr) calc(140 * var(--u)); align-items: center; gap: calc(16 * var(--u)); height: calc(77 * var(--u)); padding: 0 calc(24 * var(--u)); font-size: calc(14.5 * var(--u)); transition: height 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.45s ease 0.12s, background 0.7s ease; }
+.dk-row + .dk-row { box-shadow: inset 0 1px 0 rgba(0, 7, 39, 0.1); }
+.dk-row.wait { height: 0; opacity: 0; overflow: hidden; }
+.dk-row.fresh { background: #eef6fd; }
+.dk-name { font-weight: 600; font-size: calc(16.5 * var(--u)); }
+.dk-when { margin-top: calc(2 * var(--u)); color: var(--slate); white-space: nowrap; }
+.dk-sent { color: #2f7d52; animation: dk-in 0.4s ease both; }
+.dk-replies { white-space: nowrap; }
+.dk-replies b { font-weight: 600; }
+.dk-do { justify-self: end; display: inline-flex; align-items: center; gap: calc(5 * var(--u)); color: var(--acc-blue); font-weight: 500; white-space: nowrap; transition: transform 0.16s ease, opacity 0.16s ease; }
+.dk-do.press { transform: scale(0.93); opacity: 0.6; }
+
+.dk-tick { display: inline-block; animation: dk-tick 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes dk-tick { 0% { transform: translateY(0.45em); opacity: 0; } 55% { transform: scale(1.25); color: var(--acc-blue); opacity: 1; } 100% { transform: none; } }
+@keyframes dk-in { from { opacity: 0; } }
+
+.dk-hand { position: absolute; width: clamp(15px, 2.4cqw, 24px); aspect-ratio: 1; transform-origin: 20% 10%; filter: drop-shadow(0 2px 3px rgba(0, 7, 39, 0.25)); transition: left 0.75s cubic-bezier(0.45, 0.05, 0.2, 1), top 0.75s cubic-bezier(0.45, 0.05, 0.2, 1), transform 0.14s ease, opacity 0.3s ease; }
+.dk-hand.press { transform: scale(0.82); }
+.dk-out .dk-hand { opacity: 0; }
+
+/* Phones: just the clients, larger, so the words can be read. */
+@container (max-width: 480px) {
+  .dk-in { --u: calc(100cqw / 580); padding: calc(34 * var(--u)) calc(26 * var(--u)) calc(28 * var(--u)); }
+  .dk-side, .dk-search { display: none; }
+  .dk-row { grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr) calc(132 * var(--u)); gap: calc(10 * var(--u)); padding: 0 calc(18 * var(--u)); }
+  .dk-sent { display: block; }
+  .dk-sent em { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dk *, .dk { animation: none !important; transition: none !important; }
+}

@@ -335,13 +335,13 @@ export default function ServiceCta({
         </h2>
         <p className={`mx-auto mt-4 max-w-lg text-[16px] text-balance ${day ? "text-[#3c3d57]" : "text-white/75"}`}>{line}</p>
         <div className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
-          <button onClick={quote} className={`btn ${day ? "btn-dark" : "btn-white"}`}>
+          <button onClick={quote} className={`btn !px-5 !py-[9px] !text-[14px] !font-normal !normal-case !tracking-normal !shadow-none ${day ? "btn-dark" : "btn-white"}`}>
             {quoteLabel}
           </button>
           {build ? (
             <button
               onClick={build}
-              className={`text-[15px] font-medium underline underline-offset-[6px] ${day ? "text-[var(--ink)] decoration-[rgba(0,7,39,0.3)] hover:decoration-[var(--ink)]" : "text-[#f1d899] decoration-[#f1d899]/40 hover:decoration-[#f1d899]"}`}
+              className={`underline-offset-4 hover:underline text-[15px] font-medium ${day ? "text-[var(--acc-blue)]" : "text-[#f1d899]"}`}
             >
               Or make it yourself, free
             </button>

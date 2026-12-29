@@ -1,8 +1,9 @@
 import { cloneElement, isValidElement, useId, type ReactElement, type ReactNode } from "react";
 
 // 16px on phones: iOS Safari zooms the page in when a field under 16px is tapped.
+// In use, the border turns a soft grey (the search bars do the same), with no blue outline.
 export const INPUT =
-  "w-full min-h-[48px] rounded-lg border border-[var(--line)] bg-white px-4 py-3 text-base md:text-sm text-[var(--ink)] outline-none transition-colors placeholder:text-[var(--slate)] focus:border-[var(--acc-blue)]";
+  "own-focus-ring w-full min-h-[48px] rounded-lg border border-[var(--line)] bg-white px-4 py-3 text-base md:text-sm text-[var(--ink)] outline-none transition-colors placeholder:text-[var(--slate)] focus:border-[#b9b9ae]";
 
 /** Date fields: iOS draws an empty date input shorter and centred unless told otherwise. */
 export const DATE_INPUT = `${INPUT} appearance-none text-left [&::-webkit-date-and-time-value]:text-left`;

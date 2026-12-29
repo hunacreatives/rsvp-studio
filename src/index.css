@@ -58,7 +58,17 @@ body {
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 16px;
+  /* apple.com type standard (CLAUDE.md, "Typography"): Apple's body line height, and its slightly
+     tight tracking (the 14px step, the middle of the 12–17px text most of the site uses). */
+  line-height: 1.47059;
+  letter-spacing: -0.014em;
+}
+
+/* Guests' invitation designs (every one sits inside [data-invite], see engine/lazyTemplate.tsx)
+   keep the spacing they were designed with; the studio's standard above is for our own pages. */
+[data-invite] {
   line-height: 1.6;
+  letter-spacing: normal;
 }
 
 /* No orphans anywhere: the browser keeps a lone word off the last line, and headings
@@ -97,12 +107,29 @@ h1, h2, h3, h4 { text-wrap: balance; }
     line-height: 1.05;
     font-size: clamp(2.6rem, 6.5vw, 5rem);
   }
+  /* Every text link on the studio’s pages, as on apple.com: always blue, the line shows on hover.
+     (Not the menus, the footer, buttons, or FAQ answers.) */
+  .text-link {
+    color: var(--acc-blue);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  @media (hover: hover) {
+    .text-link:hover {
+      text-decoration-line: underline;
+    }
+    /* Words with an arrow or a "Free" tag beside them: one line under the whole link, not one per piece. */
+    .text-link.inline-flex.items-center:hover {
+      text-decoration-line: none;
+      background: linear-gradient(currentColor, currentColor) 0 calc(50% + 0.76em) / 100% 1px no-repeat content-box;
+    }
+  }
   .h-section {
     font-family: var(--font-display);
     font-weight: 600;
     letter-spacing: -0.02em;
     line-height: 1.08;
-    font-size: clamp(2rem, 4.5vw, 3.25rem);
+    font-size: clamp(1.875rem, 4vw, 3rem); /* apple.com section headline: 48px desktop, 30px phones */
   }
   .eyebrow {
     font-family: var(--font-body);
@@ -113,18 +140,18 @@ h1, h2, h3, h4 { text-wrap: balance; }
     color: var(--slate);
   }
 
+  /* apple.com's compact pill: sentence case, 14px Regular, no shadow. */
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
     border-radius: 999px;
-    padding: 15px 30px;
+    padding: 9px 20px;
     font-family: var(--font-body);
-    font-weight: 500;
-    font-size: 13px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-weight: 400;
+    font-size: 14px;
+    letter-spacing: 0;
     cursor: pointer;
     transition: transform 0.2s ease, background 0.2s ease, opacity 0.2s ease,
       box-shadow 0.2s ease;
@@ -137,17 +164,9 @@ h1, h2, h3, h4 { text-wrap: balance; }
       transform: translateY(-1px);
     }
   }
-  /* Small phones: long uppercase labels fit on one line inside the pill. */
-  @media (max-width: 380px) {
-    .btn {
-      padding-inline: 20px;
-      letter-spacing: 0.06em;
-    }
-  }
   .btn-primary {
     background: var(--acc-blue);
     color: #fff;
-    box-shadow: 0 12px 30px -12px rgba(47, 97, 213, 0.6);
   }
   .btn-primary:hover {
     background: #2453bd;
@@ -192,6 +211,71 @@ h1, h2, h3, h4 { text-wrap: balance; }
   .greet-swap {
     animation: none;
   }
+}
+
+/* Case study explore hints: a fingertip tapping, a ring spreading from it. */
+.tap-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.85;
+}
+.tap-dot::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  animation: tap-ring 1.7s ease-out infinite;
+}
+/* The case study's music question fading in over the screen. */
+.sound-ask { animation: sound-ask-in 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
+@keyframes sound-ask-in { from { opacity: 0; } }
+@keyframes tap-ring {
+  0% { transform: scale(0.45); opacity: 0.9; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tap-dot::after,
+  .sound-ask {
+    animation: none;
+  }
+}
+
+/* Navbar dropdown content: each column fades and drifts in, one after another (apple.com). */
+@keyframes mega-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.mega-in > * {
+  animation: mega-in 0.45s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.mega-in > :nth-child(2) {
+  animation-delay: 0.05s;
+}
+.mega-in > :nth-child(3) {
+  animation-delay: 0.1s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mega-in > * {
+    animation: none;
+  }
+}
+
+/* Sections off screen hold their loops (src/lib/usePauseOffscreen.ts). */
+[data-offscreen] *,
+[data-offscreen] *::before,
+[data-offscreen] *::after {
+  animation-play-state: paused !important;
 }
 
 /* Testimonial marquee — two full-bleed rows drifting opposite ways */
@@ -498,6 +582,9 @@ h1, h2, h3, h4 { text-wrap: balance; }
 [data-reveal][data-revealed="true"] {
   opacity: 1;
   transform: none;
+  /* Drop the layer hint once shown: a lasting will-change keeps the block as a cached bitmap,
+     which blurs small vector shapes (the animated icons) at fractional display scaling. */
+  will-change: auto;
 }
 /* Event-site templates where the reveal is off (the builder, reduced motion): always shown,
    including sections added after the page rendered (templates/shared/reveal.ts). */
@@ -565,6 +652,11 @@ h1, h2, h3, h4 { text-wrap: balance; }
 [data-invite] :is(input, textarea, select):focus-visible {
   outline: none !important;
 }
+/* Studio fields that draw their own focus ring (a blue border and a soft halo, apple.com's), so the
+   outline above would only double it. */
+.own-focus-ring:focus-visible {
+  outline: none !important;
+}
 /* the guest pages' fields, styled inline: their border darkens (a wrong password keeps its red) */
 .guest-field:focus:not([aria-invalid="true"]) {
   border-color: #1f1d1a !important;
@@ -598,3 +690,6 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .rs-date-empty { color: transparent !important; }
 .rs-date-empty::-webkit-datetime-edit { color: transparent; }
 .rs-date-empty::-webkit-datetime-edit-fields-wrapper { color: transparent; }
+
+/* ImageBand slideshow: the indicator pill fills over each photo's 6s. */
+@keyframes band-fill { from { width: 0%; } to { width: 100%; } }

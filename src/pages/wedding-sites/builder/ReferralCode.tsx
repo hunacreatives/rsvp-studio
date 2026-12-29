@@ -12,7 +12,7 @@ export function ReferralCode({ eventId, onApplied }: { eventId: string | undefin
   if (state.kind === "done") return <p style={{ margin: "12px 0 0", fontSize: 14, color: "#3d7a12" }}>{state.text}</p>;
   if (!open)
     return (
-      <button onClick={() => setOpen(true)} style={{ marginTop: 12, minHeight: 44, padding: 0, background: "none", border: "none", fontSize: 14, color: "#2f61d5", cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>
+      <button className="text-link" onClick={() => setOpen(true)} style={{ marginTop: 12, minHeight: 44, padding: 0, background: "none", border: "none", fontSize: 14, cursor: "pointer" }}>
         Have a code?
       </button>
     );

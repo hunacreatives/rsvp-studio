@@ -53,7 +53,7 @@ function TimeRow({ item, eventDate, update }: { item: ScheduleItem; eventDate: s
         <p style={{ margin: "-4px 0 14px", fontSize: 13, color: "var(--slate)" }}>
           On {shortDay(day)}
           {" · "}
-          <button type="button" onClick={() => setPickDay(true)} style={{ padding: 0, border: 0, background: "none", font: "inherit", color: "var(--ink)", textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer" }}>
+          <button className="text-link" type="button" onClick={() => setPickDay(true)} style={{ padding: 0, border: 0, background: "none", font: "inherit", cursor: "pointer" }}>
             Change day
           </button>
         </p>

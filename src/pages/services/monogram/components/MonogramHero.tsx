@@ -78,22 +78,22 @@ export default function MonogramHero() {
   return (
     <section
       ref={root}
-      className="relative overflow-hidden pt-16 md:pt-24 pb-16 md:pb-24"
+      className="relative overflow-hidden pt-6 md:pt-10 pb-14 md:pb-20"
       style={{ background: "var(--warm-white)" }}
     >
       <Reveal className="container-x relative z-10 text-center">
         <h1
           className="font-display font-semibold leading-[1.1] tracking-[-0.02em] text-[var(--ink)]"
-          style={{ fontSize: "clamp(2.4rem, 5vw, 3.6rem)" }}
+          style={{ fontSize: "clamp(2.125rem, 4.5vw, 3.25rem)" }}
         >
           Monograms
         </h1>
-        <p className="mt-3 text-lg md:text-xl text-[var(--slate)]">A signature, made personal.</p>
+        <p className="mt-3 text-[var(--slate)] text-[15px] leading-body md:text-[18px] md:tracking-body">A signature, made personal.</p>
       </Reveal>
 
       {/* Wider than the screen on phones so the pieces stay legible; edges clip. */}
       <div
-        className="relative left-1/2 mt-6 md:mt-4 w-[min(1000px,135vw)] -translate-x-1/2"
+        className="relative left-1/2 mt-0 md:-mt-6 w-[min(1000px,135vw)] -translate-x-1/2"
         style={{ aspectRatio: "954 / 446" }}
       >
         {PIECES.map((p, i) => (

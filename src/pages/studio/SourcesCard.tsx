@@ -32,7 +32,7 @@ export default function SourcesCard() {
         <div className="min-w-0">
           <h2 className="text-[15px] font-semibold text-[var(--ink)]">Where customers come from</h2>
           <p className="text-[13px] text-[var(--slate)]">
-            Their first visit. Partner details are on <Link to="/studio/partners" className="text-[var(--acc-blue)] hover:underline">Partners</Link>.
+            Their first visit. Partner details are on <Link to="/studio/partners" className="text-link">Partners</Link>.
           </p>
         </div>
         <select

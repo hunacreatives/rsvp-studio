@@ -43,8 +43,10 @@ export default function CenterCarousel({
   return (
     <>
       <div
-        className={`relative mx-auto h-[240px] sm:h-[300px] md:h-[340px] max-w-[1040px] ${
-          card ? "[--step:36vw] sm:[--step:220px] md:[--step:290px]" : "[--step:40vw] sm:[--step:250px] md:[--step:330px]"
+        className={`relative mx-auto max-w-[1040px] ${
+          card
+            ? "h-[240px] sm:h-[300px] md:h-[340px] [--step:36vw] sm:[--step:220px] md:[--step:290px]"
+            : "h-[210px] sm:h-[264px] md:h-[300px] [--step:36vw] sm:[--step:220px] md:[--step:290px]"
         }`}
         role="region"
         aria-roledescription="carousel"
@@ -70,8 +72,8 @@ export default function CenterCarousel({
               aria-hidden={far || undefined}
               aria-label={off === 0 ? undefined : `Show ${it.title}`}
               onClick={() => off !== 0 && setActive(i)}
-              className={`absolute left-1/2 top-1/2 h-full transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                card ? "aspect-[3/4] w-auto" : "w-[58%] sm:w-[260px] md:w-[300px]"
+              className={`group absolute left-1/2 top-1/2 h-full transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                card ? "aspect-[3/4] w-auto" : "w-[51%] sm:w-[230px] md:w-[264px]"
               }`}
               style={{
                 transform: `translate(-50%, -50%) translateX(calc(var(--step) * ${off})) scale(${off === 0 ? 1 : far ? 0.72 : 0.85})`,
@@ -80,30 +82,35 @@ export default function CenterCarousel({
                 pointerEvents: far ? "none" : undefined,
               }}
             >
+              {/* Hover (mouse only): the piece grows a touch, on the site's slow ease. */}
               <img
                 src={it.img}
                 alt={off === 0 ? it.alt : ""}
-                className={
+                className={`h-full w-full transition-transform duration-700 ease-[cubic-bezier(0.25,0.1,0.25,1)] motion-safe:[@media(hover:hover)]:group-hover:scale-[1.06] ${
                   card
-                    ? "h-full w-full rounded-2xl object-cover shadow-[0_24px_50px_-24px_rgba(0,7,39,0.35)]"
-                    : "h-full w-full object-contain drop-shadow-[0_24px_40px_rgba(0,7,39,0.16)]"
-                }
+                    ? "rounded-2xl object-cover shadow-[0_24px_50px_-24px_rgba(0,7,39,0.35)]"
+                    : "object-contain drop-shadow-[0_24px_40px_rgba(0,7,39,0.16)]"
+                }`}
               />
             </button>
           );
         })}
 
+        {/* The homepage's arrows (ValueProps.tsx), with its tint as a solid fill: on phones these
+            sit over the artwork. */}
         {[-1, 1].map((dir) => (
           <button
             key={dir}
             type="button"
             aria-label={dir < 0 ? "Previous" : "Next"}
             onClick={() => go(dir as 1 | -1)}
-            className={`absolute top-1/2 z-20 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-[#c9c9cf] text-white transition hover:bg-[#a9a9b3] ${
+            className={`absolute top-1/2 z-20 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-[#ebebec] text-[rgba(37,38,94,0.78)] transition-colors duration-200 hover:bg-[#dedee3] hover:text-[var(--indigo)] md:h-9 md:w-9 ${
               dir < 0 ? "left-0" : "right-0"
             }`}
           >
-            <i className={`${dir < 0 ? "ri-arrow-left-s-line" : "ri-arrow-right-s-line"} text-xl`} />
+            <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d={dir < 0 ? "M14.5 6l-6 6 6 6" : "M9.5 6l6 6-6 6"} />
+            </svg>
           </button>
         ))}
       </div>

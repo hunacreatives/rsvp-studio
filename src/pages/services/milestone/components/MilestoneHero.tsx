@@ -5,14 +5,14 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 gsap.registerPlugin(ScrollTrigger);
 
 // The active site plays on the laptop; the other two sit either side.
-// Real sites we made (first screen at 1366×768; tercel/gel/frances captured live Oct 2026).
+// Real sites we made (first screen at 1366×768; tercel/frances captured live Oct 2026, jci from its demo copy Dec 2026).
 const SLIDES = [
   { src: "/services/milestone/hero-mark-nicole.webp", alt: "Mark & Nicole wedding website" },
   { src: "/services/milestone/hero-carlo.webp", alt: "Carlo & Trixia wedding website" },
   { src: "/services/milestone/hero-claudy.webp", alt: "Claudy Turns 30 birthday website" },
   { src: "/services/milestone/hero-frances.webp", alt: "Frances Jash’s first birthday website" },
   { src: "/services/milestone/hero-tercel.webp", alt: "Tercel’s 41st birthday website" },
-  { src: "/services/milestone/hero-gel.webp", alt: "Gel Turns 30 birthday website" },
+  { src: "/services/milestone/hero-jci.webp", alt: "JCI Zugbuana’s 36th Induction website" },
 ];
 const START = 1;
 const INTERVAL_MS = 3000;
@@ -59,17 +59,17 @@ export default function MilestoneHero() {
   return (
     <section
       ref={root}
-      className="relative pt-24 md:pt-32 pb-16 text-center overflow-hidden"
+      className="relative pt-6 md:pt-10 pb-10 md:pb-14 text-center overflow-hidden"
       style={{ background: "var(--warm-white)" }}
     >
       <div className="container-x relative z-10">
         <h1
           className="font-display font-semibold tracking-[-0.02em] leading-[1.1] text-[var(--ink)] mx-auto max-w-3xl text-balance"
-          style={{ fontSize: "clamp(2rem, 4.6vw, 3.6rem)" }}
+          style={{ fontSize: "clamp(2.125rem, 4.5vw, 3.25rem)" }}
         >
           Milestone Event Websites
         </h1>
-        <p className="mt-5 text-lg md:text-xl text-[var(--slate)] mx-auto max-w-xl text-balance">
+        <p className="mt-5 text-[var(--slate)] mx-auto max-w-xl text-balance text-[15px] leading-body md:text-[18px] md:tracking-body">
           The website your guests experience before the celebration begins.
         </p>
       </div>
@@ -108,7 +108,7 @@ export default function MilestoneHero() {
         </div>
 
         {/* The caption sits right under the laptop's base, like a label; the dots come after. */}
-        <p className="relative z-10 mt-4 px-4 font-display text-xl text-[var(--slate)] sm:mt-5">Designed for every screen.</p>
+        <p className="relative z-10 mt-4 px-4 text-[15px] leading-body text-[var(--slate)] sm:mt-5 md:text-[18px] md:tracking-body">Designed for every screen.</p>
 
         <div className="relative z-10 mt-5 flex items-center justify-center gap-2" role="tablist" aria-label="Example websites">
           {SLIDES.map((s, i) => (

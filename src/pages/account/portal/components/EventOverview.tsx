@@ -129,7 +129,7 @@ export default function EventOverview({ project, openGuests }: { project: Projec
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 className="text-[16px] font-semibold text-[var(--ink)]">{invitees.length ? "Haven’t replied" : "Who hasn’t replied?"}</h2>
             {invitees.length ? (
-              <button onClick={() => openGuests("invites")} className="text-[14px] font-medium text-[var(--acc-blue)] hover:underline">
+              <button onClick={() => openGuests("invites")} className="text-link text-[14px] font-medium">
                 Invite list →
               </button>
             ) : null}
@@ -167,7 +167,7 @@ export default function EventOverview({ project, openGuests }: { project: Projec
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 className="text-[16px] font-semibold text-[var(--ink)]">Latest replies</h2>
             {guests.length ? (
-              <button onClick={() => openGuests("replies")} className="text-[14px] font-medium text-[var(--acc-blue)] hover:underline">
+              <button onClick={() => openGuests("replies")} className="text-link text-[14px] font-medium">
                 All {guests.length} →
               </button>
             ) : null}

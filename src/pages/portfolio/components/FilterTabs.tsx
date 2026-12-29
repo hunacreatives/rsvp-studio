@@ -3,18 +3,23 @@ import { useEffect, useRef } from "react";
 /**
  * Category tabs shared by /collections and /portfolio.
  * Phones: one sideways-scrolling row of 44px pills (with an edge fade hinting
- * there's more). sm and up: the original centred, underlined text tabs.
+ * there's more). sm and up: centred text tabs, the chosen one in dark ink, the rest grey.
  */
 export default function FilterTabs<T extends string>({
   options,
   value,
   onChange,
   label,
+  className = "",
+  rowClassName = "",
 }: {
   options: readonly T[];
   value: T;
   onChange: (v: T) => void;
   label: string;
+  /** extra classes for the outer wrapper, and for the row of tabs (e.g. a left-aligned toolbar) */
+  className?: string;
+  rowClassName?: string;
 }) {
   const rowRef = useRef<HTMLDivElement | null>(null);
 
@@ -28,12 +33,12 @@ export default function FilterTabs<T extends string>({
   }, [value]);
 
   return (
-    <div className="relative -mx-6 sm:mx-0">
+    <div className={`relative -mx-6 sm:mx-0 ${className}`}>
       <div
         ref={rowRef}
         role="group"
         aria-label={label}
-        className="flex snap-x gap-2 overflow-x-auto scroll-px-6 px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:justify-center sm:gap-x-8 sm:gap-y-3 sm:overflow-visible sm:px-0"
+        className={`flex snap-x gap-2 overflow-x-auto scroll-px-6 px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:justify-center sm:gap-x-11 sm:gap-y-3 lg:gap-x-14 sm:overflow-visible sm:px-0 ${rowClassName}`}
       >
         {options.map((o) => {
           const active = value === o;
@@ -43,7 +48,7 @@ export default function FilterTabs<T extends string>({
               type="button"
               aria-pressed={active}
               onClick={() => onChange(o)}
-              className={`min-h-[44px] shrink-0 snap-start whitespace-nowrap rounded-full border px-4 text-[13px] font-medium uppercase tracking-[0.1em] transition-colors sm:min-h-0 sm:rounded-none sm:border-0 sm:border-b sm:px-0 sm:pb-1 sm:text-sm sm:tracking-[0.14em] ${
+              className={`min-h-[44px] shrink-0 snap-start whitespace-nowrap rounded-full border px-4 text-[14px] font-normal tracking-small transition-colors sm:min-h-0 sm:rounded-none sm:border-0 sm:px-0 sm:text-[14px] ${
                 active
                   ? "border-[var(--ink)] bg-[var(--ink)] text-white sm:bg-transparent sm:text-[var(--ink)]"
                   : "border-[var(--line)] bg-white text-[var(--slate)] hover:text-[var(--ink)] sm:border-transparent sm:bg-transparent"
@@ -56,7 +61,7 @@ export default function FilterTabs<T extends string>({
       </div>
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[var(--warm-white)] sm:hidden"
+        className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[var(--tab-fade,var(--warm-white))] sm:hidden"
       />
     </div>
   );

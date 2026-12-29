@@ -475,7 +475,7 @@ function Actions({ c, busy, send, change, find, bounced }: {
   if (c.status === "replied") return no;
   if (c.status === "signed_up")
     return c.matched_enquiry ? (
-      <Link to="/studio/leads" className="text-[13px] font-medium text-[var(--ink)] underline underline-offset-4">
+      <Link to="/studio/leads" className="text-link text-[13px] font-medium">
         See the application in Leads
       </Link>
     ) : null;
@@ -616,7 +616,7 @@ function ImportDialog({ onClose, onDone }: { onClose: () => void; onDone: (text:
     <Modal open onClose={onClose} title="Import businesses" width={640}>
       <p className="text-[14px] text-[var(--slate)]">
         A sheet with a heading row: name, plus any of contact_person, kind (venue, photo_video…; blank means coordinator), city, facebook, instagram, website, email, phone, found_via and notes. Anyone already on the list is skipped.{" "}
-        <a href={blank} download="outreach-sheet.csv" className="font-medium text-[var(--ink)] underline underline-offset-4">
+        <a href={blank} download="outreach-sheet.csv" className="text-link font-medium">
           Blank sheet
         </a>
       </p>

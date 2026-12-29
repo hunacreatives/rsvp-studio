@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { inquiryLink } from "@/pages/enquire/prefill";
 import type { TemplateProps } from "../../engine/registry";
 import { usePrefersReducedMotion } from "../../engine/motion";
 import { resolveEventTheme } from "../../engine/theme";
@@ -1292,10 +1293,31 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
       <style>{LP_DESK_CSS}</style>
       {desk ? (
         <aside className="lp-desk__aside">
-          {name ? <p className="lp-desk__name">{name}</p> : null}
-          <p className="lp-desk__k">Best opened on your phone</p>
-          <p className="lp-desk__t">This invitation is made for a phone. Scan the code with your camera to open it there, or explore it right here.</p>
-          {qr ? <img src={qr} alt="QR code that opens this invitation" /> : null}
+          {/* the sample is titled with the design; a client's own invitation with his name */}
+          {demo || name ? <p className="lp-desk__name">{demo ? "Little Prince" : name}</p> : null}
+          {demo ? (
+            // the sample, for someone choosing a design: its line from the collections page and the way to
+            // ask for it, then the QR code beside its words
+            <>
+              <p className="lp-desk__d">A watercolour storybook for a first birthday, up among the stars.</p>
+              <a className="lp-desk__cta" href={inquiryLink({ service: "website", design: "semi-custom", collection: "Little Prince", occasion: "birthday" })}>
+                Have us make this
+              </a>
+              <div className="lp-desk__scan">
+                {qr ? <img src={qr} alt="QR code that opens this invitation" /> : null}
+                <div>
+                  <p className="lp-desk__k">Best opened on your phone</p>
+                  <p className="lp-desk__t">Scan the code with your camera, or explore it right here.</p>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="lp-desk__k">Best opened on your phone</p>
+              <p className="lp-desk__t">This invitation is made for a phone. Scan the code with your camera to open it there, or explore it right here.</p>
+              {qr ? <img src={qr} alt="QR code that opens this invitation" /> : null}
+            </>
+          )}
         </aside>
       ) : null}
       <div className="lp-desk__phone">
@@ -1318,6 +1340,15 @@ const LP_DESK_CSS = `
 .lp-desk__k{margin:0;font:600 13px/1.8 "Cormorant SC","Cormorant Garamond",Georgia,serif;letter-spacing:.28em;color:#5d8194;}
 .lp-desk__t{margin:14px 0 26px;font:500 18px/1.6 "Cormorant Garamond",Georgia,serif;}
 .lp-desk__aside img{display:block;width:148px;height:148px;}
+.lp-desk__d{margin:-6px 0 22px;font:500 22px/1.12 "Cormorant Garamond",Georgia,serif;text-wrap:balance;}
+.lp-desk__cta{display:inline-block;padding:12px 26px;border-radius:999px;background:#4f7589;color:#fff;font:600 18px/1.2 "Cormorant Garamond",Georgia,serif;text-decoration:none;box-shadow:0 12px 30px -12px rgba(79,117,137,.6);transition:transform .2s ease,background-color .2s ease;}
+@media (hover:hover){.lp-desk__cta:hover{background:#416476;}}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){.lp-desk__cta:hover{transform:translateY(-1px);}}
+.lp-desk__cta:focus-visible{outline:2px solid #4f7589;outline-offset:3px;}
+.lp-desk__scan{display:flex;align-items:center;gap:18px;margin-top:32px;padding-top:28px;border-top:1px solid rgba(108,145,163,.28);}
+.lp-desk__scan img{flex:none;width:112px;height:112px;}
+.lp-desk__scan .lp-desk__k{font:600 19px/1.25 "Cormorant Garamond",Georgia,serif;letter-spacing:0;}
+.lp-desk__scan .lp-desk__t{margin:4px 0 0;font-size:17px;line-height:1.12;}
 .lp-desk__phone{position:relative;flex:none;width:var(--lp-pw);height:var(--lp-ph);overflow:hidden;transform:translateZ(0);border-radius:44px;
   background:#ecf4f8;box-shadow:0 0 0 1px rgba(108,145,163,.2),0 30px 80px -30px rgba(58,87,103,.4);}
 .lp-desk__scroll{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;scroll-timeline:--lp-page block;}

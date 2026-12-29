@@ -167,7 +167,7 @@ export default function LeadsPage() {
                       <dt className="text-[12px] uppercase tracking-[0.06em] text-[var(--slate)]">{labelize(k)}</dt>
                       <dd className="whitespace-pre-line text-[var(--ink)] [overflow-wrap:anywhere]">
                         {k === "diy_event" ? (
-                          <button className="font-medium text-[var(--acc-blue)] hover:underline" onClick={() => navigate(`/studio/projects?project=${String(v[k])}`)}>
+                          <button className="text-link font-medium" onClick={() => navigate(`/studio/projects?project=${String(v[k])}`)}>
                             Open their event
                           </button>
                         ) : Array.isArray(v[k]) ? (

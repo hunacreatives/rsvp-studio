@@ -115,7 +115,7 @@ export default function InvoicesPage() {
               </div>
               <p className="mt-2 break-words text-[14px] text-[var(--ink)]">{i.description}</p>
               <p className="text-[14px]">
-                <Link to={`/studio/projects?project=${i.event_id}`} className="inline-flex min-h-[40px] items-center font-medium text-[var(--ink)] underline underline-offset-2">{p?.name ?? "—"}</Link>
+                <Link to={`/studio/projects?project=${i.event_id}`} className="text-link inline-flex min-h-[40px] items-center font-medium">{p?.name ?? "—"}</Link>
                 <span className="block break-all text-[13px] text-[var(--slate)]">{owners[i.event_id]?.email ?? "No client linked"}</span>
               </p>
               <p className={`mt-1 text-[13px] ${isOverdue(i) ? "font-medium text-[#c2412d]" : "text-[var(--slate)]"}`}>{invoiceSummary(i)}</p>
@@ -150,7 +150,7 @@ export default function InvoicesPage() {
                     <span className="block max-w-[220px] truncate text-[12px] text-[var(--slate)]">{i.description}</span>
                   </td>
                   <td className="px-5 py-3">
-                    <Link to={`/studio/projects?project=${i.event_id}`} className="block text-[var(--ink)] hover:underline">{p?.name ?? "—"}</Link>
+                    <Link to={`/studio/projects?project=${i.event_id}`} className="text-link block">{p?.name ?? "—"}</Link>
                     <span className="block text-[12px] text-[var(--slate)]">{owners[i.event_id]?.email ?? "No client linked"}</span>
                   </td>
                   <td className="px-5 py-3 text-[var(--ink)]">{formatMoney(i.amount)}</td>

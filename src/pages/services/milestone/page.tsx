@@ -12,7 +12,7 @@ import { inquiryLink } from "@/pages/enquire/prefill";
 function CtaStrip() {
   const navigate = useNavigate();
   return (
-    <section className="pb-14 pt-4 sm:pb-20 md:pb-28" style={{ background: "var(--paper)" }}>
+    <section className="pb-10 pt-0 md:pb-14" style={{ background: "var(--paper)" }}>
       <div className="container-x">
         <ServiceCta
           heading="Your event deserves its own place"

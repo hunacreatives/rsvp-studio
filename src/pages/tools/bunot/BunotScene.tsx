@@ -21,12 +21,21 @@ const CSS = `
 .bt-band { position: relative; overflow: hidden; isolation: isolate; background: #1d1f46 url("/tools/bunot/theatre-sky.webp?v=2") center 12% / cover no-repeat; }
 @media (max-width: 640px) { .bt-band { background-image: url("/tools/bunot/theatre-sky-tall.webp?v=2"); background-position: center 8%; } }
 .bt * { box-sizing: border-box; }
-/* snow */
-.bt-flake { position: absolute; top: -4%; border-radius: 50%; background: #fff; pointer-events: none; z-index: 2; animation: bt-fall var(--d) linear var(--dl) infinite; opacity: var(--o); }
-@keyframes bt-fall { 0% { top: -4%; transform: translateX(0); } 50% { transform: translateX(var(--s)); } 100% { top: 104%; transform: translateX(0); } }
+/* snow: moved by transform only (measured in the layer's own height, cqh). Animating the top offset made the
+   browser redo the page's layout on every frame, and the whole home page stuttered. */
+.bt-snow { position: absolute; inset: 0; z-index: 2; pointer-events: none; container-type: size; }
+.bt-flake { position: absolute; top: 0; border-radius: 50%; background: #fff; pointer-events: none; z-index: 2; animation: bt-fall var(--d) linear var(--dl) infinite; opacity: var(--o); }
+@keyframes bt-fall { 0% { transform: translate3d(0, -4cqh, 0); } 50% { transform: translate3d(var(--s), 50cqh, 0); } 100% { transform: translate3d(0, 104cqh, 0); } }
 /* the paper: out of the bowl to the heart's hand, open, then tucked away. Anchors are % of the
    picture from the left and the bottom; phones use the tall render's (…m). */
 .bt-slip, .bt-open, .bt-pop { position: absolute; z-index: 3; opacity: 0; }
+/* its path moves a layer the size of the scene, so % means % of the picture (and no layout per frame) */
+.bt-way { position: absolute; inset: 0; z-index: 3; pointer-events: none; animation: bt-way ${LOOP} ease-in-out infinite; }
+@keyframes bt-way {
+  0%, 12% { transform: none; }
+  24% { transform: translate(calc((var(--hx) - var(--bx)) / 2), calc(var(--by) - var(--hy) - 10%)); }
+  32%, 100% { transform: translate(calc(var(--hx) - var(--bx)), calc(var(--by) - var(--hy))); }
+}
 .bt-slip { width: 3.2%; left: var(--bx); bottom: var(--by); animation: bt-slip ${LOOP} ease-in-out infinite; }
 .bt-open { width: 17%; left: calc(var(--hx) - 8.5%); bottom: calc(var(--hy) + 13%); transform-origin: 50% 100%; animation: bt-open ${LOOP} ease-in-out infinite; }
 .bt-pop { width: 1.8%; left: calc(var(--hx) + 9.5%); bottom: calc(var(--hy) + 25%); animation: bt-pop ${LOOP} ease-out infinite; }
@@ -35,11 +44,11 @@ const CSS = `
   .bt-slip { width: 7%; } .bt-open { width: 46%; left: calc(var(--hx) - 12%); } .bt-pop { width: 4%; left: calc(var(--hx) + 33%); bottom: calc(var(--hy) + 15%); }
 }
 @keyframes bt-slip {
-  0%, 8% { opacity: 0; left: var(--bx); bottom: var(--by); transform: rotate(10deg) scale(.7); }
-  12% { opacity: 1; left: var(--bx); bottom: var(--by); }
-  24% { left: calc((var(--bx) + var(--hx)) / 2); bottom: calc(var(--hy) + 10%); transform: rotate(-12deg) scale(1); }
-  32%, 36% { opacity: 1; left: var(--hx); bottom: var(--hy); transform: rotate(-8deg) scale(1); }
-  40%, 100% { opacity: 0; left: var(--hx); bottom: var(--hy); }
+  0%, 8% { opacity: 0; transform: rotate(10deg) scale(.7); }
+  12% { opacity: 1; }
+  24% { transform: rotate(-12deg) scale(1); }
+  32%, 36% { opacity: 1; transform: rotate(-8deg) scale(1); }
+  40%, 100% { opacity: 0; }
 }
 @keyframes bt-open {
   0%, 36% { opacity: 0; transform: scale(.4, .25) rotate(-8deg); }
@@ -73,11 +82,11 @@ const FLAKES = Array.from({ length: 46 }, (_, i) => {
 
 function Flakes({ n }: { n: number }) {
   return (
-    <>
+    <div className="bt-snow" aria-hidden>
       {FLAKES.slice(0, n).map((f, i) => (
         <span key={i} className="bt-flake" aria-hidden style={{ left: f.left, width: f.size, height: f.size, filter: f.blur ? "blur(1px)" : undefined, ...vars({ d: f.d, dl: f.dl, s: f.s, o: f.o }) }} />
       ))}
-    </>
+    </div>
   );
 }
 
@@ -185,11 +194,13 @@ export default function BunotScene({ name = "Tita Lorna", className = "" }: { na
         <img src="/tools/bunot/theatre-wide.webp?v=2" alt="" draggable={false} />
       </picture>
       <Flakes n={40} />
-      <div className="bt-slip" aria-hidden>
-        <svg viewBox="0 0 40 26" className="block w-full">
-          <rect x="2" y="3" width="36" height="20" rx="2" fill="#fbf6ea" />
-          <rect x="2" y="12" width="36" height="2" fill="#000" opacity=".08" />
-        </svg>
+      <div className="bt-way" aria-hidden>
+        <div className="bt-slip">
+          <svg viewBox="0 0 40 26" className="block w-full">
+            <rect x="2" y="3" width="36" height="20" rx="2" fill="#fbf6ea" />
+            <rect x="2" y="12" width="36" height="2" fill="#000" opacity=".08" />
+          </svg>
+        </div>
       </div>
       <div className="bt-open" aria-hidden>
         <div className="bt-paper">

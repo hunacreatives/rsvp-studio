@@ -1,10 +1,11 @@
+import FaqList from "@/components/FaqList";
 import { useEffect, useRef, useState } from "react";
 import { lenisRef } from "@/lib/lenis";
 import AnnouncementBar from "@/pages/home/components/AnnouncementBar";
 import Navbar from "@/pages/home/components/Navbar";
 import FooterSection from "@/pages/home/components/FooterSection";
 import { Reveal } from "@/lib/Reveal";
-import { FAQ_CATEGORIES } from "./faq-data";
+import { FAQ_CATEGORIES, faqId } from "./faq-data";
 import { submitInquiry } from "@/pages/enquire/submit";
 import { Honeypot, INPUT, LABEL } from "@/pages/enquire/components/form-ui";
 import ChatLinks from "@/components/ChatLinks";
@@ -18,50 +19,6 @@ function jumpTo(slug: string) {
   const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY + offset);
   if (lenisRef.current) lenisRef.current.scrollTo(top, { duration: 0.8 });
   else window.scrollTo({ top, behavior: "smooth" });
-}
-
-function FaqItem({ q, a, id }: { q: string; a: string; id: string }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="border-b border-[var(--line)]">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-start justify-between gap-6 py-5 text-left"
-        aria-expanded={open}
-        aria-controls={id}
-      >
-        <span
-          className={`font-display text-[17px] leading-snug text-pretty ${
-            open ? "text-[var(--ink)]" : "text-[var(--ink)]/80"
-          }`}
-        >
-          {q}
-        </span>
-        <span
-          className={`mt-1 shrink-0 text-xl leading-none text-[var(--slate)] transition-transform ${
-            open ? "rotate-45" : ""
-          }`}
-        >
-          +
-        </span>
-      </button>
-      {open && (
-        <div id={id} className="pb-6">
-          {a.split("\n\n").map((para, i) => (
-            <p key={i} className="mt-2 text-sm leading-relaxed text-[var(--slate)] first:mt-0">
-              {para.split("\n").map((line, j, arr) => (
-                <span key={j}>
-                  {line}
-                  {j < arr.length - 1 && <br />}
-                </span>
-              ))}
-            </p>
-          ))}
-        </div>
-      )}
-    </div>
-  );
 }
 
 export function ContactForm() {
@@ -158,6 +115,7 @@ export function ContactForm() {
 }
 
 export default function FaqsPage() {
+  const [linked] = useState(() => decodeURIComponent(window.location.hash.slice(1)));
   // Phones: a sticky, sideways-scrolling bar of categories (the sidebar is desktop-only).
   const [active, setActive] = useState(FAQ_CATEGORIES[0]?.slug ?? "");
   const barRef = useRef<HTMLDivElement | null>(null);
@@ -176,11 +134,12 @@ export default function FaqsPage() {
     // back at the top: the first category again (no section crosses the band up there)
     const onScroll = () => { if (window.scrollY < 200) setActive(FAQ_CATEGORIES[0]?.slug ?? ""); };
     window.addEventListener("scroll", onScroll, { passive: true });
-    // a link to a section (/faqs#rsvp from an email or another site): go to it once the page has settled
-    const hash = decodeURIComponent(window.location.hash.slice(1));
-    const t = hash ? window.setTimeout(() => document.getElementById(hash)?.scrollIntoView({ block: "start" }), 250) : 0;
+    // a link to a section (/faqs#rsvp from an email or another site) or to one question
+    // (/faqs#faq-…, which starts open): go to it once the page has settled, clear of the sticky
+    // header (after goTo's own scroll, so this placement is the one that stays)
+    const t = linked ? window.setTimeout(() => jumpTo(linked), 450) : 0;
     return () => { io.disconnect(); window.removeEventListener("scroll", onScroll); window.clearTimeout(t); };
-  }, []);
+  }, [linked]);
   useEffect(() => {
     const bar = barRef.current;
     const chip = bar?.querySelector<HTMLElement>(`[data-slug="${active}"]`);
@@ -194,7 +153,7 @@ export default function FaqsPage() {
 
       <main>
         {/* Hero */}
-        <section className="pt-16 md:pt-28 pb-4 text-center" style={{ background: "var(--warm-white)" }}>
+        <section className="pt-6 md:pt-10 pb-4 text-center" style={{ background: "var(--warm-white)" }}>
           <div className="container-x mx-auto max-w-4xl">
             <h1
               className="font-display font-semibold tracking-[-0.02em] text-[var(--ink)] sm:whitespace-nowrap"
@@ -270,11 +229,7 @@ export default function FaqsPage() {
                     <h2 className="mb-3 font-display text-2xl font-semibold text-[var(--ink)]">
                       {cat.category}
                     </h2>
-                    <div className="border-t border-[var(--line)]">
-                      {cat.items.map((item, i) => (
-                        <FaqItem key={item.q} id={`${cat.slug}-a${i}`} q={item.q} a={item.a} />
-                      ))}
-                    </div>
+                    <FaqList itemClassName="scroll-mt-[152px] lg:scroll-mt-28" items={cat.items.map(({ q, a, strong, links, table }) => ({ q, a, strong, links, table, id: faqId(q), open: linked === faqId(q) }))} />
                   </div>
                 ))}
               </div>

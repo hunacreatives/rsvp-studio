@@ -14,7 +14,7 @@ export default function AnalyticsOptOut() {
           setOptOut(!off);
           setOff(!off);
         }}
-        className="inline-flex min-h-[44px] items-center font-medium text-[var(--acc-blue)] underline underline-offset-4 md:min-h-0"
+        className="text-link inline-flex min-h-[44px] items-center font-medium md:min-h-0"
       >
         {off ? "Turn them back on" : "Turn them off in this browser"}
       </button>

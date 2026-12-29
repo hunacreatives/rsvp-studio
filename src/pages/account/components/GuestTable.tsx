@@ -103,7 +103,7 @@ function WallSwitch({ g, onToggle }: { g: Guest; onToggle?: (g: Guest) => void }
     <span className="mt-1 flex flex-wrap items-center gap-x-2 text-[12.5px] not-italic" style={{ color: "var(--slate)" }}>
       {g.message_hidden ? "Hidden from your website" : "On your website’s message wall"}
       {onToggle ? (
-        <button type="button" onClick={() => onToggle(g)} className="min-h-[36px] font-medium text-[var(--acc-blue)] hover:underline">
+        <button type="button" onClick={() => onToggle(g)} className="text-link min-h-[36px] font-medium">
           {g.message_hidden ? "Show it" : "Hide it"}
         </button>
       ) : null}

@@ -39,7 +39,7 @@ export default function GuestPhotosAdmin({ eventId, slug }: { eventId: string; s
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
         <h2 className="font-display text-[1.4rem] font-semibold text-[var(--ink)]">Shared photos</h2>
         {slug ? (
-          <a href={`/invite/${slug}/photos`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center text-[14px] text-[var(--acc-blue)] hover:underline md:min-h-0">
+          <a href={`/invite/${slug}/photos`} target="_blank" rel="noopener noreferrer" className="text-link inline-flex min-h-[44px] items-center text-[14px] md:min-h-0">
             Open the photo page →
           </a>
         ) : null}

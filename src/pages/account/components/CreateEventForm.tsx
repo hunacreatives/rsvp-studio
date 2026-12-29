@@ -118,7 +118,7 @@ export default function CreateEventForm({ eventType, onSubmit, onBack, submittin
         {forClient ? "Your client’s event" : "Let's get ready to plan."}
       </h2>
       {designLabel ? (
-        <p className="mb-6" style={{ fontSize: 14, lineHeight: 1.5, color: "var(--slate)" }}>
+        <p className="mb-6" style={{ fontSize: 14, lineHeight: 1.47, color: "var(--slate)" }}>
           Starting with <strong style={{ color: "var(--ink)", fontWeight: 600 }}>{designLabel}</strong>. You can switch designs&nbsp;anytime.
         </p>
       ) : null}

@@ -44,23 +44,25 @@ export default function Carousel({
       >
         {children}
       </div>
+      {/* Same arrows as the homepage's "Everything you need" row (ValueProps.tsx). */}
       <div className="mt-6 flex justify-end gap-2.5">
-        <button
-          aria-label={`${ariaLabel} — previous`}
-          onClick={() => by(-1)}
-          disabled={atStart}
-          className="grid h-10 w-10 place-items-center rounded-full bg-[#c9c9cf] text-white transition hover:bg-[#a9a9b3] disabled:cursor-default disabled:opacity-50"
-        >
-          <i className="ri-arrow-left-s-line text-xl" />
-        </button>
-        <button
-          aria-label={`${ariaLabel} — next`}
-          onClick={() => by(1)}
-          disabled={atEnd}
-          className="grid h-10 w-10 place-items-center rounded-full bg-[#c9c9cf] text-white transition hover:bg-[#a9a9b3] disabled:cursor-default disabled:opacity-50"
-        >
-          <i className="ri-arrow-right-s-line text-xl" />
-        </button>
+        {([
+          ["previous", -1, "M14.5 6l-6 6 6 6", atStart],
+          ["next", 1, "M9.5 6l6 6-6 6", atEnd],
+        ] as const).map(([label, dir, path, off]) => (
+          <button
+            key={label}
+            type="button"
+            aria-label={`${ariaLabel} — ${label}`}
+            disabled={off}
+            onClick={() => by(dir)}
+            className="grid h-10 w-10 place-items-center rounded-full bg-[rgba(37,38,94,0.09)] text-[rgba(37,38,94,0.78)] transition-colors duration-200 enabled:hover:bg-[rgba(37,38,94,0.15)] enabled:hover:text-[var(--indigo)] disabled:cursor-default disabled:bg-[rgba(37,38,94,0.05)] disabled:text-[rgba(37,38,94,0.28)] md:h-9 md:w-9"
+          >
+            <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d={path} />
+            </svg>
+          </button>
+        ))}
       </div>
     </div>
   );

@@ -11,6 +11,7 @@ const OCCASION_FROM_TAG: [RegExp, string][] = [
   [/baby shower/i, "baby-shower"],
   [/birthday/i, "birthday"],
   [/anniversary/i, "anniversary"],
+  [/corporate/i, "corporate"],
 ];
 const SERVICE: Record<Category, NonNullable<InquiryContext["service"]>> = {
   "Watercolor Collection": "website",

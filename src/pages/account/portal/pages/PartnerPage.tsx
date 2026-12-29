@@ -306,7 +306,7 @@ export default function PartnerPage() {
       ) : null}
 
       <p className="mt-10 text-[14px] text-[var(--slate)]">
-        Commission is counted once your client has paid. To change your payout details, <Link to="/account/help/contact" className="text-[var(--acc-blue)] underline-offset-2 hover:underline">message us</Link>.
+        Commission is counted once your client has paid. To change your payout details, <Link to="/account/help/contact" className="text-link">message us</Link>.
       </p>
     </div>
   );
@@ -329,7 +329,7 @@ function Apply({ name, email, coordinator, demo, onSent }: { name: string; email
       </div>
       <p className="mt-10 text-[13px] text-[var(--slate)]">
         Already a partner under another email? Log in with that one, or{" "}
-        <Link to="/account/help/contact" className="underline underline-offset-4 hover:text-[var(--ink)]">
+        <Link to="/account/help/contact" className="text-link">
           message us
         </Link>{" "}
         and we’ll move it.

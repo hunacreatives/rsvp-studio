@@ -31,64 +31,74 @@ const SUITES: Record<"essential" | "signature" | "heirloom", Suite> = {
     dir: "/services/stationery/essential",
     w: 1048,
     h: 1017,
-    alt: "The Essential suite: an invitation, details card, RSVP card and three illustrations, with its envelope",
+    alt: "The Essential suite: a Mediterranean watercolour invitation, entourage card, details card, monogram and three illustrations, with a blue envelope lined in watercolour stripes",
     layers: [
-      L("envelope", 1, "env", 27.86, 51.47),
-      L("pocket", 50, "pocket", 27.59, 57.39),
-      L("tile1", 1, "tile", 23.42, 86.41),
-      L("tile2", 1, "tile", 49.23, 86.29),
-      L("tile3", 1, "tile", 74.29, 87.16),
-      L("details", 3, "card", 83.14, 30.48),
-      L("rsvp", 3, "card", 80.51, 65.23),
-      L("invitation", 4, "inv", 49.15, 40.13),
+      // a soft blue envelope lined with watercolour stripes, open, so the liner shows
+      L("envelope-blue", 1, "env", 26.2, 43.5),
+      L("pocket-blue", 50, "pocket", 26.2, 43.5),
+      L("med-monogram", 1, "tile", 15.94, 85.84),
+      L("med-garden", 1, "tile", 36.07, 86.04),
+      L("med-lemons", 1, "tile", 56.87, 85.84),
+      L("med-still", 1, "tile", 77.10, 86.23),
+      L("med-details", 3, "card", 83.78, 22.22),
+      L("med-entourage", 3, "card", 83.59, 59.59),
+      L("med-invitation", 4, "inv", 49.33, 40.02),
     ],
-    env: { x: 50, y: 55, scale: 1.12 },
-    inv: { start: { x: 50, y: 54.6, scale: 0.62, rot: 6 }, lift: { x: 50, y: 20, scale: 0.75, rot: 3 } },
+    env: { x: 50, y: 56, scale: 1.12 },
+    inv: { start: { x: 50.5, y: 66, scale: 0.6, rot: 0 }, lift: { x: 50.5, y: 33, scale: 0.7, rot: 1 } },
   },
   signature: {
     dir: "/services/stationery/signature",
     w: 1146,
     h: 1002,
-    alt: "The Signature suite: an invitation, details, directions, RSVP and weekend cards and four illustrations, with its envelope",
+    alt: "The Signature suite: a tropical watercolour invitation, entourage, details, map and RSVP cards, a monogrammed belly band and five illustrations, with a plum envelope lined in tropical flowers, leaves and birds",
     layers: [
-      L("envelope", 1, "env", 27.36, 43.74),
-      L("pocket", 50, "pocket", 27.23, 50.65),
-      L("tile1", 1, "tile", 32.53, 84.1),
-      L("tile2", 1, "tile", 49.39, 84.53),
-      L("tile3", 1, "tile", 66.76, 85.13),
-      L("tile4", 1, "tile", 85.91, 85.68),
-      L("directions", 2, "card", 86.33, 32.43),
-      L("reply", 2, "card", 76.17, 59.04),
-      L("details", 3, "card", 71.26, 25.32),
-      L("weekend", 3, "card", 13.39, 73.64),
-      L("invitation", 3, "inv", 46.15, 40.35),
+      L("trop-envelope", 1, "env", 23.12, 34.93),
+      L("trop-palm", 1, "tile", 85.95, 32.93),
+      L("trop-band", 2, "card", 68.94, 11.18),
+      L("trop-details", 3, "card", 68.59, 33.73),
+      L("trop-map", 3, "card", 66.49, 64.67),
+      L("trop-entourage", 4, "card", 86.04, 58.08),
+      L("trop-rsvp", 3, "card", 43.37, 69.66),
+      L("trop-invitation", 4, "inv", 43.63, 32.73),
+      L("trop-bouquet", 2, "tile", 14.83, 69.86),
+      L("trop-peacock", 5, "tile", 21.82, 88.32),
+      L("trop-hornbill", 5, "tile", 52.36, 88.82),
+      L("trop-orchids", 2, "tile", 82.02, 88.02),
+      L("trop-pocket", 50, "pocket", 23.12, 34.93),
     ],
-    env: { x: 50, y: 52, scale: 1.35 },
-    inv: { start: { x: 50, y: 59.8, scale: 0.655, rot: 4 }, lift: { x: 50, y: 25.5, scale: 0.7, rot: 2 } },
+    env: { x: 50, y: 52, scale: 1.2 },
+    inv: { start: { x: 50, y: 64, scale: 0.7, rot: 0 }, lift: { x: 50, y: 32, scale: 0.75, rot: 1 } },
   },
   heirloom: {
     dir: "/services/stationery/heirloom",
-    w: 1026,
-    h: 926,
-    alt: "The Heirloom suite: a save the date, invitation, details, celebration map, RSVP, thank you card, tags, napkin, timeline and ten illustrations, with its envelope",
+    w: 1200,
+    h: 1010,
+    alt: "The Heirloom suite: a Moroccan courtyard in watercolour, with a save the date, gatefold invitation, entourage, details, map, fan timeline, RSVP, menu, bar card, place card, table number, favor tag, welcome sign, seating chart and thank you card, and a sage green envelope lined in blue tiles",
     layers: [
-      L("envelope", 1, "env", 55.93, 24.6),
-      L("pocket", 50, "pocket", 55.83, 30.8),
-      ...Array.from({ length: 10 }, (_, i) => L(`tile${i + 1}`, 1, "tile", [11.31, 19.35, 27.14, 34.94, 45.32, 55.51, 63.21, 71.39, 80.07, 88.78][i], 86.56)),
-      L("strip", 1, "card", 38.36, 14.9),
-      L("savedate", 2, "card", 25.1, 24.41),
-      L("celebration", 2, "card", 82.32, 34.63),
-      L("thankyou", 2, "card", 21.59, 56.52),
-      L("timeline", 2, "card", 49.77, 73.52),
-      L("reply", 2, "card", 83.42, 68.53),
-      L("napkin", 3, "card", 26.48, 75.06),
-      L("invitation", 3, "inv", 44.11, 42.77),
-      L("details", 4, "card", 63.49, 39.76),
-      L("tag", 4, "card", 10.7, 71.72),
-      L("giovanna", 4, "card", 64.94, 65.74),
+      L("riad-envelope", 1, "env", 50, 25.94),
+      L("riad-welcome", 3, "card", 12.5, 18.22),
+      L("riad-map", 2, "card", 28.83, 17.03),
+      L("riad-fan", 3, "card", 82.67, 12.87),
+      L("riad-thanks", 3, "card", 90.5, 66.93),
+      L("riad-details", 2, "card", 10.17, 47.52),
+      L("riad-invitation", 4, "inv", 50, 49.7),
+      L("riad-menu", 5, "card", 49.33, 78.81),
+      L("riad-place", 3, "card", 72.83, 32.28),
+      L("riad-rsvp", 3, "card", 10.5, 80.4),
+      L("riad-lantern", 5, "card", 26.83, 42.57),
+      L("riad-entourage", 3, "card", 29, 81.39),
+      L("riad-bar", 5, "card", 74, 53.96),
+      L("riad-seating", 3, "card", 71.5, 81.78),
+      L("riad-savedate", 4, "card", 90.17, 38.81),
+      L("riad-tag", 6, "card", 95.17, 85.94),
+      L("riad-cat", 6, "tile", 87.5, 92.57),
+      L("riad-roses", 6, "tile", 26.5, 60.1),
+      L("riad-blooms", 6, "tile", 65.58, 94.85),
+      L("riad-pocket", 50, "pocket", 50, 25.94),
     ],
-    env: { x: 50, y: 52, scale: 1.6 },
-    inv: { start: { x: 50, y: 58.6, scale: 0.7, rot: 4 }, lift: { x: 50, y: 34.4, scale: 0.85, rot: 2 } },
+    env: { x: 50, y: 52, scale: 1.3 },
+    inv: { start: { x: 50, y: 64, scale: 0.8, rot: -2 }, lift: { x: 50, y: 31, scale: 0.88, rot: 1 } },
   },
 };
 
@@ -104,7 +114,8 @@ export default function SuiteUnboxing({ suite }: { suite: keyof typeof SUITES })
     const one = (n: string) => q(`[data-l="${n}"]`);
     const env = S.layers.find((l) => l.role === "env")!;
     const inv = S.layers.find((l) => l.role === "inv")!;
-    const envEls = [...one(env.name), ...one("pocket")];
+    const pocket = one(S.layers.find((l) => l.role === "pocket")!.name);
+    const envEls = [...one(env.name), ...pocket];
     const invEl = one(inv.name);
     const cards = S.layers.filter((l) => l.role === "card").sort((a, b) => a.z - b.z || Math.hypot(a.cx - inv.cx, a.cy - inv.cy) - Math.hypot(b.cx - inv.cx, b.cy - inv.cy));
     const tiles = S.layers.filter((l) => l.role === "tile").sort((a, b) => a.cx - b.cx);
@@ -123,7 +134,7 @@ export default function SuiteUnboxing({ suite }: { suite: keyof typeof SUITES })
         // steps away and the invitation takes its own place in the stack.
         .to(envEls, { xPercent: 0, yPercent: 0, scale: 1, duration: 0.95 }, 1.3)
         .to(invEl, { xPercent: 0, yPercent: 0, scale: 1, rotation: 0, duration: 0.95 }, 1.35)
-        .set(one("pocket"), { autoAlpha: 0 }, 2.3)
+        .set(pocket, { autoAlpha: 0 }, 2.3)
         .set(invEl, { zIndex: inv.z * 10 }, 2.3);
       // The cards slide out from behind the invitation, lower ones first, then the illustrations.
       const step = Math.min(0.12, 0.9 / Math.max(cards.length, 1));
@@ -152,7 +163,7 @@ export default function SuiteUnboxing({ suite }: { suite: keyof typeof SUITES })
   }, [S]);
 
   return (
-    <div ref={box} className="relative w-full" style={{ aspectRatio: `${S.w} / ${S.h}` }} role="img" aria-label={S.alt}>
+    <div ref={box} className="relative isolate w-full" style={{ aspectRatio: `${S.w} / ${S.h}` }} role="img" aria-label={S.alt}>
       {S.layers.map((l) => (
         <img
           key={l.name}

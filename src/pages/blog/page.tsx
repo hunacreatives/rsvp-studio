@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import AnnouncementBar from "../home/components/AnnouncementBar";
 import Navbar from "../home/components/Navbar";
 import FooterSection from "../home/components/FooterSection";
+import ServiceCta from "@/components/ServiceCta";
 import { formatDate } from "@/pages/account/portal/format";
 import { BLOG_CATEGORIES, loadPublishedPosts, readMinutes, type BlogPost } from "./blogApi";
 
@@ -36,9 +37,42 @@ export function PostCover({ post, className = "" }: { post: Pick<BlogPost, "cove
 
 export function PostMeta({ post, className = "" }: { post: BlogPost; className?: string }) {
   return (
-    <p className={`text-[12px] uppercase tracking-[0.12em] text-[var(--slate)] ${className}`}>
+    <p className={`text-[13px] leading-small tracking-small text-[var(--slate)] ${className}`}>
       {formatDate(post.published_at)} <span aria-hidden>·</span> {readMinutes(post.body)} min read
     </p>
+  );
+}
+
+// Apple's quiet hover: the whole card lifts a touch. Mouse only, off for reduced motion.
+const LIFT =
+  "transition-[transform,box-shadow] duration-700 ease-[cubic-bezier(0.25,0.1,0.25,1)] [@media(hover:hover)]:hover:scale-[1.006] [@media(hover:hover)]:hover:shadow-[0_28px_60px_-34px_rgba(29,31,70,0.45)] motion-reduce:transition-none motion-reduce:hover:scale-100";
+
+/** Articles as compact cards. Phones: a small picture beside the words, so several fit on a screen.
+ *  Wider: the picture on top, three to a row; leftovers become rows of two with the picture beside. */
+export function PostCards({ posts, excerpts = true }: { posts: BlogPost[]; excerpts?: boolean }) {
+  const n = posts.length;
+  const wide = n % 3 === 2 ? 2 : n % 3 === 1 && n >= 4 ? 4 : 0;
+  return (
+    <ul className="mt-4 grid gap-3 sm:grid-cols-2 sm:gap-4 md:mt-5 lg:grid-cols-6">
+      {posts.map((p, i) => {
+        const side = i >= n - wide;
+        return (
+          <li key={p.id} className={side ? "lg:col-span-3" : "lg:col-span-2"}>
+            <Link to={`/blog/${p.slug}`} className={`flex h-full overflow-hidden rounded-[18px] bg-[#f9f9f1] sm:flex-col ${side ? "lg:flex-row" : ""} ${LIFT}`}>
+              <div className={`relative w-[116px] shrink-0 overflow-hidden sm:aspect-[16/9] sm:w-full ${side ? "lg:aspect-auto lg:w-[42%]" : ""}`}>
+                <PostCover post={p} className="absolute inset-0" />
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-5">
+                <p className="text-[12px] leading-caption tracking-caption text-[var(--slate)]">{p.category}</p>
+                <h3 className="mt-1 font-display text-[16px] font-semibold leading-snug tracking-[-0.01em] text-[var(--ink)] sm:text-[18px]">{p.title}</h3>
+                {excerpts && p.excerpt ? <p className="mt-1.5 hidden text-[14px] leading-small tracking-small text-[var(--slate)] sm:line-clamp-3">{p.excerpt}</p> : null}
+                <PostMeta post={p} className="mt-auto pt-2 !text-[12px] sm:pt-3" />
+              </div>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -85,23 +119,20 @@ export default function Blog() {
       <Navbar />
       <main className="pb-20 md:pb-28">
         {/* Hero */}
-        <section className="container-x pt-6 md:pt-10">
-          <div className="rounded-[28px] bg-[var(--paper)] px-6 py-16 text-center md:py-28">
-            <p className="eyebrow">The Journal</p>
-            <h1 className="mx-auto mt-4 max-w-2xl font-display font-semibold leading-[1.1] tracking-[-0.02em] text-[var(--ink)] text-balance" style={{ fontSize: "clamp(2rem, 5vw, 3.2rem)" }}>
-              Inspiration for meaningful celebrations
-            </h1>
-            <p className="mx-auto mt-4 max-w-xl text-[16px] leading-relaxed text-[var(--slate)] text-balance md:text-[18px]">
-              Ideas, guides and stories on invitations, events, and everything in between.
-            </p>
-          </div>
+        <section className="container-x pt-4 text-center md:pt-6">
+          <p className="text-[15px] leading-body text-[var(--slate)]">The Journal</p>
+          <h1 className="mx-auto mt-1 max-w-5xl font-display font-semibold leading-display tracking-[-0.02em] text-[var(--ink)] text-balance" style={{ fontSize: "clamp(2.125rem, 4.5vw, 3.25rem)" }}>
+            Inspiration for meaningful celebrations
+          </h1>
+          <p className="mx-auto mt-2 max-w-2xl text-[15px] leading-body text-[var(--slate)] text-balance md:text-[17px] md:tracking-body">
+            Ideas, guides and stories on invitations, events, and everything in between.
+          </p>
         </section>
 
         {/* Topics + search */}
         {list.length ? (
-          <section className="container-x mt-8 md:mt-10">
+          <section className="container-x mt-5 md:mt-6">
             <div className="flex items-center gap-3">
-              <p className="hidden shrink-0 text-[15px] font-semibold text-[var(--ink)] md:block">Explore by topic</p>
               <div className="relative min-w-0 flex-1">
                 <div role="group" aria-label="Topics" className="-mx-1 flex gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {topics.map((t) => (
@@ -109,7 +140,7 @@ export default function Blog() {
                       key={t}
                       aria-pressed={topic === t}
                       onClick={() => setParam("topic", t === "All" ? null : t)}
-                      className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-full border px-4 text-[14px] font-medium transition-colors md:min-h-[38px] ${
+                      className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-full border px-4 text-[14px] font-normal tracking-small transition-colors md:min-h-[38px] ${
                         topic === t ? "border-[var(--ink)] bg-[var(--ink)] text-white" : "border-[var(--line)] bg-white text-[var(--ink)] hover:border-[var(--ink)]"
                       }`}
                     >
@@ -134,72 +165,56 @@ export default function Blog() {
                 onChange={(e) => setParam("q", e.target.value || null)}
                 placeholder="Search articles"
                 aria-label="Search articles"
-                className="mt-3 h-12 w-full rounded-full border border-[var(--line)] bg-white px-5 text-[16px] text-[var(--ink)] outline-none focus:border-[var(--ink)]"
+                className="own-focus-ring mt-3 h-12 w-full rounded-full border border-[var(--line)] bg-white px-5 text-[16px] text-[var(--ink)] outline-none focus:border-[var(--ink)]"
               />
             ) : null}
           </section>
         ) : null}
 
         {posts === undefined ? (
-          <div className="container-x mt-12 grid gap-6 md:grid-cols-3" aria-hidden>
+          <div className="container-x mt-6 grid gap-5 md:grid-cols-3" aria-hidden>
             {[0, 1, 2].map((i) => (
-              <div key={i} className="aspect-[4/5] animate-pulse rounded-[24px] bg-[var(--paper)]" />
+              <div key={i} className="aspect-[4/3] animate-pulse rounded-[24px] bg-[#f9f9f1]" />
             ))}
           </div>
         ) : !list.length ? (
           <section className="container-x mt-14 text-center">
-            <p className="text-[16px] text-[var(--slate)]">Our first articles are on the way.</p>
+            <p className="text-[17px] leading-body tracking-body text-[var(--slate)]">Our first articles are on the way.</p>
           </section>
         ) : (
           <>
             {/* Featured */}
             {featured ? (
-              <section className="container-x mt-12 md:mt-16">
-                <Link to={`/blog/${featured.slug}`} className="group grid items-center gap-6 md:grid-cols-2 md:gap-12">
-                  <div className="order-2 md:order-1">
-                    <p className="eyebrow">Featured · {featured.category}</p>
-                    <h2 className="mt-3 font-display font-semibold leading-[1.12] tracking-[-0.01em] text-[var(--ink)] text-balance group-hover:underline group-hover:decoration-1 group-hover:underline-offset-[6px]" style={{ fontSize: "clamp(1.8rem, 3.6vw, 2.6rem)" }}>
+              <section className="container-x mt-4">
+                <Link to={`/blog/${featured.slug}`} className={`grid overflow-hidden rounded-[24px] bg-[#f9f9f1] lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:rounded-[28px] ${LIFT}`}>
+                  <div className="aspect-[16/10] overflow-hidden sm:aspect-[21/10] lg:relative lg:aspect-auto lg:min-h-[300px]">
+                    <PostCover post={featured} className="lg:absolute lg:inset-0" />
+                  </div>
+                  <div className="flex flex-col justify-center p-5 md:p-6 lg:p-8">
+                    <p className="text-[13px] leading-small tracking-small text-[var(--slate)]">Featured · {featured.category}</p>
+                    <h2 className="mt-2 font-display font-semibold leading-headline tracking-[-0.02em] text-[var(--ink)] text-balance" style={{ fontSize: "clamp(1.375rem, 2.1vw, 1.75rem)" }}>
                       {featured.title}
                     </h2>
-                    {featured.excerpt ? <p className="mt-4 max-w-[46ch] text-[17px] leading-relaxed text-[var(--slate)]">{featured.excerpt}</p> : null}
-                    <PostMeta post={featured} className="mt-6" />
-                  </div>
-                  <div className="order-1 aspect-[4/3] overflow-hidden rounded-[28px] md:order-2">
-                    <PostCover post={featured} className="transition-transform duration-500 group-hover:scale-[1.02]" />
+                    {featured.excerpt ? <p className="mt-2.5 text-[15px] leading-body text-[var(--slate)]">{featured.excerpt}</p> : null}
+                    <PostMeta post={featured} className="mt-3" />
                   </div>
                 </Link>
               </section>
             ) : null}
 
             {/* Latest */}
-            <section className="container-x mt-14 md:mt-20">
-              <h2 className="text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--ink)]">
+            <section className={`container-x ${browsing ? "mt-6 md:mt-8" : "mt-8 md:mt-10"}`}>
+              <h2 className="font-display text-[24px] font-semibold leading-headline tracking-[-0.02em] text-[var(--ink)] md:text-[28px]">
                 {browsing ? (q ? `Results for “${q}”` : topic) : "Latest articles"}
               </h2>
               {rest.length ? (
-                <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {rest.slice(0, shown).map((p) => (
-                    <li key={p.id}>
-                      <Link to={`/blog/${p.slug}`} className="group flex h-full flex-col rounded-[24px] bg-[var(--paper)] p-3 transition-colors hover:bg-[#efeee8]">
-                        <div className="aspect-[16/10] overflow-hidden rounded-[18px]">
-                          <PostCover post={p} className="transition-transform duration-500 group-hover:scale-[1.03]" />
-                        </div>
-                        <div className="flex flex-1 flex-col px-2 pb-2 pt-4">
-                          <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[var(--slate)]">{p.category}</p>
-                          <h3 className="mt-2 font-display text-[1.3rem] font-semibold leading-snug text-[var(--ink)] text-balance">{p.title}</h3>
-                          {p.excerpt ? <p className="mt-2 line-clamp-3 text-[15px] leading-relaxed text-[var(--slate)]">{p.excerpt}</p> : null}
-                          <PostMeta post={p} className="mt-auto pt-4" />
-                        </div>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                <PostCards posts={rest.slice(0, shown)} />
               ) : (
-                <p className="mt-5 text-[15px] text-[var(--slate)]">{browsing ? "No articles match yet." : "More articles soon."}</p>
+                <p className="mt-5 text-[17px] leading-body tracking-body text-[var(--slate)]">{browsing ? "No articles match yet." : "More articles soon."}</p>
               )}
               {rest.length > shown ? (
                 <div className="mt-8 text-center">
-                  <button onClick={() => setShown((n) => n + PAGE)} className="btn btn-ghost">
+                  <button onClick={() => setShown((n) => n + PAGE)} className="btn btn-ghost !px-5 !py-[9px] !text-[14px] !font-normal !normal-case !tracking-normal !shadow-none">
                     More articles
                   </button>
                 </div>
@@ -208,28 +223,14 @@ export default function Blog() {
           </>
         )}
 
-        {/* Get in touch */}
-        <section className="container-x mt-20 md:mt-28">
-          <div className="rounded-[28px] bg-[var(--paper)] px-6 py-16 text-center md:py-24">
-            <h2 className="mx-auto max-w-xl font-display font-semibold leading-tight text-[var(--ink)] text-balance" style={{ fontSize: "clamp(1.9rem, 4vw, 2.8rem)" }}>
-              Planning something special?
-            </h2>
-            <p className="mx-auto mt-4 max-w-lg text-[16px] leading-relaxed text-[var(--slate)] text-balance md:text-[18px]">
-              Explore our services or get in touch. We’d love to help bring your celebration to life.
-            </p>
-            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <button className="btn btn-primary w-full max-w-[280px] sm:w-auto" onClick={() => navigate("/enquire#start")}>
-                Inquire now
-              </button>
-              <button
-                className="group inline-flex min-h-11 items-center gap-1.5 px-2 text-[15px] font-medium text-[var(--ink)]"
-                onClick={() => navigate("/services")}
-              >
-                <span className="underline-offset-[5px] group-hover:underline">Explore our services</span>
-                <i className="ri-arrow-right-line" aria-hidden />
-              </button>
-            </div>
-          </div>
+        {/* The card the service pages end on */}
+        <section className="container-x mt-14 md:mt-20">
+          <ServiceCta
+            heading="Planning something special?"
+            line="Tell us about your celebration and we’ll help bring it to life."
+            quote={() => navigate("/enquire#start")}
+            build={() => navigate("/build")}
+          />
         </section>
       </main>
       <FooterSection />

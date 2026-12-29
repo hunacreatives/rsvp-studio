@@ -868,7 +868,7 @@ function AuthForm({
                   onClick={handleForgot}
                   disabled={sendingReset}
                   aria-busy={sendingReset || undefined}
-                  className={`-mr-1 inline-flex min-h-[44px] items-center rounded-full px-1 text-[14px] underline underline-offset-2 transition-colors md:min-h-0 md:py-1 md:text-[12.5px] ${wrongTries >= 3 ? "bg-[#fff3c4] px-2 font-semibold" : ""}`}
+                  className={`text-link -mr-1 inline-flex min-h-[44px] items-center rounded-full px-1 text-[14px] md:min-h-0 md:py-1 md:text-[12.5px] ${wrongTries >= 3 ? "bg-[#fff3c4] px-2 font-semibold" : ""}`}
                   style={{ color: "#0835FF" }}
                 >
                   {sendingReset ? "Sending link…" : "Forgot password?"}
@@ -890,7 +890,7 @@ function AuthForm({
               resent === "sent" ? (
                 <span style={{ color: "var(--acc-green)" }}>Sent — check your inbox.</span>
               ) : (
-                <button type="button" onClick={resendConfirmation} className="inline-flex min-h-[44px] items-center underline md:min-h-0" style={{ color: "var(--acc-blue)" }}>
+                <button type="button" onClick={resendConfirmation} className="text-link inline-flex min-h-[44px] items-center md:min-h-0" style={{ color: "var(--acc-blue)" }}>
                   Resend link
                 </button>
               )
@@ -942,7 +942,7 @@ function AuthForm({
 
       <p className="mt-3 text-center text-[14px] md:mt-5 md:text-[13px]" style={{ color: "var(--slate)" }}>
         {signin ? "New to The RSVP Studio? " : "Already have an account? "}
-        <button type="button" onClick={onSwitch} className="inline-flex min-h-[44px] items-center px-1 font-medium underline underline-offset-2 md:min-h-0" style={{ color: BLUE }}>
+        <button type="button" onClick={onSwitch} className="text-link inline-flex min-h-[44px] items-center px-1 font-medium md:min-h-0" style={{ color: BLUE }}>
           {signin ? "Create an account" : "Log in"}
         </button>
       </p>
@@ -950,7 +950,7 @@ function AuthForm({
       {!signin ? (
         <p className="mt-1 text-center text-[12px] leading-relaxed" style={{ color: "var(--slate)" }}>
           We’ll email you the occasional idea or offer. Unsubscribe&nbsp;anytime.{" "}
-          <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+          <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-link">
             Privacy
           </a>
         </p>
@@ -1015,7 +1015,7 @@ function CheckInbox({ email, onBack, next }: { email: string; onBack: () => void
       </div>
       <p className="mt-6 text-[14px] md:text-[13px]" style={{ color: "var(--slate)" }}>
         Can&rsquo;t find it? Check your spam or promotions folder.{" "}
-        <button type="button" onClick={onBack} className="inline-flex min-h-[44px] items-center underline md:min-h-0" style={{ color: "var(--acc-blue)" }}>
+        <button type="button" onClick={onBack} className="text-link inline-flex min-h-[44px] items-center md:min-h-0" style={{ color: "var(--acc-blue)" }}>
           Use a different email
         </button>
       </p>

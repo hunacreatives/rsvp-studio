@@ -91,7 +91,7 @@ export const blankInput = (me: string): AgreementInput => ({
   package_name: "Bespoke Wedding Package",
   agreed_price: "",
   discount_pct: "0",
-  deposit_pct: "50",
+  deposit_pct: "100",
   studio_signer: me,
   event_id: "",
 });
@@ -135,7 +135,7 @@ export async function saveAgreement(id: string | null, p: AgreementInput): Promi
   const total = items.reduce((t, i) => t + i.price, 0);
   const agreed = p.agreed_price.trim() ? num(p.agreed_price) : total;
   const discountPct = p.discount_pct.trim() ? num(p.discount_pct) : 0;
-  const depositPct = p.deposit_pct.trim() ? num(p.deposit_pct) : 50;
+  const depositPct = p.deposit_pct.trim() ? num(p.deposit_pct) : 100;
   if (!(agreed >= 0)) throw new Error("Enter the agreed price as a number.");
   if (!(discountPct >= 0 && discountPct <= 100) || !(depositPct >= 0 && depositPct <= 100)) throw new Error("Percentages go from 0 to 100.");
   const row = {

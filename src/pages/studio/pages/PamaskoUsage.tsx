@@ -92,7 +92,7 @@ export default function PamaskoUsage({ data }: { data: studio.PamaskoUsage | nul
             {visible.map((tree) => (
               <li key={tree.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                 <span className="min-w-0 flex-1">
-                  <a href={`/pamasko/${tree.code}`} target="_blank" rel="noreferrer" className="block truncate text-[15px] font-semibold text-[var(--ink)] hover:underline">
+                  <a href={`/pamasko/${tree.code}`} target="_blank" rel="noreferrer" className="text-link block truncate text-[15px] font-semibold">
                     {tree.name}’s tree
                   </a>
                   <span className="block truncate text-[13px] text-[var(--slate)]">{tree.email || tree.owner_name || "Not saved to an account"}</span>

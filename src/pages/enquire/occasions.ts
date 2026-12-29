@@ -89,6 +89,7 @@ export const BESPOKE_COLLECTIONS = [
 ];
 export const SEMI_COLLECTIONS = [
   "Opening Night", "Special Delivery", "By the Sea",
+  "Little Prince", "Circus",
   "Alpine", "Classic", "Coastal", "Garden", "Minimalist Polaroid", "Floral",
 ];
 // RSVP management is built into every website, so it isn’t an add-on.

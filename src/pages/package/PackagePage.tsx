@@ -443,7 +443,7 @@ function askWhy(id: string, items: PackageItem[]) {
       return "We start here. Tell us how your names should read and where you’re celebrating, and add a photo if you’d like one in it. It goes out first, before anything else is designed.";
     case "monogram":
       return crest
-        ? "Tell us what you have in mind and what means something to you: your flowers, the places that matter, your date. We sketch it first for you to approve, then paint it."
+        ? "Tell us what you have in mind and what means something to you: your flowers, the places that matter, your date. We sketch it first for you to approve, then draw the final artwork."
         : "Tell us the initials you’d like and what you have in mind. We design it with you, then send the final files.";
     case "website":
       return "Everything your guests need, in one place, with your RSVPs. Send a few web address options, the day’s details, your entourage and your engagement photos. A Google Drive link is fine.";
@@ -484,7 +484,7 @@ function PriceBox({ a }: { a: Agreement }) {
       {p.depositPct ? (
         <div className="pk-price__split">
           <p>
-            <strong>{peso(p.deposit)}</strong> downpayment ({p.depositPct}%) to start, non-refundable
+            <strong>{peso(p.deposit)}</strong> {p.balance > 0 ? `downpayment (${p.depositPct}%) to start` : "paid in full before we start"}, non-refundable
           </p>
           {p.balance > 0 ? (
             <p>
@@ -504,7 +504,7 @@ function NextSteps({ a, stages }: { a: Agreement; stages: Stage[] }) {
   const steps: { title: string; body: string }[] = [
     { title: "Your signed agreement", body: "A PDF of everything you agreed to, with your signature, sent to your email." },
     { title: "Your Viber group chat", body: "We’ll make a group with you, so you can reach us anytime and approve each piece there." },
-    { title: `Your downpayment, ${peso(p.deposit)}`, body: "We’ll send your payment link: GCash, Maya, card or QR Ph. It starts the work." },
+    { title: `Your ${p.balance > 0 ? "downpayment" : "payment"}, ${peso(p.deposit)}`, body: "We’ll send your payment link: GCash, Maya, card or QR Ph. It starts the work." },
     { title: "Your details form, sent to your email", body: `One form in sections: ${order}. Fill in whatever you have so far.` },
   ];
   if (p.balance > 0) steps.push({ title: `Your balance, ${peso(p.balance)}`, body: "Settled before your website goes live." });
@@ -676,7 +676,7 @@ function AgreementSection({ a, token, names, items, onSigned }: { a: Agreement; 
                   </tr>
                   {p.depositPct ? (
                     <tr className="pk-doc__sub">
-                      <td>Downpayment ({p.depositPct}%), to start, non-refundable</td>
+                      <td>{p.balance > 0 ? `Downpayment (${p.depositPct}%), to start` : "Paid in full, before we start"}, non-refundable</td>
                       <td>{peso(p.deposit)}</td>
                     </tr>
                   ) : null}
@@ -839,10 +839,10 @@ function sample(): Agreement {
     package_name: "Bespoke Wedding Package",
     agreed_price: 10000,
     discount_pct: 50,
-    deposit_pct: 50,
+    deposit_pct: 100,
     progress: {},
     details: {},
-    terms: buildTerms({ items, packageName: "Bespoke Wedding Package", pricing: { agreed: 10000, discountPct: 50, depositPct: 50 }, showExtras: true }),
+    terms: buildTerms({ items, packageName: "Bespoke Wedding Package", pricing: { agreed: 10000, discountPct: 50, depositPct: 100 }, showExtras: true }),
     studio_signer: null,
     gift: DEFAULT_GIFT,
     signer_name: null,

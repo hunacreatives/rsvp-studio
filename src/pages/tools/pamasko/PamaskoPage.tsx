@@ -1,3 +1,4 @@
+import FaqList from "@/components/FaqList";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { trackEvent } from "@/lib/analytics";
@@ -184,12 +185,7 @@ export default function PamaskoPage() {
         </ol>
 
         <section className="pk-faq" aria-label="Questions">
-          {PAMASKO_FAQ.map(([q, a]) => (
-            <details key={q}>
-              <summary>{q}</summary>
-              <p>{a}</p>
-            </details>
-          ))}
+          <FaqList className="!border-y-0" items={PAMASKO_FAQ.map(([q, a]) => ({ q, a }))} />
         </section>
         <Footer />
         </section>

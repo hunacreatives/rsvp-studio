@@ -84,13 +84,13 @@ export default function AnnouncementBar() {
   const link = banner.link?.trim();
   if (link?.startsWith("/"))
     return (
-      <Link to={link} className={`${className} underline-offset-4 hover:underline`} style={style}>
+      <Link to={link} className={`${className} hover:opacity-70`} style={style}>
         {banner.text}
       </Link>
     );
   if (link?.startsWith("https://"))
     return (
-      <a href={link} target="_blank" rel="noopener noreferrer" className={`${className} underline-offset-4 hover:underline`} style={style}>
+      <a href={link} target="_blank" rel="noopener noreferrer" className={`${className} hover:opacity-70`} style={style}>
         {banner.text}
       </a>
     );

@@ -355,7 +355,7 @@ function EmailRepliesCard({ onOpen }: { onOpen: (id: string) => void }) {
                 {r.reason ? <span className="block truncate text-[12px] text-[var(--slate)]">{r.reason}</span> : null}
               </span>
               {r.thread_id ? (
-                <button onClick={() => onOpen(r.thread_id!)} className="shrink-0 text-[12px] text-[var(--acc-blue)] hover:underline">
+                <button onClick={() => onOpen(r.thread_id!)} className="text-link shrink-0 text-[12px]">
                   Open request
                 </button>
               ) : null}

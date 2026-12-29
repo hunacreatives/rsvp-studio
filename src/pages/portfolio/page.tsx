@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import AnnouncementBar from "@/pages/home/components/AnnouncementBar";
 import Navbar from "@/pages/home/components/Navbar";
@@ -9,11 +9,10 @@ import { Reveal } from "@/lib/Reveal";
 import { WORKS, type Work } from "./works";
 import { inquiryLink } from "@/pages/enquire/prefill";
 import { inquiryFor } from "./inquiry";
-import FilterTabs from "./components/FilterTabs";
+import Toolbar, { type Sort } from "./components/Toolbar";
 
 type Category =
   | "All"
-  | "Watercolor Collection"
   | "Milestone Events Website"
   | "Monogram"
   | "Digital Save the Date"
@@ -21,55 +20,73 @@ type Category =
 
 const CATEGORIES: Category[] = [
   "All",
-  "Watercolor Collection",
   "Milestone Events Website",
   "Monogram",
   "Digital Save the Date",
   "Stationery",
 ];
 
-type Group = { label: string; tags: string[] };
-
-const EVENT_GROUPS: Group[] = [
-  { label: "Type", tags: ["Semi-Custom", "Custom"] },
-  { label: "Wedding", tags: ["Wedding"] },
-  { label: "Birthday", tags: ["1st Birthday", "Kids Birthday", "Adult Birthday"] },
-  {
-    label: "Celebration",
-    tags: ["Anniversary", "Bachelorette", "Lunch, Dinner & Cocktails", "Tinghun / Engagement", "Graduation"],
-  },
-  { label: "Showers", tags: ["Girl Baby Shower", "Boy Baby Shower", "Bridal Shower"] },
-];
-
-const MONOGRAM_GROUPS: Group[] = [
-  { label: "Monogram", tags: ["Signature", "Duo", "Crest"] },
-];
-
-const SUBFILTERS: Record<Exclude<Category, "All" | "Watercolor Collection">, Group[]> = {
-  "Milestone Events Website": EVENT_GROUPS,
-  "Digital Save the Date": EVENT_GROUPS.filter((g) => g.label !== "Type"),
-  Stationery: EVENT_GROUPS,
-  Monogram: MONOGRAM_GROUPS,
-};
+// Apple's own ease (its menus and sheets): quick to start, long soft landing.
+const EASE_OUT = "cubic-bezier(0.32, 0.72, 0, 1)";
 
 export default function PortfolioPage() {
   // Menu links (/portfolio#monogram …) pre-select a category.
   const { hash } = useLocation();
   const fromHash = (h: string): Category =>
-    ({ "#watercolor": "Watercolor Collection", "#milestone": "Milestone Events Website", "#monogram": "Monogram", "#save-the-date": "Digital Save the Date", "#stationery": "Stationery" } as Record<string, Category>)[h] ?? "All";
+    ({ "#milestone": "Milestone Events Website", "#monogram": "Monogram", "#save-the-date": "Digital Save the Date", "#stationery": "Stationery" } as Record<string, Category>)[h] ?? "All";
   const [category, setCategory] = useState<Category>(() => fromHash(hash));
   useEffect(() => setCategory(fromHash(hash)), [hash]);
-  const [tag, setTag] = useState<string | null>(null);
 
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<Sort>("newest");
+
+  // The tab, then the search (every word must appear in the name, service, category or occasion),
+  // then the order.
   const shown = useMemo(() => {
-    return WORKS.filter((w) => {
-      if (category !== "All" && w.category !== category) return false;
-      if (tag && !w.tags.includes(tag)) return false;
-      return true;
-    });
-  }, [category, tag]);
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const list = WORKS.filter(
+      (w) =>
+        (category === "All" || w.category === category) &&
+        words.every((q) => [w.title, w.meta, w.category, ...w.tags].join(" ").toLowerCase().includes(q)),
+    );
+    if (sort === "newest" || sort === "oldest") {
+      const byDate = [...list].sort((a, b) => b.added.localeCompare(a.added));
+      return sort === "newest" ? byDate : byDate.reverse();
+    }
+    const byName = [...list].sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: "base", numeric: true }));
+    return sort === "az" ? byName : byName.reverse();
+  }, [category, query, sort]);
 
-  const groups = category !== "All" && category !== "Watercolor Collection" ? SUBFILTERS[category] : null;
+  // When the list changes the cards glide to their new places and new ones fade in (FLIP), so a
+  // search, sort or tab never makes the grid jump. Positions are in page coordinates.
+  const grid = useRef<HTMLDivElement | null>(null);
+  const placed = useRef(new Map<string, { x: number; y: number }>());
+  useLayoutEffect(() => {
+    const el = grid.current;
+    if (!el) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const before = placed.current;
+    const now = new Map<string, { x: number; y: number }>();
+    el.querySelectorAll<HTMLElement>("[data-slug]").forEach((card) => {
+      const r = card.getBoundingClientRect();
+      const at = { x: r.left + window.scrollX, y: r.top + window.scrollY };
+      now.set(card.dataset.slug!, at);
+      if (still || !before.size) return;
+      const was = before.get(card.dataset.slug!);
+      if (!was) {
+        card.animate([{ opacity: 0, transform: "scale(0.96)" }, { opacity: 1, transform: "none" }], { duration: 500, easing: EASE_OUT });
+      } else if (was.x !== at.x || was.y !== at.y) {
+        card.animate([{ transform: `translate(${was.x - at.x}px, ${was.y - at.y}px)` }, { transform: "none" }], { duration: 650, easing: EASE_OUT });
+      }
+    });
+    placed.current = now;
+  }, [shown]);
+  // a resize moves every card: forget the old places so the next change doesn't fly from them
+  useEffect(() => {
+    const forget = () => (placed.current = new Map());
+    window.addEventListener("resize", forget);
+    return () => window.removeEventListener("resize", forget);
+  }, []);
 
   return (
     <>
@@ -77,85 +94,41 @@ export default function PortfolioPage() {
       <Navbar />
       <main>
         <section
-          className="pt-16 md:pt-28 pb-4 text-center"
+          className="pt-6 pb-6 text-center md:pt-10 md:pb-10"
           style={{ background: "var(--warm-white)" }}
         >
           <div className="container-x">
             <h1
-              className="text-balance font-display font-semibold leading-[1.1] tracking-[-0.02em] text-[var(--ink)]"
-              style={{ fontSize: "clamp(2.4rem, 5vw, 3.6rem)" }}
+              className="mx-auto max-w-3xl text-balance font-display font-semibold leading-[1.1] tracking-[-0.02em] text-[var(--ink)]"
+              style={{ fontSize: "clamp(2.125rem, 4.5vw, 3.25rem)" }}
             >
               Featured Work
             </h1>
-            <p className="mt-3 text-lg md:text-xl text-[var(--slate)]">
+            <p className="mx-auto mt-4 max-w-xl text-[var(--slate)] text-balance text-[15px] leading-body md:text-[18px] md:tracking-body">
               Celebrations, thoughtfully brought to life.
             </p>
           </div>
         </section>
 
-        <section className="py-12 md:py-16" style={{ background: "var(--warm-white)" }}>
+        <section className="pb-12 pt-8 md:pb-16 md:pt-10" style={{ background: "var(--warm-white)" }}>
           <div className="container-x">
-            <FilterTabs
+            <Toolbar<Category>
               options={CATEGORIES}
               value={category}
-              onChange={(c) => {
-                setCategory(c);
-                setTag(null);
-              }}
+              onChange={setCategory}
               label="Filter by service"
+              query={query}
+              onQuery={setQuery}
+              sort={sort}
+              onSort={setSort}
+              count={shown.length}
+              noun="project"
             />
 
-            {groups && (
-              // Phones: a full-bleed band where each group is one sideways-scrolling
-              // row of chips, so the results stay close. sm+: the original list grid.
-              <div className="-mx-6 mt-6 grid gap-4 bg-[var(--paper)] py-5 sm:mx-0 sm:mt-8 sm:grid-cols-2 sm:gap-6 sm:rounded-2xl sm:p-6 lg:grid-cols-5">
-                {groups.map((g) => (
-                  <div key={g.label}>
-                    <p className="px-6 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--slate)] sm:px-0">
-                      {g.label}
-                    </p>
-                    <ul className="mt-2 flex gap-2 overflow-x-auto px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mt-3 sm:block sm:space-y-2 sm:overflow-visible sm:px-0">
-                      {g.tags.map((t) => (
-                        <li key={t} className="shrink-0">
-                          <button
-                            type="button"
-                            aria-pressed={tag === t}
-                            onClick={() => setTag(tag === t ? null : t)}
-                            className={`min-h-[40px] whitespace-nowrap rounded-full border px-4 text-sm transition-colors sm:min-h-0 sm:whitespace-normal sm:rounded-none sm:border-0 sm:bg-transparent sm:px-0 sm:text-left ${
-                              tag === t
-                                ? "border-[var(--ink)] bg-[var(--ink)] font-medium text-white sm:text-[var(--acc-blue)]"
-                                : "border-[var(--line)] bg-white text-[var(--ink)] hover:text-[var(--acc-blue)]"
-                            }`}
-                          >
-                            {t}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {tag && (
-              <p className="mt-5 flex items-center justify-center gap-3 text-sm text-[var(--slate)]" aria-live="polite">
-                <span>
-                  {shown.length} {shown.length === 1 ? "result" : "results"} for &ldquo;{tag}&rdquo;
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setTag(null)}
-                  className="inline-flex min-h-[40px] items-center px-2 font-medium text-[var(--ink)] underline underline-offset-4"
-                >
-                  Clear
-                </button>
-              </p>
-            )}
-
-            <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-8 sm:mt-12 sm:gap-6 lg:grid-cols-4">
+            <div ref={grid} className="mt-8 grid grid-cols-2 gap-x-3 gap-y-10 sm:mt-10 sm:gap-x-6 sm:gap-y-14 lg:grid-cols-4">
               {shown.map((w, i) => {
                 const card = (
-                  <div>
+                  <div className="text-center">
                     <div className="relative overflow-hidden rounded-[14px]" style={{ boxShadow: "0 30px 60px -30px rgba(0,7,39,0.28)" }}>
                       {w.art ? (
                         <MonogramTile w={w} />
@@ -163,21 +136,29 @@ export default function PortfolioPage() {
                         <img
                           src={w.thumbnail}
                           alt={w.title}
-                          className="aspect-[3/4] w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+                          className="aspect-[3/4] w-full object-cover object-top transition-transform duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none [@media(hover:hover)]:group-hover:scale-[1.03]"
                         />
                       ) : (
                         <InvitePlaceholder seed={w.seed} className="w-full aspect-[3/4]" />
                       )}
-                      <span className="absolute inset-0 hidden items-end justify-center bg-black/0 pb-6 opacity-0 sm:flex transition-all duration-200 group-hover:bg-black/20 group-hover:opacity-100 group-focus-visible:opacity-100">
-                        <span className="rounded-full bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.1em] text-[var(--ink)]">
-                          {w.demoUrl ? "See it live" : w.liveUrl ? "View Project" : "Ask about this"}
+                      {/* On hover: a soft shade rises from the bottom and an apple.com-style pill drifts up into
+                          it (frosted glass, sentence case, a small chevron; ↗ when it opens the live site). */}
+                      <span className="pointer-events-none absolute inset-0 hidden items-end justify-center bg-gradient-to-t from-black/30 via-black/5 to-transparent pb-4 opacity-0 transition-opacity duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none sm:flex [@media(hover:hover)]:group-hover:opacity-100 group-focus-visible:opacity-100">
+                        <span className="inline-flex translate-y-1.5 items-center gap-0.5 rounded-full bg-white/85 py-[7px] pl-3.5 pr-2.5 text-[12.5px] leading-none tracking-caption text-[var(--ink)] ring-1 ring-black/[0.06] backdrop-blur-xl backdrop-saturate-150 transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none [@media(hover:hover)]:group-hover:translate-y-0 group-focus-visible:translate-y-0">
+                          {w.demoUrl ? "See it live" : w.liveUrl ? "View project" : "Ask about this"}
+                          <i className={`${w.demoUrl ? "ri-arrow-right-up-line" : "ri-arrow-right-s-line"} text-[13px] text-[var(--slate)]`} aria-hidden />
                         </span>
                       </span>
                     </div>
-                    <h3 className="mt-3 font-display text-base font-semibold leading-snug text-[var(--ink)] sm:text-lg">
+                    <h3 className="mt-3 font-display text-base font-semibold leading-snug tracking-[-0.025em] text-[var(--ink)] sm:text-lg lg:text-[15px] xl:text-lg">
                       {w.title}
                     </h3>
-                    <p className="mt-0.5 text-[13px] leading-snug text-[var(--slate)] sm:text-sm">{w.meta}</p>
+                    {/* The service on one line, the occasion (or monogram style) on the next. */}
+                    <p className="mt-1 text-[12px] leading-caption tracking-caption text-[var(--slate)] sm:text-[13px] sm:leading-small sm:tracking-small">
+                      {w.meta.split(/\s+(?:·|\/\/)\s+/).map((part) => (
+                        <span key={part} className="block">{part}</span>
+                      ))}
+                    </p>
                     {/* Touch screens have no hover, so the card's action is spelled out. */}
                     <span className="mt-2 inline-block text-[13px] font-medium text-[var(--acc-blue)] [@media(hover:hover)]:hidden">
                       {w.demoUrl ? "See it live ↗" : w.liveUrl ? "View project →" : "Ask about this →"}
@@ -185,7 +166,8 @@ export default function PortfolioPage() {
                   </div>
                 );
                 return (
-                  <Reveal key={w.slug} delay={(i % 4) * 0.04}>
+                  <div key={w.slug} data-slug={w.slug}>
+                  <Reveal delay={(i % 4) * 0.04}>
                     {/* Live sites open their case study; the rest go straight to an inquiry like this one. */}
                     {w.demoUrl ? (
                       // A design demo opens live, as guests see it (the Watercolor Collection: static pages outside
@@ -195,13 +177,23 @@ export default function PortfolioPage() {
                       <Link className="group block" to={w.liveUrl ? `/portfolio/${w.slug}` : inquiryLink(inquiryFor(w))}>{card}</Link>
                     )}
                   </Reveal>
+                  </div>
                 );
               })}
             </div>
 
             {shown.length === 0 && (
-              <p className="mt-12 text-center text-sm text-[var(--slate)]">
-                No work to show for this filter yet.
+              <p className="mt-12 text-center text-[14px] leading-small tracking-small text-[var(--slate)]">
+                {query.trim() ? (
+                  <>
+                    No projects match &ldquo;{query.trim()}&rdquo;{category !== "All" ? <> in {category}</> : null}.{" "}
+                    <button type="button" onClick={() => setQuery("")} className="text-link">
+                      Clear search
+                    </button>
+                  </>
+                ) : (
+                  "No work to show here yet."
+                )}
               </p>
             )}
           </div>
@@ -224,6 +216,7 @@ function MonogramTile({ w }: { w: Work }) {
   if (w.art === "contain")
     return (
       <div className="relative aspect-[3/4] w-full overflow-hidden" style={{ background: "radial-gradient(120% 90% at 50% 35%, #fbf8f2 0%, #ece6db 100%)" }}>
+        {w.backdrop ? <img src={w.backdrop} alt="" className="absolute inset-0 h-full w-full object-cover" /> : null}
         <img src={w.thumbnail} alt={w.title} className={`absolute inset-[9%] h-[82%] w-[82%] object-contain drop-shadow-[0_18px_28px_rgba(60,40,20,0.22)] ${zoom}`} />
       </div>
     );

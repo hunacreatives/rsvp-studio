@@ -81,7 +81,7 @@ export default function InstagramCard({ demo = false }: { demo?: boolean }) {
       {returned ? (
         <p className={`mt-4 flex items-start justify-between gap-3 rounded-xl px-4 py-3 text-[14px] md:text-[13px] ${returned.tone === "good" ? "bg-[#eef6e6] text-[#3d5a12]" : "bg-[#fdf3e0] text-[#8a5a00]"}`} role="status">
           <span>{returned.text}</span>
-          <button onClick={dismiss} className="shrink-0 font-medium underline underline-offset-2">
+          <button onClick={dismiss} className="text-link shrink-0 font-medium">
             OK
           </button>
         </p>
@@ -95,7 +95,7 @@ export default function InstagramCard({ demo = false }: { demo?: boolean }) {
         <>
           <p className="mt-4 text-[14px] text-[var(--ink)]">
             Showing{" "}
-            <a href={`https://www.instagram.com/${s.username}/`} target="_blank" rel="noreferrer" className="font-medium text-[var(--acc-blue)] hover:underline">
+            <a href={`https://www.instagram.com/${s.username}/`} target="_blank" rel="noreferrer" className="text-link font-medium">
               @{s.username}
             </a>
             {s.connectedAt ? <span className="text-[var(--slate)]"> · connected {day(s.connectedAt)}</span> : null}

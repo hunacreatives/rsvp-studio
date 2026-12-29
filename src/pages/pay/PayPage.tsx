@@ -157,7 +157,7 @@ function Summary({ payment }: { payment: Payment }) {
       </div>
       <p className="mt-1 text-right text-[12.5px] text-[var(--slate)]">One time. No subscription.</p>
       {payment.return_urls?.cancel ? (
-        <a href={payment.return_urls.cancel} className="mt-5 inline-flex items-center gap-1 text-[14px] text-[var(--slate)] underline-offset-2 hover:underline">
+        <a href={payment.return_urls.cancel} className="text-link mt-5 inline-flex items-center gap-1 text-[14px]">
           <i className="ri-arrow-left-line" aria-hidden /> Back without paying
         </a>
       ) : null}
@@ -329,7 +329,7 @@ function Reviewing({ payment }: { payment: Payment }) {
           </a>
           <p className="mt-4 text-[13px] text-[var(--slate)]">
             Paid the wrong amount? Reply to any of our emails or{" "}
-            <Link to="/account/help/contact" className="underline underline-offset-2">
+            <Link to="/account/help/contact" className="text-link">
               message us
             </Link>
             .

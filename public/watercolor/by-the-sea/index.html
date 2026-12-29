@@ -5,6 +5,7 @@
 <meta name="robots" content="noindex">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="/watercolor/desk.js"></script><!-- on a computer: the phone view -->
 <title>Clara &amp; Mateo — By the Sea</title>
 <link rel="icon" href="data:,">
 <meta name="description" content="Clara and Mateo are getting married. Saturday, the fourth of September 2027, El Nido.">
@@ -24,6 +25,7 @@
   }
   * { box-sizing: border-box; }
   html { background: var(--paper); }
+  @media (hover: hover) { html { scrollbar-width: none; } }   /* in the phone on a computer (desk.js) */
   body { margin: 0; color: var(--ink); font-family: var(--serif); -webkit-font-smoothing: antialiased;
          background: var(--paper) url(assets/page-paper.webp) center / 900px repeat; }
   button { font: inherit; color: inherit; }
