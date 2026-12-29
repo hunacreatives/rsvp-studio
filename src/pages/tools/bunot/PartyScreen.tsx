@@ -16,7 +16,7 @@ import "./bunot.css";
 //     limit; no stealing straight back). The last word goes to player one.
 // Progress is kept in this browser, so a refresh mid-party carries on.
 
-const keep = <T,>(key: string, init: T): [T, (v: T) => void] => {
+const useKeep = <T,>(key: string, init: T): [T, (v: T) => void] => {
   const [v, setV] = useState<T>(() => {
     try {
       const raw = localStorage.getItem(key);
@@ -111,8 +111,8 @@ function Frame({ group, children, foot }: { group: Group; children: React.ReactN
 // ── monito monita ─────────────────────────────────────────────────────────
 
 function Reveal({ group }: { group: Group }) {
-  const [chains, setChains] = keep<ChainLink[][] | null>(`bunot:party:${group.id}:chains`, null);
-  const [pos, setPos] = keep<{ c: number; i: number; shown: boolean }>(`bunot:party:${group.id}:pos`, { c: 0, i: 0, shown: false });
+  const [chains, setChains] = useKeep<ChainLink[][] | null>(`bunot:party:${group.id}:chains`, null);
+  const [pos, setPos] = useKeep<{ c: number; i: number; shown: boolean }>(`bunot:party:${group.id}:pos`, { c: 0, i: 0, shown: false });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const { ask, sheet } = useAsk();
@@ -227,8 +227,8 @@ function Reveal({ group }: { group: Group }) {
 // ── bring a gift, draw a number ──────────────────────────────────────────
 
 function Numbers({ group, people }: { group: Group; people: Member[] }) {
-  const [order, setOrder] = keep<string[] | null>(`bunot:party:${group.id}:order`, null);
-  const [results, setResults] = keep<{ name: string; n: number }[]>(`bunot:party:${group.id}:nums`, []);
+  const [order, setOrder] = useKeep<string[] | null>(`bunot:party:${group.id}:order`, null);
+  const [results, setResults] = useKeep<{ name: string; n: number }[]>(`bunot:party:${group.id}:nums`, []);
   const { ask, sheet } = useAsk();
   const [rolling, setRolling] = useState<number | null>(null);
   const names = people.map((p) => p.name);
@@ -328,7 +328,7 @@ interface StealState {
 }
 
 function Steal({ group, people }: { group: Group; people: Member[] }) {
-  const [s, setS] = keep<StealState | null>(`bunot:party:${group.id}:steal`, null);
+  const [s, setS] = useKeep<StealState | null>(`bunot:party:${group.id}:steal`, null);
   const { ask, sheet } = useAsk();
   const max = group.steals_max;
   const names = people.map((p) => p.name);

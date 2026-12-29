@@ -59,7 +59,6 @@ export default function BlogPostPage() {
       setMore([...others.filter((o) => o.category === p?.category), ...others].filter((o, i, a) => a.indexOf(o) === i).slice(0, 3));
     });
     window.scrollTo(0, 0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
 
   const url = typeof window !== "undefined" ? `${window.location.origin}/blog/${slug}` : "";

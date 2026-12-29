@@ -69,7 +69,6 @@ function load() {
   window.dataLayer = window.dataLayer || [];
   window.gtag = function gtag() {
     // gtag reads the arguments object itself.
-    // eslint-disable-next-line prefer-rest-params
     window.dataLayer!.push(arguments);
   };
   window.gtag("js", new Date());

@@ -59,6 +59,7 @@ export default [
         NodeJS: 'readonly',
         JSX: 'readonly',
         IdleRequestCallback: 'readonly',
+        BlobPart: 'readonly',
         __BASE_PATH__: 'readonly',
         __RELEASE__: 'readonly',
         __IS_PREVIEW__: 'readonly',
