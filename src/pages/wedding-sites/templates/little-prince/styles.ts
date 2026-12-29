@@ -43,6 +43,8 @@ export const LP_CSS = `
    gives up above and below, so a one-line title is spaced exactly as before */
 .lp-head .lp-h2{line-height:.96;margin:calc(.36em + 5px) 0 calc(.12em + 4.5px);}
 .lp-head .lp-rule{margin-top:0;}
+/* "The order of the day" is the longest small label: a touch smaller and tighter, so it keeps to one line */
+.lp-sec--schedule .lp-head .lp-kicker{font-size:clamp(11px,calc(3.3 * var(--lp-vw)),14px);letter-spacing:.14em;padding-left:.14em;margin-inline:-12px;}
 /* "Will You Join Us?" is the longest title: a touch smaller, and free to reach into the sheet's side padding
    (to 6px from its edges), so it stays on one line on every phone */
 .lp-sec--rsvp .lp-head .lp-h2{font-size:clamp(30px,calc(10.1 * var(--lp-vw)),48px);margin-left:calc(6px - clamp(22px,calc(6.4 * var(--lp-vw)),40px));margin-right:calc(6px - clamp(22px,calc(6.4 * var(--lp-vw)),40px));}
@@ -275,8 +277,9 @@ export const LP_CSS = `
 
 /* what to wear */
 .lp-palette{margin:clamp(26px,calc(6 * var(--lp-vw)),36px) auto 0;}
-.lp-palette__stars{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 12px;margin-bottom:clamp(16px,calc(4 * var(--lp-vw)),22px);}
-.lp-tstar{position:relative;display:block;width:clamp(48px,calc(13 * var(--lp-vw)),60px);aspect-ratio:1;}
+/* always one row: up to six stars, shrinking to share the sheet's width */
+.lp-palette__stars{display:flex;justify-content:center;gap:clamp(6px,calc(2.4 * var(--lp-vw)),12px);margin-bottom:clamp(16px,calc(4 * var(--lp-vw)),22px);}
+.lp-tstar{position:relative;display:block;flex:0 1 auto;min-width:0;width:clamp(48px,calc(13 * var(--lp-vw)),60px);aspect-ratio:1;}
 .lp-tstar i{position:absolute;inset:0;background:var(--c);-webkit-mask:var(--lp-star-img) center/contain no-repeat;mask:var(--lp-star-img) center/contain no-repeat;}
 .lp-tstar::after{content:"";position:absolute;inset:0;background:var(--lp-star-shade) center/contain no-repeat;}
 .lp-palette__stars--edit,.lp-palette .lp-small[data-site-open]{cursor:pointer;}
