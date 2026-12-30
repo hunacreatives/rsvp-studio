@@ -5,6 +5,30 @@ import { reportError } from "@/lib/errorReport";
 // another page (a new resetKey) clears it — without rebuilding the pages that
 // didn't crash, so layouts and their loaded data stay put.
 
+/**
+ * Reload with fresh copies of the page's files. A file asked for in the middle of a deploy can answer
+ * "not found", and a browser may keep that answer: a plain reload then reuses it and fails again. So
+ * each of our script and style files this page asked for is fetched again past the browser's cache
+ * (which replaces the kept answer) before reloading. Gives up waiting after 8 seconds.
+ */
+async function reloadFresh() {
+  try {
+    const files = new Set(
+      performance
+        .getEntriesByType("resource")
+        .map((e) => e.name)
+        .filter((u) => u.startsWith(`${window.location.origin}/assets/`) && /\.(js|css)$/.test(u)),
+    );
+    await Promise.race([
+      Promise.allSettled([...files].map((u) => fetch(u, { cache: "reload" }).then((r) => r.arrayBuffer()))),
+      new Promise((done) => setTimeout(done, 8000)),
+    ]);
+  } catch {
+    /* reload anyway */
+  }
+  window.location.reload();
+}
+
 type Props = { children: ReactNode; fallback?: (reset: () => void) => ReactNode; resetKey?: string };
 
 export default class ErrorBoundary extends Component<Props, { failed: boolean }> {
@@ -26,7 +50,7 @@ export default class ErrorBoundary extends Component<Props, { failed: boolean }>
         const last = Number(sessionStorage.getItem("rs-reloaded") ?? 0);
         if (!last || Date.now() - last > 60_000) {
           sessionStorage.setItem("rs-reloaded", String(Date.now()));
-          window.location.reload();
+          void reloadFresh();
         }
       } catch {
         /* storage blocked: show the normal message */
@@ -56,7 +80,7 @@ export default class ErrorBoundary extends Component<Props, { failed: boolean }>
             and tell us what you were doing.
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <button className="btn btn-primary" onClick={() => window.location.reload()}>
+            <button className="btn btn-primary" onClick={() => void reloadFresh()}>
               Refresh the page
             </button>
             <a className="btn btn-ghost" href="/">
