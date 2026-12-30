@@ -101,6 +101,9 @@ function Match({ m }: { m: studio.QuizMeet | null | undefined }) {
   );
 }
 
+// our own characters that the page draws on the map (freeSpots in quiz-2027/src/globe.js). Not people, so they count nowhere else
+const OURS = 10000;
+
 export default function QuizUsage({ data, waiting }: { data: studio.QuizUsage | null | undefined; waiting?: studio.QuizWaiting }) {
   const [m, setM] = useState<studio.QuizMeet | null | undefined>(undefined);
   useEffect(() => {
@@ -122,7 +125,7 @@ export default function QuizUsage({ data, waiting }: { data: studio.QuizUsage | 
     { label: "Sent to a friend", value: sent, sub: share(sent, finished, "finished") },
     { label: "Shared to a story", value: c("video") + c("photo"), sub: `${n(c("video"))} video, ${n(c("photo"))} photo` },
     { label: "Email reports", value: data.emails, sub: share(data.emails, finished, "finished") },
-    { label: "On the map", value: data.on_map, sub: `from ${plural(countries.length, "country", "countries")}` },
+    { label: "Characters on the map", value: data.on_map + OURS, sub: "all over the world" },
     { label: "Started the match sign-up", value: c("meet"), sub: m ? `${n(m.joined + m.waiting)} signed up, ${n(m.joined)} confirmed` : "" },
   ];
   // who they got, counted when they finish ("is:the-name"). Before that was counted, only people on the map were known
