@@ -23,7 +23,7 @@ if (process.argv[2]) fs.writeFileSync(process.argv[2], page(true));
 const FRIENDS = new Function(shared + ";return A27.map(c=>[slug(c.n),c.n])")();
 fs.mkdirSync(at("../public/2027/p"), { recursive: true });
 for (const [s, n] of [...FRIENDS, ["map", null]]) {
-  const url = "https://thersvpstudio.com/2027/" + s, title = n ? `I will be The ${n} in 2027. Who will you be?` : "The 2027 map", d = n ? "Find out who you were in 2026, and who you will be in 2027." : "Everyone who took our quiz, and who they will be in 2027.", og = (k, v) => `<meta property="og:${k}" content="${v}">`;
+  const url = "https://thersvpstudio.com/2027/" + s, title = n ? `I will be The ${n} in 2027. Who will you be?` : "The 2027 map", d = n ? "Find out who you were in 2026, and who you will be in 2027." : "Every character from the 2027 quiz lives here. Which one are you?", og = (k, v) => `<meta property="og:${k}" content="${v}">`;
   fs.writeFileSync(at(`../public/2027/p/${s}.html`), `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title><meta name="description" content="${d}"><meta name="robots" content="noindex">${og("type", "website")}${og("site_name", "The RSVP Studio")}${og("url", url)}${og("title", title)}${og("description", d)}${og("image", `https://thersvpstudio.com/2027/p/${s}.jpg`)}${og("image:width", 1200)}${og("image:height", 630)}${og("image:alt", n ? `The ${n}` : title)}<meta name="twitter:card" content="summary_large_image"><script>location.replace("/2027/index.html?who=${s}")</script></head><body><a href="${url}">${title}</a></body></html>\n`);
 }
 

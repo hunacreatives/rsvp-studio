@@ -12,7 +12,7 @@ import { FROM, makeSendMail, STUDIO_INBOX } from "./_lib/support-mail.js";
 
 // The 2027 quiz (thersvpstudio.com/2027, made from quiz-2027/) talks to this.
 //   POST { op: "report", email, adult, a, b, topics } → emails that person their full report, once
-//   POST { op: "crowd" }                             → the map as it is now
+//   POST { op: "crowd" }                             → the map as it is now. We never send how many people are on it
 //   POST { op: "join", country, pool, a, b, topics }  → puts a country, a character and two answers on the map (now: they finished just now), gives back the map (supabase/quiz-2027-map.sql)
 //   POST { op: "part", key, part }                    → somebody in the Philippines says which province. key: what their phone got when they joined (supabase/quiz-2027-provinces.sql)
 //                                                       part "auto": our guess from their connection, only when nothing is there yet. part "": take it off
@@ -54,6 +54,10 @@ const twoAnswers = (a: unknown[], b: unknown[]) => {
   return `${pick(codes(a, 0, [1, 2, 3, 5]))},${pick(codes(b, 7, [7, 8, 9, 10, 11]))}`;
 };
 
+// what the page gets for each character: which one and where. Their answers stay with us
+type Dot = { n: string; c: string; s?: string | null };
+const shown = (people?: Dot[]) => (people ?? []).map(({ s: _s, ...dot }) => dot);
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
@@ -87,7 +91,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const all = data as { people?: { n: string; c: string; s: string | null }[] };
       const me = all.people?.findIndex((p) => p.n === place!.me && p.c === place!.country && p.s === here.said) ?? -1;
       if (me >= 0) all.people!.splice(me, 1);
-      return res.status(200).json({ ...all, key: own, said: here.said, near: null, home: nearHome(req.headers) });
+      return res.status(200).json({ ...all, people: shown(all.people), number: undefined, key: own, said: here.said, near: null, home: nearHome(req.headers) });
     }
     let key = (data as { key?: string } | null)?.key;
     if (own && key) {
@@ -107,7 +111,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const { error: lost } = await supabaseAdmin.rpc("quiz2027_part", { p_key: key, p_part: near });
       if (lost) { near = null; await captureError(lost, "quiz-2027 near"); }
     }
-    return res.status(200).json({ ...(data as object), key, said, near, home: nearHome(req.headers) });
+    return res.status(200).json({ ...(data as object), people: shown((data as { people?: Dot[] } | null)?.people), number: undefined, key, said, near, home: nearHome(req.headers) });
   }
   if (body.op === "part") {
     const key = String(body.key ?? ""), part = String(body.part ?? "");
