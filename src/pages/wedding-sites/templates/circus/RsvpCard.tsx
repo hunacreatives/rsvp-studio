@@ -4,6 +4,7 @@ import { customValue } from "../../content/custom";
 import { useRsvpForm } from "../../spec/runtime/useRsvpForm";
 import RsvpQuestions from "../shared/RsvpQuestions";
 import { Field } from "../shared/siteEdit";
+import { ageOf, birthdayWord } from "./content";
 import { EL } from "./styles";
 
 // Circus's reply, printed on an admission ticket (the template draws the ticket around it):
@@ -47,7 +48,7 @@ export default function RsvpCard({ content, editorPreview, name }: { content: Ev
         <p className="ck-kicker">{form.attending === "no" ? "With regret" : "Your seat is saved"}</p>
         <h3 className="ck-reply__thanks">{form.attending === "no" ? "We’ll miss you!" : "See you under the big top!"}</h3>
         <p className="ck-p">
-          {form.attending === "no" ? `Thank you for letting us know. ${name || "Our little star"} will be thinking of you.` : customValue(content, "thankYou") || `We can’t wait to celebrate ${name ? `${name}’s` : "the"} first birthday with you.`}
+          {form.attending === "no" ? `Thank you for letting us know. ${name || "Our little star"} will be thinking of you.` : customValue(content, "thankYou") || `We can’t wait to celebrate ${name ? `${name}’s` : "the"} ${birthdayWord(ageOf(content))} birthday with you.`}
         </p>
         {form.copyNote ? <p className="ck-small">{form.copyNote}</p> : null}
         <button type="button" className="ck-btn ck-btn--line" onClick={() => setDone(false)}>

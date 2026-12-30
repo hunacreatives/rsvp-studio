@@ -2,6 +2,7 @@ import { lazyTemplate } from "../../engine/lazyTemplate";
 import type { TemplateDefinition } from "../../engine/registry";
 import type { BaseTemplateSettings } from "../../presentation/types";
 import { defaultSectionVisibility } from "../../presentation/types";
+import { birthdayWord, MAX_AGE } from "./content";
 import { circusDemo } from "../../content/fixtures/circus-demo";
 
 // the design itself loads on its own, when it is first shown (engine/lazyTemplate)
@@ -42,8 +43,10 @@ export const circusTemplateDefinition: TemplateDefinition<BaseTemplateSettings> 
   semiCustom: true,
   demoContent: circusDemo,
   uses: ["story", "dateVenue", "schedule", "gallery", "registry", "faqs"],
-  // the star of the show, on the circus drum, then up to four milestones under it (newborn, 3, 6, 9 months)
-  galleryLimit: 5,
+  // the star of the show, on the circus drum, then up to eleven milestones under it (1 to 11 months, or year by year)
+  galleryLimit: 12,
+  // a tap on a ring opens its photo large, with its caption and this
+  photoBacks: "description",
   askTime: true,
   storyLabel: "A note from Mommy & Daddy",
   storyHint: "Your letter to your guests, under “A Note from Mommy & Daddy”. Leave a blank line between paragraphs. Leave it empty for our sample letter.",
@@ -59,6 +62,12 @@ export const circusTemplateDefinition: TemplateDefinition<BaseTemplateSettings> 
     { key: "rsvp", label: "RSVP" },
   ],
   customFields: [
+    {
+      key: "age",
+      label: "Which birthday",
+      hint: "A first birthday’s photos go month by month; a later one’s go year by year. Our own wording follows it too.",
+      options: Array.from({ length: MAX_AGE }, (_, i) => ({ value: String(i + 1), label: `${birthdayWord(i + 1)[0].toUpperCase()}${birthdayWord(i + 1).slice(1)} birthday` })),
+    },
     { key: "name", label: "The name, as printed", hint: "Leave empty to use the first name on your event.", placeholder: "Andrew", maxLength: 20 },
     { key: "admitLine", label: "Ticket stub", placeholder: "Admit one", maxLength: 16 },
     { key: "openLabel", label: "Under the ticket", placeholder: "Tap the ticket to enter", maxLength: 30 },
@@ -75,7 +84,7 @@ export const circusTemplateDefinition: TemplateDefinition<BaseTemplateSettings> 
     { key: "detailsTitle", label: "Main event: heading", placeholder: "The Main Event", maxLength: 30 },
     { key: "portraitLabel", label: "Photo: small line", section: "portrait", placeholder: "The star of the show", maxLength: 30 },
     { key: "portraitName", label: "Photo: name", section: "portrait", hint: "Leave empty for the name.", maxLength: 30 },
-    { key: "milestoneLine", label: "Milestones: small line", section: "milestones", hint: "Over the milestone photos. Each photo’s caption shows under it (empty: Newborn, 3 months, 6 months, 9 months).", placeholder: "Watch me grow", maxLength: 30 },
+    { key: "milestoneLine", label: "Milestones: small line", section: "milestones", hint: "Over the milestone photos. Each photo’s caption shows under it (empty: its month, or its year for a later birthday).", placeholder: "Watch me grow", maxLength: 30 },
     { key: "countLabel", label: "Over the countdown", section: "countdown", placeholder: "Until showtime", maxLength: 30 },
     { key: "letterTitle", label: "Note: heading", section: "hostIntro", placeholder: "A Note from Mommy & Daddy", maxLength: 40 },
     { key: "letterSign", label: "Note: signed", section: "hostIntro", hint: "Written in script under the note.", placeholder: "With love, Mommy & Daddy", maxLength: 50 },

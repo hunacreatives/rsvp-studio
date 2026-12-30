@@ -12,8 +12,8 @@ interface GalleryFieldsProps {
   eventId: string | undefined;
   /** The template shows only this many photos (and no gallery title). */
   limit?: number;
-  /** The design shows the back of each photo (TemplateDefinition.photoBacks). */
-  backs?: boolean;
+  /** The design shows the back of each photo, or a description under it (TemplateDefinition.photoBacks). */
+  backs?: boolean | "description";
 }
 
 // V1 simplification: one gallery, managed here. Real upload now exists
@@ -105,12 +105,12 @@ export default function GalleryFields({ content, onChange, eventId, limit, backs
                 />
               </>
             ) : null}
-            <FormField label="" hint={backs ? "Start with the year to place it in its decade, e.g. “1968 — Our wedding day”." : undefined}>
+            <FormField label="" hint={backs === true ? "Start with the year to place it in its decade, e.g. “1968 — Our wedding day”." : undefined}>
               <input
                 style={inputStyle}
                 aria-label="Caption"
                 value={item.caption ?? ""}
-                placeholder={backs ? "1968 — Our wedding day" : "Caption (optional)"}
+                placeholder={backs === true ? "1968 — Our wedding day" : "Caption (optional)"}
                 onChange={(e) => {
                   // The screen-reader description follows the caption until the host writes their own.
                   const follows = !item.image.alt || item.image.alt === (item.caption ?? "");
@@ -119,12 +119,12 @@ export default function GalleryFields({ content, onChange, eventId, limit, backs
               />
             </FormField>
             {backs ? (
-              <FormField label="" hint="Guests tap the photo to turn it over and read this, in handwriting.">
+              <FormField label="" hint={backs === "description" ? "Guests tap the photo to open it large, with the caption and this under it." : "Guests tap the photo to turn it over and read this, in handwriting."}>
                 <textarea
                   style={{ ...inputStyle, minHeight: 64, resize: "vertical" }}
-                  aria-label="Written on the back"
+                  aria-label={backs === "description" ? "Description" : "Written on the back"}
                   maxLength={160}
-                  placeholder="Written on the back (optional), e.g. “Baguio, June 1968. Kasama si Ben.”"
+                  placeholder={backs === "description" ? "Description (optional), e.g. “The very first smile, and we all melted.”" : "Written on the back (optional), e.g. “Baguio, June 1968. Kasama si Ben.”"}
                   value={item.back ?? ""}
                   onChange={(e) => update({ back: e.target.value || undefined })}
                 />

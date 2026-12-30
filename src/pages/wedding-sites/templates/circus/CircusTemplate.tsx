@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { inquiryLink } from "@/pages/enquire/prefill";
 import type { TemplateProps } from "../../engine/registry";
 import { usePrefersReducedMotion } from "../../engine/motion";
@@ -14,8 +14,9 @@ import { photoFit } from "../shared/photoFit";
 import { AddItem, Field, HiddenSection, TimeField, siteEdit } from "../shared/siteEdit";
 import { SketchDefs } from "./art";
 import { C, rng } from "./colors";
-import { celebrantName, eventIsOver, roman, ticketDate } from "./content";
+import { ageOf, ageWord, birthdayWord, celebrantName, eventIsOver, MAX_AGE, MAX_STEPS, milestones, roman, ticketDate } from "./content";
 import { BULBS, WIRES } from "./lights";
+import PhotoViewer, { type ViewerItem } from "./PhotoViewer";
 import RsvpCard from "./RsvpCard";
 import { BALLOON_ART, BALLOON_STRING, BALLOON_TWINE, type BalloonColour, type BalloonString, CK_CSS, CURTAIN, EL, FOX, HERO_BG, HERO_BULBS, HERO_SWIRL, LION, STAR, TICKET } from "./styles";
 
@@ -91,16 +92,23 @@ function paintedBalloon(hex: string): BalloonColour | undefined {
 const TENT_BG = "#eb6f56";
 const PAGE_BG = "#cfe2ec";
 
-// The milestones under the star of the show: up to four more photos, each in a small striped ring
+// The milestones under the star of the show: up to eleven more photos, one a month for a first
+// birthday, one a year for a later one (content.ts, milestones; the big photo is the birthday itself), each in a small striped ring
 // like the portrait's, captioned with the photo's own caption or, until the host writes one, the
-// milestone its place stands for. index.tsx's galleryLimit is 1 + MILESTONES.length.
-const MILESTONES = ["Newborn", "3 months", "6 months", "9 months"];
-// until the host adds them, the samples' rings show the design's own circus art (a star, treats, a ball)
+// milestone its place stands for. index.tsx's galleryLimit is 1 + MAX_STEPS.
+// (tapped, each opens large with a sample description) until the host adds them, the samples' rings show the design's own circus art (a star, treats, the lion …)
 const SAMPLE_STEPS = [
   { art: "star-frame-01", w: 62 },
   { art: "icecream-cone", w: 38 },
   { art: "beach-ball", w: 60 },
   { art: "cotton-candy", w: 52 },
+  { art: "circus-tent", w: 66 },
+  { art: "ballons", w: 38 },
+  { art: "popcorn-tub", w: 56 },
+  { art: "lion", w: 62 },
+  { art: "horn", w: 64 },
+  { art: "drum", w: 62 },
+  { art: "wagon", w: 64 },
 ];
 
 // Titan One's capitals, each one's width (in ems), for sizing the name in the frame
@@ -111,6 +119,10 @@ const DEFAULT_INVITE = "Proudly presenting the greatest show of the year!";
 
 const DEFAULT_LETTER =
   "A year ago, the most wonderful little act joined our family, and life has been the greatest show on earth ever since. Every giggle, every first and every sleepy cuddle has been worth a standing ovation.\n\nNow our little star is turning one, and we would love for you to take your seat beside us as we celebrate. Come hungry, come happy, and help us make this very first birthday one for the history books.";
+
+// for a later birthday
+const olderLetter = (age: number) =>
+  `Every year with our little star has been a show of its own, full of giggles, big questions and even bigger adventures, and we have had the best seats in the house.\n\nNow our little star is turning ${ageWord(age)}, and we would love for you to take your seat beside us as we celebrate. Come hungry, come happy, and help us make this birthday one for the history books.`;
 
 const f2 = (n: number) => +n.toFixed(2);
 
@@ -372,8 +384,15 @@ const viewOf = (box: HTMLElement | null) =>
     ? { y: box.scrollTop, vh: box.clientHeight, top: box.getBoundingClientRect().top, full: box.scrollHeight }
     : { y: window.scrollY, vh: window.innerHeight, top: 0, full: document.documentElement.scrollHeight };
 
-export default function CircusTemplate({ content, settings, editorPreview = false, live = false, demo = false, gallery = false }: TemplateProps<BaseTemplateSettings>) {
+export default function CircusTemplate({ content: given, settings, editorPreview = false, live = false, demo = false, gallery = false }: TemplateProps<BaseTemplateSettings>) {
   const credit = useSiteCredit();
+  // Which birthday it is. On the sample, the buttons under the milestones try another one (nothing is
+  // saved); in the builder they set it (custom.age).
+  const [tryAge, setTryAge] = useState<number | null>(null);
+  const content = tryAge ? { ...given, custom: { ...given.custom, age: String(tryAge) } } : given;
+  const age = ageOf(content);
+  const marks = milestones(age);
+  const letterWords = age === 1 ? DEFAULT_LETTER : olderLetter(age);
   loadFontFamilies("circus", FONTS);
   const reduced = usePrefersReducedMotion();
   const E = editorPreview;
@@ -427,7 +446,9 @@ export default function CircusTemplate({ content, settings, editorPreview = fals
   const address = content.primaryLocation.addressLine?.trim() ?? "";
   const photos = photosOf(content);
   const photo = settings.heroImage?.masterUrl ? settings.heroImage : photos[0]?.image;
-  const album = photos.filter((p) => p.image.masterUrl !== photo?.masterUrl).slice(0, MILESTONES.length);
+  // the photo open in the viewer (its place in `views`), or null
+  const [viewing, setViewing] = useState<number | null>(null);
+  const album = photos.filter((p) => p.image.masterUrl !== photo?.masterUrl).slice(0, MAX_STEPS);
   const story = (content.story ?? "")
     .split(/\n\s*\n/)
     .map((p) => p.trim())
@@ -758,21 +779,48 @@ export default function CircusTemplate({ content, settings, editorPreview = fals
   // The milestone rings under the portrait: the host's photos, then (not on the published page) the
   // rings still free: in the builder each is "Add a photo" (a tap opens the photo picker); on the
   // samples, while there are none, the design's circus animals.
-  const free = live || gallery ? 0 : MILESTONES.length - album.length;
-  const step = (key: string, photoEl: ReactNode, caption: string, extra?: Record<string, unknown>, cls = "") => (
-    <figure key={key} className={`ck-step${cls}`} {...extra}>
-      <div className="ck-step__ring">
-        <div className="ck-step__photo">{photoEl}</div>
-      </div>
-      <figcaption>{caption}</figcaption>
-    </figure>
-  );
+  // (a later birthday isn't always told year by year: once every year has its photo, one more ring, without a year, up to the most there can be)
+  const free = live || gallery ? 0 : Math.max(marks.length - album.length, E && age > 1 && album.length < MAX_STEPS ? 1 : 0);
+  const labelOf = (n: number) => marks[n]?.label ?? "";
+  // What the viewer goes through: the months in order, then the star of the show. In the builder a tap
+  // on a photo is for changing it, so nothing opens there.
+  const samples = !E && !live && !gallery && !album.length;
+  const views: ViewerItem[] = E || gallery
+    ? []
+    : vis.milestones === false
+      ? []
+      : samples
+        ? SAMPLE_STEPS.slice(0, marks.length).map((s, n) => ({ id: s.art, src: EL(s.art), alt: "", title: marks[n].label, text: marks[n].note, art: true }))
+        : album.map((p, n) => ({ id: p.id, src: p.image.masterUrl, alt: p.image.alt || p.caption || labelOf(n), title: p.caption?.trim() || labelOf(n), text: p.back?.trim() }));
+  const star = photos.find((p) => p.image.masterUrl === photo?.masterUrl);
+  const starAt = !E && !gallery && photo?.masterUrl && vis.portrait !== false ? views.length : -1;
+  if (photo?.masterUrl && starAt >= 0)
+    views.push({ id: "star", src: photo.masterUrl, alt: photo.alt || name, title: star?.caption?.trim() || customValue(content, "portraitName") || name || "The star of the show", text: star?.back?.trim() });
+  const step = (key: string, photoEl: ReactNode, caption: string, extra?: Record<string, unknown>, cls = "", view?: number) => {
+    const inner = <span className="ck-step__photo">{photoEl}</span>;
+    return view === undefined ? (
+      <figure key={key} className={`ck-step${cls}`} {...extra}>
+        <div className="ck-step__ring">{inner}</div>
+        <figcaption>{caption}</figcaption>
+      </figure>
+    ) : (
+      <figure key={key} className={`ck-step ck-step--opens${cls}`} {...extra} onClick={() => setViewing(view)}>
+        <button type="button" className="ck-step__ring" aria-haspopup="dialog" aria-label={caption ? `Open the photo: ${caption}` : "Open the photo"}>
+          {inner}
+        </button>
+        <figcaption>{caption}</figcaption>
+      </figure>
+    );
+  };
   const steps: ReactNode[] = [
     ...album.map((p, n) =>
       step(
         p.id,
-        <img src={p.image.masterUrl} alt={p.image.alt || p.caption || MILESTONES[n]} loading="lazy" decoding="async" style={{ ...photoFit(p.image, 0.5, 0.4) }} />,
-        p.caption?.trim() || MILESTONES[n],
+        <img src={p.image.masterUrl} alt={p.image.alt || p.caption || labelOf(n)} loading="lazy" decoding="async" style={{ ...photoFit(p.image, 0.5, 0.4) }} />,
+        p.caption?.trim() || labelOf(n),
+        undefined,
+        "",
+        E || gallery ? undefined : n,
       ),
     ),
     ...(E
@@ -785,8 +833,8 @@ export default function CircusTemplate({ content, settings, editorPreview = fals
               </svg>
               Add
             </span>,
-            MILESTONES[album.length + k],
-            { "data-add-photo": true, role: "button", "aria-label": `Add a photo: ${MILESTONES[album.length + k]}` },
+            labelOf(album.length + k),
+            { "data-add-photo": true, role: "button", "aria-label": `Add a photo${labelOf(album.length + k) ? `: ${labelOf(album.length + k)}` : ""}` },
             " ck-step--empty",
           ),
         )
@@ -800,12 +848,42 @@ export default function CircusTemplate({ content, settings, editorPreview = fals
                 {/* where a photo goes: the camera alone, no words */}
                 <span className="ck-photo-hint ck-photo-hint--icon">{camera(16)}</span>
               </>,
-              MILESTONES[n],
-              { "aria-hidden": true },
+              labelOf(n),
+              gallery ? { "aria-hidden": true } : undefined,
               " ck-step--empty",
+              samples ? n : undefined,
             ),
           )),
   ];
+
+  // "First birthday" or "Older birthday", under the rings, where the difference shows: for the host in the
+  // builder (data-site-set) and to try on the sample. Never on a client's page.
+  const pick = (n: number) => (E ? { "data-site-set": `custom.age=${n === 1 ? "" : n}` } : { onClick: () => setTryAge(n) });
+  const birthdayPicker =
+    live || gallery || !(E || demo) ? null : (
+      <div className="ck-pick" role="group" aria-label="Which birthday is it?">
+        <p className="ck-pick__q">Which birthday is it?</p>
+        <div className="ck-pick__row">
+          <button type="button" aria-pressed={age === 1} {...pick(1)}>
+            First birthday
+          </button>
+          <button type="button" aria-pressed={age > 1} {...pick(age > 1 ? age : 6)}>
+            Older birthday
+          </button>
+        </div>
+        {age > 1 ? (
+          <div className="ck-pick__age">
+            <button type="button" aria-label="One year younger" disabled={age <= 2} {...pick(Math.max(2, age - 1))}>
+              −
+            </button>
+            <span aria-live="polite">Turning {age}</span>
+            <button type="button" aria-label="One year older" disabled={age >= MAX_AGE} {...pick(Math.min(MAX_AGE, age + 1))}>
+              +
+            </button>
+          </div>
+        ) : null}
+      </div>
+    );
 
   // ---------------------------------------------------------------- the opening: the ticket
   const ticket = (
@@ -941,7 +1019,7 @@ export default function CircusTemplate({ content, settings, editorPreview = fals
             <Field path="custom.name" value={customValue(content, "name")} fallback={celebrantName({ ...content, custom: {} }) || undefined} placeholder="The birthday star’s name" editor={E} />
             {possessive}
           </h1>
-          <Field as="p" className="ck-hero__under" path="custom.birthdayLine" value={customValue(content, "birthdayLine")} fallback="First Birthday" placeholder="" editor={E} />
+          <Field as="p" className="ck-hero__under" path="custom.birthdayLine" value={customValue(content, "birthdayLine")} fallback={`${birthdayWord(age)[0].toUpperCase()}${birthdayWord(age).slice(1)} Birthday`} placeholder="" editor={E} />
           <span className="ck-hero__star" aria-hidden />
         </div>
       </div>
@@ -1044,7 +1122,23 @@ export default function CircusTemplate({ content, settings, editorPreview = fals
               {/* the photo in the studio's red watercolour ring, its white dots lit as bulbs that twinkle in turn */}
               <div className="ck-portrait__art">
                 <div className="ck-portrait__ring">
-                  <div className="ck-portrait__photo">
+                  <div
+                    className={`ck-portrait__photo${starAt >= 0 ? " ck-portrait__photo--opens" : ""}`}
+                    {...(starAt >= 0
+                      ? {
+                          role: "button",
+                          tabIndex: 0,
+                          "aria-haspopup": "dialog" as const,
+                          "aria-label": `Open the photo: ${views[starAt].title}`,
+                          onClick: () => setViewing(starAt),
+                          onKeyDown: (e: ReactKeyboardEvent) => {
+                            if (e.key !== "Enter" && e.key !== " ") return;
+                            e.preventDefault();
+                            setViewing(starAt);
+                          },
+                        }
+                      : {})}
+                  >
                     {photo?.masterUrl ? (
                       <img
                         src={photo.masterUrl}
@@ -1084,7 +1178,8 @@ export default function CircusTemplate({ content, settings, editorPreview = fals
             steps.length ? (
               <div className="ck-steps" data-reveal {...ed.section("milestones")}>
                 <Field as="p" className="ck-kicker ck-steps__line" path="custom.milestoneLine" value={customValue(content, "milestoneLine")} fallback="Watch me grow" placeholder="" editor={E} />
-                <div className="ck-steps__grid">{steps}</div>
+                <div className={`ck-steps__grid${steps.length > 4 || steps.length === 3 ? " ck-steps__grid--three" : ""}`}>{steps}</div>
+                {birthdayPicker}
               </div>
             ) : null
           ) : (
@@ -1104,9 +1199,9 @@ export default function CircusTemplate({ content, settings, editorPreview = fals
             {story.length ? (
               story.map((p, n) => <Field key={n} as="p" className="ck-letter__p" path={`story#${n}`} value={p} placeholder="" editor={E} multiline />)
             ) : (
-              <Field as="p" className="ck-letter__p" path="story" value="" fallback={DEFAULT_LETTER.split("\n\n")[0]} placeholder="" editor={E} multiline />
+              <Field as="p" className="ck-letter__p" path="story" value="" fallback={letterWords.split("\n\n")[0]} placeholder="" editor={E} multiline />
             )}
-            {!story.length && !E ? <p className="ck-letter__p">{DEFAULT_LETTER.split("\n\n")[1]}</p> : null}
+            {!story.length && !E ? <p className="ck-letter__p">{letterWords.split("\n\n")[1]}</p> : null}
           </div>
           {/* the sign-off on two lines, broken after its first comma ("With love," / "Mommy & Daddy"),
               the names kept together on the second; as typed in the builder */}
@@ -1273,7 +1368,7 @@ export default function CircusTemplate({ content, settings, editorPreview = fals
         over ? (
           <>
             {head(["rsvpKicker", "With thanks"], ["afterTitle", "Thank You"])}
-            <p className="ck-p ck-p--lead">{customValue(content, "afterParty") || `Thank you for celebrating ${name ? `${name}’s` : "our little star’s"} first birthday with us.`}</p>
+            <p className="ck-p ck-p--lead">{customValue(content, "afterParty") || `Thank you for celebrating ${name ? `${name}’s` : "our little star’s"} ${birthdayWord(age)} birthday with us.`}</p>
           </>
         ) : (
           <>
@@ -1322,7 +1417,7 @@ export default function CircusTemplate({ content, settings, editorPreview = fals
           className="ck-p"
           path="custom.closingNote"
           value={customValue(content, "closingNote")}
-          fallback="Your love and laughter make this first trip around the sun the greatest show on earth."
+          fallback={`Your love and laughter make this ${birthdayWord(age)} trip around the sun the greatest show on earth.`}
           placeholder=""
           editor={E}
           multiline
@@ -1402,6 +1497,7 @@ export default function CircusTemplate({ content, settings, editorPreview = fals
         </main>
         {ending}
       </div>
+      {viewing !== null && views[viewing] ? <PhotoViewer items={views} index={viewing} onIndex={setViewing} onClose={() => setViewing(null)} scroller={scrollRef} /> : null}
     </div>
   );
   if (!framed) return site;
@@ -1425,7 +1521,7 @@ export default function CircusTemplate({ content, settings, editorPreview = fals
           {demo || name ? <p className="ck-desk__name">{demo ? "Circus" : name}</p> : null}
           {demo ? (
             <>
-              <p className="ck-desk__d">Tear the ticket and step inside a storybook circus, made for a first birthday.</p>
+              <p className="ck-desk__d">Tear the ticket and step inside a storybook circus, made for a {birthdayWord(age)} birthday.</p>
               <a className="ck-desk__cta" href={inquiryLink({ service: "website", design: "semi-custom", collection: "Circus", occasion: "birthday" })}>
                 Have us make this
               </a>

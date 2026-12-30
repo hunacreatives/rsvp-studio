@@ -67,7 +67,7 @@ const BULB_OFF = (x: number, y: number) => `radial-gradient(circle 2.1cqw at ${x
 const BULB_ON = (x: number, y: number) =>
   `radial-gradient(circle 4.8cqw at ${x}% ${y}%,#fffdf4 0 1.5cqw,#ffeeb4f2 1.95cqw,#ffd77a73 2.7cqw,#ffd06e00 4.8cqw)`;
 
-const SKY_DOTS = tile(58, 58, '<circle cx="14.5" cy="14.5" r="5.2" fill="#fff" fill-opacity=".55"/><circle cx="43.5" cy="43.5" r="5.2" fill="#fff" fill-opacity=".55"/>');
+export const SKY_DOTS = tile(58, 58, '<circle cx="14.5" cy="14.5" r="5.2" fill="#fff" fill-opacity=".55"/><circle cx="43.5" cy="43.5" r="5.2" fill="#fff" fill-opacity=".55"/>');
 // the ticket's red ink, as watercolour: a wash mottled lighter and darker (seamless, to tile)
 const INK = tile(
   180,
@@ -596,22 +596,49 @@ export const CK_CSS = `
 .ck-portrait__stand{position:absolute;inset:0;background:url("${SKY_DOTS}") 0 0/30px 30px,linear-gradient(#c3d9e8,#e0edf1);}
 .ck-portrait__tent{position:absolute;left:50%;bottom:-3%;width:74%;translate:-50% 0;}
 .ck-portrait figcaption{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:clamp(14px,calc(3 * var(--ck-vw)),20px);}
-/* the milestones under the portrait: four small rings (the portrait's stripes, finer), two by two,
-   each over its caption ("Newborn", "3 months"…), the painted animals in them on the samples */
+/* the milestones under the portrait: small rings (the portrait's stripes, finer), two by two, or
+   three across when there are more than four (a short last row sits in the middle), each over its
+   caption ("1 month", "2 months"…), the painted animals in them on the samples */
 .ck-steps{margin:calc(-1 * clamp(14px,calc(3 * var(--ck-vw)),26px)) auto clamp(30px,calc(7 * var(--ck-vw)),46px);max-width:340px;}
 .ck-steps__line{margin:0 0 clamp(16px,calc(4 * var(--ck-vw)),22px);}
 .ck-steps__grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(18px,calc(5 * var(--ck-vw)),26px) clamp(20px,calc(7 * var(--ck-vw)),34px);padding:0 clamp(6px,calc(3 * var(--ck-vw)),14px);}
+.ck-steps__grid--three{--ck-sg:clamp(12px,calc(4 * var(--ck-vw)),20px);display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(18px,calc(5 * var(--ck-vw)),26px) var(--ck-sg);padding:0;}
+.ck-steps__grid--three .ck-step{flex:none;width:calc((100% - 2 * var(--ck-sg)) / 3 - .1px);}
+.ck-steps__grid--three .ck-step figcaption{letter-spacing:.1em;}
+.ck-steps__grid--three .ck-photo-hint--icon{padding:6px;}
 .ck-step{container-type:inline-size;margin:0;display:flex;flex-direction:column;align-items:center;gap:clamp(8px,calc(2.2 * var(--ck-vw)),11px);}
 .ck-step__ring{position:relative;width:100%;height:100cqw;aspect-ratio:1;padding:7%;border-radius:50%;
   background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.35),#fff0 55%),repeating-conic-gradient(from 6deg,#d6625a 0 15deg,#f7ecdc 15deg 30deg);
   box-shadow:inset 0 0 0 1.5px rgba(150,60,50,.25),0 12px 20px -12px rgba(60,85,115,.5);}
 /* blue on the diagonal (a checkerboard, two to a row): the 2nd and 3rd of every four */
 .ck-step:is(:nth-child(4n+2),:nth-child(4n+3)) .ck-step__ring{background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.35),#fff0 55%),repeating-conic-gradient(from 6deg,#5f8fb3 0 15deg,#f7ecdc 15deg 30deg);box-shadow:inset 0 0 0 1.5px rgba(50,80,120,.25),0 12px 20px -12px rgba(60,85,115,.5);}
-.ck-step__photo{position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden;isolation:isolate;background:url("${SKY_DOTS}") 0 0/22px 22px,linear-gradient(#c3d9e8,#e0edf1);
+/* three across: every other ring blue */
+.ck-steps__grid--three .ck-step:nth-child(odd) .ck-step__ring{background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.35),#fff0 55%),repeating-conic-gradient(from 6deg,#d6625a 0 15deg,#f7ecdc 15deg 30deg);box-shadow:inset 0 0 0 1.5px rgba(150,60,50,.25),0 12px 20px -12px rgba(60,85,115,.5);}
+.ck-steps__grid--three .ck-step:nth-child(even) .ck-step__ring{background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.35),#fff0 55%),repeating-conic-gradient(from 6deg,#5f8fb3 0 15deg,#f7ecdc 15deg 30deg);box-shadow:inset 0 0 0 1.5px rgba(50,80,120,.25),0 12px 20px -12px rgba(60,85,115,.5);}
+.ck-step__photo{position:relative;display:block;width:100%;height:100%;border-radius:50%;overflow:hidden;isolation:isolate;background:url("${SKY_DOTS}") 0 0/22px 22px,linear-gradient(#c3d9e8,#e0edf1);
   box-shadow:0 0 0 3px #faf2e6,inset 0 2px 7px rgba(40,60,90,.2);}
 .ck-step__photo>img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;}
 .ck-step__photo>.ck-step__art{inset:auto;left:50%;top:52%;height:auto;object-fit:contain;translate:-50% -50%;}
 .ck-step figcaption{font:600 clamp(10px,calc(2.9 * var(--ck-vw)),12px)/1.3 var(--ck-body);letter-spacing:.16em;text-transform:uppercase;color:var(--ck-red-dp);text-align:center;text-wrap:balance;}
+button.ck-step__ring{display:block;margin:0;border:0;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .25s ease;}
+button.ck-step__ring:focus-visible{outline:2px solid var(--ck-teal-ink);outline-offset:3px;}
+/* which birthday it is: two buttons under the rings, and the age (the builder and the sample only) */
+.ck-pick{margin:clamp(24px,calc(7 * var(--ck-vw)),34px) auto 0;text-align:center;}
+.ck-pick__q{margin:0 0 7px;font:500 12.5px/1.3 var(--ck-body);color:var(--ck-text);}
+.ck-pick__row{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--ck-paper);box-shadow:inset 0 0 0 1px rgba(150,60,50,.18);}
+.ck-pick button{position:relative;min-height:28px;padding:0 12px;border:0;border-radius:999px;background:none;color:var(--ck-red-dp);font:500 12.5px/1 var(--ck-body);white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .2s ease,color .2s ease;}
+/* small to look at, still a full finger to tap */
+.ck-pick button::after{content:"";position:absolute;inset:-8px 0;}
+.ck-pick button[aria-pressed="true"]{background:var(--ck-red-dp);color:#fff;}
+.ck-pick button:focus-visible{outline:2px solid var(--ck-teal-ink);outline-offset:2px;}
+.ck-pick__age{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:9px;font:600 13.5px/1 var(--ck-body);}
+.ck-pick__age span{min-width:6em;}
+.ck-pick__age button{width:28px;padding:0;background:var(--ck-paper);font-size:16px;box-shadow:inset 0 0 0 1px rgba(150,60,50,.18);}
+.ck-pick__age button::after{inset:-3px -8px -13px;}
+.ck-pick__age button:disabled{opacity:.4;cursor:default;}
+/* a ring that opens its photo (PhotoViewer.tsx), its caption with it */
+.ck-step--opens,.ck-portrait__photo--opens{cursor:pointer;}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){.ck-step--opens:hover button.ck-step__ring{transform:scale(1.04);}}
 .ck-step--empty[data-add-photo]{cursor:pointer;}
 .ck-step--empty[data-add-photo] .ck-photo-hint{pointer-events:none;}
 .ck-portrait__name{font-family:var(--ck-hand);font-size:clamp(32px,calc(9.2 * var(--ck-vw)),44px);line-height:1.15;color:var(--ck-red);}

@@ -496,6 +496,15 @@ export function usePreviewClickToEdit(editor: RefObject<HTMLElement | null>, con
         siteRef.current.show((show.dataset.siteShow ?? "").split(" ").filter(Boolean));
         return;
       }
+      // a choice made on the page: "custom.age=6"
+      const choice = el.closest<HTMLElement>("[data-site-set]")?.dataset.siteSet;
+      if (choice) {
+        e.preventDefault();
+        const at = choice.indexOf("=");
+        siteRef.current.begin();
+        siteRef.current.set(null, null, choice.slice(0, at), choice.slice(at + 1));
+        return;
+      }
       const add = el.closest<HTMLElement>("[data-site-add]");
       if (add) {
         e.preventDefault();
