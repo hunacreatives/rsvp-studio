@@ -212,9 +212,9 @@ export default function Services() {
     <>
       <AnnouncementBar />
       <Navbar />
-      {/* The homepage's tiles: below the hero, each service is its own full-width tile (#f9f9f1)
-          with a 12px warm-white gap between tiles, and the planner photo band last. */}
-      <main className="mb-3 flex flex-col gap-3" style={{ background: "var(--warm-white)", ["--tile-bg" as string]: "#f9f9f1" }}>
+      {/* As the homepage: sections sit edge to edge, with no gaps or lines, alternating --warm-white and
+          --warm-shade. The planner photo band is last. */}
+      <main style={{ background: "var(--warm-white)" }}>
         {/* Hero: just the words on warm white, like the homepage's (the balloon photo is gone). */}
         <section className="container-x pt-6 pb-6 text-center md:pt-10 md:pb-10">
           <Reveal
@@ -232,7 +232,7 @@ export default function Services() {
         </section>
 
         {/* Milestone Events Website */}
-        <section id="milestone" className="py-10 md:py-14" style={{ background: "var(--tile-bg)" }}>
+        <section id="milestone" className="py-12 md:py-20" style={{ background: "var(--warm-shade)" }}>
           <div className="container-x">
           <div className={`${WRAP} grid items-center gap-8 md:grid-cols-2 md:gap-0`}>
             <Reveal>
@@ -247,7 +247,7 @@ export default function Services() {
 
         {/* Build Your Own Website: the free builder, beside three of its real designs. Phones: the
             picture above the words, as Stationery's. */}
-        <section id="build" className="py-10 md:py-14" style={{ background: "var(--tile-bg)" }}>
+        <section id="build" className="py-12 md:py-20" style={{ background: "var(--warm-white)" }}>
           <div className="container-x">
             <div className={`${WRAP} grid items-center gap-8 md:grid-cols-2 md:gap-0`}>
               <Reveal>
@@ -262,7 +262,7 @@ export default function Services() {
         </section>
 
         {/* RSVP Management */}
-        <section id="rsvp" className="overflow-hidden py-10 md:py-14" style={{ background: "var(--tile-bg)" }}>
+        <section id="rsvp" className="overflow-hidden py-12 md:py-20" style={{ background: "var(--warm-shade)" }}>
           <div className="container-x">
             <div className={`${WRAP} grid items-center gap-8 md:grid-cols-2 md:gap-0`}>
               <Reveal>
@@ -294,11 +294,10 @@ export default function Services() {
           </div>
         </section>
 
-        {/* Monogram + Save the Date: apple.com's two-up row. Two half-width tiles edge to edge, with the
-            same 12px warm-white gap between them as between every tile on the page (stacked on
-            phones), each with its soft gradient, the same centred words and blue button as the other
+        {/* Monogram + Save the Date: apple.com's two-up row. Two half-width tiles edge to edge, with no gap
+            between them (stacked on phones), each with its soft gradient, the same centred words and blue button as the other
             services, and the picture rising from the bottom edge (running off it, so the tile stays short). */}
-        <section className="grid gap-3 md:grid-cols-2" aria-label="Monogram Design and Digital Save the Date">
+        <section className="grid md:grid-cols-2" aria-label="Monogram Design and Digital Save the Date">
             <Reveal id="monogram" className="flex min-h-[400px] flex-col overflow-hidden px-6 pt-10 md:min-h-[440px] md:pt-14" style={{ background: "linear-gradient(160deg, #f3e9ff 0%, #ffe3ee 100%)" }}>
               <TileWords title="Monogram Design" line="A signature that belongs only to you." link={{ label: "Create your monogram", to: "/services/monogram" }} />
               {/* The seals drift a little, and a band of light sweeps across them now and then
@@ -321,7 +320,7 @@ export default function Services() {
 
         {/* Stationery Design: the Essential suite unboxing from its envelope (the same as on
             /services/stationery). Phones: the picture above the words, big enough to read. */}
-        <section id="stationery" className="py-10 md:py-14" style={{ background: "var(--tile-bg)" }}>
+        <section id="stationery" className="py-12 md:py-20" style={{ background: "var(--warm-white)" }}>
           <div className="container-x">
           <div className={`${WRAP} grid items-center gap-6 md:grid-cols-2 md:gap-0`}>
             <Reveal className="mx-auto w-full max-w-[340px] md:max-w-[440px]">

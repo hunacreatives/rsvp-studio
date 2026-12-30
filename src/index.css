@@ -5,6 +5,7 @@
 :root {
   /* Core palette (design board 01) */
   --warm-white: #fffff9;
+  --warm-shade: #f8f8ef; /* one step deeper: every other homepage section */
   --ink: #000727;
   --indigo: #25265e;
   --slate: #6b6b7c; /* 4.8:1 on the warm white — readable grey text (was #868697) */

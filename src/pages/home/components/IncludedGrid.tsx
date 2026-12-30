@@ -46,7 +46,7 @@ const FEATURES: { icon: FeatureIconName; title: string; copy: string }[] = [
 
 export default function IncludedGrid() {
   return (
-    <section className="py-10 md:py-14" style={{ background: "var(--tile-bg, var(--warm-white))" }}>
+    <section className="py-12 md:py-20" style={{ background: "var(--warm-white)" }}>
       <FeatureIconStyles />
       <div className="container-x">
         <Reveal as="h2" className="h-section text-[var(--ink)] text-balance sm:whitespace-nowrap">

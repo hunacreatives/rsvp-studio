@@ -135,7 +135,7 @@ function Pile() {
 export default function QuestionsAnswered() {
   const navigate = useNavigate();
   return (
-    <section className="overflow-hidden py-10 md:py-14" style={{ background: "var(--tile-bg, var(--warm-white))" }}>
+    <section className="overflow-hidden py-12 md:py-20" style={{ background: "var(--warm-white)" }}>
       <div className="container-x text-center">
         <div className="mx-auto max-w-[1100px] lg:grid lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-center lg:gap-8">
           <div className="lg:text-left">

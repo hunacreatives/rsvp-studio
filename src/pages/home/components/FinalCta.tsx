@@ -6,7 +6,7 @@ import { Reveal } from "@/lib/Reveal";
 export default function FinalCta() {
   const navigate = useNavigate();
   return (
-    <section className="py-10 md:py-14" style={{ background: "var(--tile-bg, var(--warm-white))" }}>
+    <section className="py-12 md:py-20" style={{ background: "var(--warm-shade)" }}>
       <div className="container-x text-center">
         <Reveal as="h2" className="h-section text-[var(--ink)] text-balance">
           Ready when you are.

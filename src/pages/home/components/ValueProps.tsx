@@ -42,7 +42,7 @@ export default function ValueProps() {
   };
 
   return (
-    <section className="pt-10 pb-6 md:pt-14 md:pb-10" style={{ background: "var(--tile-bg, var(--warm-white))" }}>
+    <section className="pt-12 pb-8 md:pt-20 md:pb-16" style={{ background: "var(--warm-shade)" }}>
       <div className="container-x">
         {/* Heading and arrows share a row (tablet and up), so the cards sit right under the heading. */}
         <div className="md:flex md:items-end md:justify-between md:gap-8">

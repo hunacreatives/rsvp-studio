@@ -23,10 +23,9 @@ export default function Home() {
     <>
       <AnnouncementBar />
       <Navbar />
-      {/* apple.com's home page: below the hero, each section is its own full-width tile (light warm
-          grey, or the band's photo) with a thin white gap between tiles. Sections read --tile-bg. */}
-      {/* mb-3: the same white gap before the footer as between tiles, so the last photo band doesn't run into it. */}
-      <main ref={main} className="mb-3 flex flex-col gap-3" style={{ ["--tile-bg" as string]: "#f9f9f1" }}>
+      {/* Sections sit edge to edge, with no gaps or lines between them: they alternate --warm-white and
+          --warm-shade. Keep the alternation when adding or moving one. */}
+      <main ref={main}>
         <Hero />
         {/* The 2027 quiz from Dec 28; until then Bunot (HolidaySlides). PickleballBand.tsx is kept for next time. */}
         {quizOpen() ? <QuizBand /> : <HolidaySlides />}
@@ -58,8 +57,6 @@ export default function Home() {
         <HowItWorks />
         <Testimonials />
         <ThreeWays />
-        <QuestionsAnswered />
-        <FinalCta />
         <ImageBand
           title={
             <>
@@ -80,6 +77,8 @@ export default function Home() {
           secondCta={{ label: "Creators", to: "/partners?type=creator" }}
           image="/home/band-flatlay.webp"
         />
+        <QuestionsAnswered />
+        <FinalCta />
       </main>
       <FooterSection />
     </>

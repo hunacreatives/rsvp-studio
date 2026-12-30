@@ -21,7 +21,7 @@ const STEPS = [
 
 export default function HowItWorks() {
   return (
-    <section className="py-10 md:py-14" style={{ background: "var(--tile-bg, var(--warm-white))" }}>
+    <section className="py-12 md:py-20" style={{ background: "var(--warm-shade)" }}>
       <div className="container-x text-center">
         <Reveal as="h2" className="h-section text-[var(--ink)]">
           How we bring your story to life
