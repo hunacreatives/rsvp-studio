@@ -668,6 +668,8 @@ export async function loadPamaskoUsage(): Promise<PamaskoUsage | null> {
   return data as PamaskoUsage;
 }
 
+// Our own characters that the page draws on the 2027 map (freeSpots in quiz-2027/src/globe.js). Not people: only in the number of characters
+export const QUIZ_OURS = 10000;
 // The 2027 quiz at /2027 (supabase/studio-quiz-2027.sql). Counts only.
 export type QuizUsage = { totals: Record<string, number>; emails: number; on_map: number; days: { day: string; opened: number; finished: number }[]; countries: { country: string; n: number }[]; characters: { name: string; n: number }[] };
 

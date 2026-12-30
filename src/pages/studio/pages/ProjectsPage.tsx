@@ -150,7 +150,7 @@ export default function ProjectsPage() {
             { value: "bunot", label: tools ? `Bunot (${tools.bunot.length})` : "Bunot" },
             { value: "mesa", label: tools ? `Mesa (${tools.mesa.length})` : "Mesa" },
             { value: "pamasko", label: pamasko ? `Pamasko (${pamasko.totals.trees})` : "Pamasko" },
-            { value: "quiz", label: quiz ? `2027 quiz (${quiz.totals.finish ?? 0})` : "2027 quiz" },
+            { value: "quiz", label: quiz ? `2027 quiz (${quiz.on_map + studio.QUIZ_OURS})` : "2027 quiz" },
             { value: "deleted", label: "Deleted" },
           ]}
         />
