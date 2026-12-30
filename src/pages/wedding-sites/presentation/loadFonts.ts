@@ -35,6 +35,7 @@ const EXTRA: Record<string, string[]> = {
   "fraunces-nunito": ["Fraunces:ital,opsz,wght,SOFT@0,9..144,400..700,0..100;1,9..144,400..700,0..100", "Nunito+Sans:wght@400;600;700;800"],
   "madi-montserrat": ["Ms+Madi", "Montserrat:wght@400;500"],
   "delafield-cormorant": ["Mrs+Saint+Delafield", CORMORANT],
+  "damion-jost": ["Damion", "Jost:wght@400;500;600"],
   "dmserif-jost": ["DM+Serif+Display:ital@0;1", "Jost:wght@400;500;600"],
   "yellowtail-jost": ["Yellowtail", "Jost:wght@400;500;600;700", "Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,800;1,9..144,700;1,9..144,800"],
 };

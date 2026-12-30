@@ -349,6 +349,12 @@ export const palettes: PaletteOption[] = [
     label: "Storybook Cream & Sepia",
     swatches: ["#f7f1e5", "#5a4a40", "#76665a"],
   },
+  // Whimsical Retro's own: paper, ink and muted like the rest, then its two band colours and an accent
+  // (templates/whimsical-retro/colors.ts). Other designs use the first three.
+  { id: "whimsical-retro-pistachio", label: "Pistachio & Sky", swatches: ["#f4e9d8", "#4a1526", "#7d4a55", "#c9cc52", "#b9c7e6", "#f3dc8b"] },
+  { id: "whimsical-retro-bubblegum", label: "Bubblegum & Olive", swatches: ["#f8ecdd", "#4a1526", "#7d4a55", "#f3b3ce", "#646b2f", "#c9cc52"] },
+  { id: "whimsical-retro-tangerine", label: "Tangerine & Rose", swatches: ["#fcefdd", "#5a1a1a", "#8a4a40", "#f39a4e", "#f8c6cf", "#f6d978"] },
+  { id: "whimsical-retro-lagoon", label: "Marigold & Aqua", swatches: ["#fbf0dc", "#17315a", "#4d6183", "#f5c451", "#a9d6d6", "#ef7f5c"] },
 ];
 
 export const defaultPaletteId = palettes[0].id;

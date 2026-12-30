@@ -205,6 +205,14 @@ export const fontPairings: FontPairingOption[] = [
     bodyFont: '"Montserrat", "Helvetica Neue", Arial, sans-serif',
   },
   {
+    // Whimsical Retro: Damion (a rounded brush script off a 70s sign) for the names and headings, Jost to
+    // read. The design also loads Shrikhand for its chunky numerals.
+    id: "damion-jost",
+    label: "Damion & Jost",
+    displayFont: '"Damion", cursive',
+    bodyFont: '"Jost", "Helvetica Neue", Arial, sans-serif',
+  },
+  {
     // Vellum: Mrs Saint Delafield (a formal pointed-pen script) for the names and headings over
     // Cormorant Garamond, like an engraved invitation.
     id: "delafield-cormorant",

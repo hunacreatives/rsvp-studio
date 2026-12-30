@@ -91,7 +91,7 @@ export default function LookAndFeel({
             return (
               <button key={p.id} type="button" onClick={() => set({ paletteId: p.id })} aria-pressed={on} style={{ display: "grid", gap: 6, padding: 0, border: 0, background: "none", cursor: "pointer", textAlign: "left", minWidth: 0 }}>
                 <span style={{ display: "flex", height: 48, borderRadius: 8, overflow: "hidden", outline: on ? "2px solid var(--ink)" : "1px solid var(--line)", outlineOffset: on ? 2 : -1 }}>
-                  {p.swatches.slice(0, 3).map((c, i) => (
+                  {p.swatches.map((c, i) => (
                     <span key={`${c}${i}`} style={{ flex: 1, background: c }} />
                   ))}
                 </span>
