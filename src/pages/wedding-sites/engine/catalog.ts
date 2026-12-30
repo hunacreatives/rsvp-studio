@@ -31,6 +31,7 @@ type TemplateRow = {
   current_version_id: string | null;
   thumbnail_url: string | null;
   event_types: string[] | null;
+  created_at: string;
 };
 type VersionRow = { id: string; template_id: string; spec: unknown; demo_content: unknown };
 
@@ -40,7 +41,7 @@ export function loadTemplateCatalog(): Promise<void> {
     try {
       const { data: rows, error } = await supabase
         .from("templates")
-        .select("id, label, kind, tier, status, sort, current_version_id, thumbnail_url, event_types");
+        .select("id, label, kind, tier, status, sort, current_version_id, thumbnail_url, event_types, created_at");
       if (error || !rows) throw error ?? new Error("no catalog");
       const templates = rows as TemplateRow[];
       const versionIds = templates.filter((t) => t.kind === "spec" && t.current_version_id).map((t) => t.current_version_id as string);
@@ -79,6 +80,7 @@ export function loadTemplateCatalog(): Promise<void> {
           currentVersionId: t.current_version_id,
           thumbnailUrl: t.thumbnail_url,
           eventTypes: t.event_types ?? [],
+          createdAt: t.created_at,
         })),
         specDefs,
       );

@@ -13,7 +13,7 @@ import CreateEventModal from "@/pages/account/components/CreateEventModal";
 import { FAQ_CATEGORIES } from "@/pages/faqs/faq-data";
 import { inquiryLink } from "@/pages/enquire/prefill";
 import { useTemplateCatalog } from "../engine/catalog";
-import { getTemplateDefinition, isOffered, templateFitsEvent, type TemplateDefinition } from "../engine/registry";
+import { getCatalogEntry, getTemplateDefinition, isOffered, templateFitsEvent, type TemplateDefinition } from "../engine/registry";
 import TemplateMockupPreview from "./components/TemplateMockupPreview";
 import { trackEvent } from "@/lib/analytics";
 import { useLandOnHash } from "@/lib/useLandOnHash";
@@ -26,9 +26,11 @@ import { DESIGN_THEMES, type DesignTheme } from "./designThemes";
 // preview; sign-up is asked for only when they pick a design (?start=<templateId>
 // carries the choice through sign-up into the builder).
 
-type Tier = "all" | "free" | "premium";
+// "Newest" is every design, latest added first; the others keep the gallery's own order.
+type Tier = "all" | "newest" | "free" | "premium";
 const TIERS: { value: Tier; label: string }[] = [
   { value: "all", label: "All" },
+  { value: "newest", label: "Newest" },
   { value: "free", label: "Free" },
   { value: "premium", label: "Premium" },
 ];
@@ -190,8 +192,8 @@ export default function BuildLandingPage({ theme }: { theme?: DesignTheme } = {}
   const shown = useMemo(() => {
     if (themed) return templates.filter((t) => (t.keywords ?? []).includes(themed.keyword));
     const q = norm(query);
-    return templates.filter((t) => {
-      if (tier !== "all" && t.tier !== tier) return false;
+    const matches = templates.filter((t) => {
+      if ((tier === "free" || tier === "premium") && t.tier !== tier) return false;
       if (eventType !== "all" && !fitsChip(t, eventType)) return false;
       if (!q) return true;
       // A name ("porcelain"), a theme ("pickleball" → Pickleball, Rally, Open Play), an event
@@ -200,6 +202,9 @@ export default function BuildLandingPage({ theme }: { theme?: DesignTheme } = {}
       const hay = [t.label, t.tier, ...(t.keywords ?? []), ...events.flatMap((e) => [e.label, ...e.words])].map(norm).join(" | ");
       return q.split(" ").every((w) => hay.includes(w));
     });
+    if (tier !== "newest") return matches;
+    const added = (t: TemplateDefinition) => Date.parse(getCatalogEntry(t.id)?.createdAt ?? "") || 0;
+    return matches.sort((a, b) => added(b) - added(a));
   }, [templates, tier, eventType, query, themed]);
   // Nine at a time (three rows of three; eight on two-across phones, so no card sits alone),
   // the rest in a drawer that slides open underneath.
@@ -282,7 +287,7 @@ export default function BuildLandingPage({ theme }: { theme?: DesignTheme } = {}
                 label="Filter by event"
                 query={query}
                 onQuery={setQuery}
-                menu={hasPremium ? { label: "Show", aria: "Free or Premium designs", options: TIERS, value: tier, onChange: setTier } : undefined}
+                menu={hasPremium ? { label: "Show", aria: "All, newest, Free or Premium designs", options: TIERS, value: tier, onChange: setTier } : undefined}
                 compact
                 count={shown.length}
                 noun="design"

@@ -295,6 +295,8 @@ export interface CatalogEntry {
   currentVersionId: string | null;
   thumbnailUrl: string | null;
   eventTypes: string[];
+  /** when the design was added (ISO), for the gallery's Newest */
+  createdAt: string;
 }
 
 const runtimeTemplates: Record<string, TemplateDefinition<any>> = {};
