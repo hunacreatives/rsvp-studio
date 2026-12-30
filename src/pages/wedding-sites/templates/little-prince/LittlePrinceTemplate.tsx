@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { inquiryLink } from "@/pages/enquire/prefill";
 import type { TemplateProps } from "../../engine/registry";
 import { usePrefersReducedMotion } from "../../engine/motion";
@@ -13,9 +13,12 @@ import { Countdown } from "../shared/Countdown";
 import { photosOf, useReveal } from "../shared/reveal";
 import { photoFit } from "../shared/photoFit";
 import { AddItem, Field, HiddenSection, TimeField, siteEdit } from "../shared/siteEdit";
+import BirthdayPicker from "../shared/BirthdayPicker";
+import { ageWord, birthdayWord, MAX_STEPS, milestones, readAge } from "../shared/birthday";
+import PhotoViewer, { type ViewerItem } from "../shared/PhotoViewer";
 import { ART } from "./assets";
 import { ChildOnMoon, Cloud, HangingStar, Planet, ScallopCard, SketchStar, Star, TintStar } from "./art";
-import { cardDateLine, cardDateParts, celebrantName, dateParts, eventIsOver, placeLine, timeSpan } from "./content";
+import { ageOf, cardDateLine, cardDateParts, celebrantName, dateParts, eventIsOver, MONTH_NOTES, placeLine, timeSpan, YEAR_NOTES } from "./content";
 import RsvpCard from "./RsvpCard";
 import { LP_CSS } from "./styles";
 
@@ -183,17 +186,38 @@ const DRIFT: Drift[] = [
 // wash under all of them (.lp-cloudland), and each section's own drifting clouds behind its sheet.
 const CLOUDY = new Set<string>(["portrait", "dress", "schedule", "registry", "faqs", "rsvp"]);
 
-// His photos: the first in his own little planet ("is turning ONE"), up to ALBUM more under it as
-// snapshots taped to the sheet ("Little moments"). index.tsx's galleryLimit is 1 + ALBUM.
-const ALBUM = 4;
-// Until the host adds them, the samples' snapshots show the design's own paintings, captioned:
-// a star, a cloud, a cratered moon, his crown. w: how wide the painting sits in its frame (%).
+// His photos: the first in his own little planet ("is turning ONE"), up to eleven more under it as
+// snapshots taped to the sheet ("Little moments"), one a month for a first birthday, one a year for a
+// later one (shared/birthday.ts), or just as they are when it isn't a birthday; each captioned with its
+// own caption or, until there is one, its month or year. index.tsx's galleryLimit is 1 + MAX_STEPS.
+// PLAIN: how many free frames the builder shows when they carry no ages.
+const PLAIN = 4;
+// Until the host adds them, the samples' snapshots show the design's own paintings.
+// w: how wide the painting sits in its frame (%).
 const SAMPLE_SNAPS = [
-  { art: ART.stars[0], w: 64, caption: "Hello, world" },
-  { art: ART.cloudSoft, w: 70, caption: "Over the moon" },
-  { art: ART.planetA, w: 50, caption: "Loved so much" },
-  { art: ART.crown, w: 58, caption: "Little explorer" },
+  { art: ART.stars[0], w: 64 },
+  { art: ART.cloudSoft, w: 74 },
+  { art: ART.planetA, w: 54 },
+  { art: ART.crown, w: 62 },
+  { art: ART.sceneDome, w: 52 },
+  { art: ART.stars[2], w: 60 },
+  { art: ART.planetB, w: 56 },
+  { art: ART.moonFlower, w: 84 },
+  { art: ART.prince, w: 74 },
+  { art: ART.stars[4], w: 62 },
+  { art: ART.sceneMoon, w: 72 },
 ];
+// the photo viewer and the birthday buttons, in the storybook's paper, blue and script
+const VIEWER_LOOK = {
+  "--pv-veil": "rgba(48,70,84,.5)",
+  "--pv-paper": "#fffdf9",
+  "--pv-art": "radial-gradient(circle at 50% 38%,#f7fbfd,#d9eaf2)",
+  "--pv-accent": "var(--lp-blue-dp)",
+  "--pv-text": "var(--lp-text)",
+  "--pv-title": "400 38px/1.1 var(--lp-script)",
+  "--pv-body": "500 18px/1.4 var(--lp-body)",
+} as CSSProperties;
+const PICKER_LOOK = { "--bp-paper": "#fff", "--bp-ink": "var(--lp-text)", "--bp-accent": "var(--lp-blue-dp)", "--bp-line": "rgba(93,129,148,.28)", "--bp-font": "Fredoka,system-ui,sans-serif" } as CSSProperties;
 
 // the blurred cloud image's padding: drawn this much wider, its cloud is the same size as the sharp one's
 const BLUR_PAD = 720 / 640;
@@ -325,8 +349,23 @@ const deskCss = (h: number) =>
 const DEFAULT_LETTER =
   "A year ago, a little prince landed on our planet and made everything brighter. Every giggle, every first and every sleepy cuddle has been a gift we never knew we were waiting for.\n\nNow he is turning one, and we would be so happy to have you with us as we celebrate him. Come as you are, bring your warmest wishes, and help us make his very first birthday a day to remember.";
 
-export default function LittlePrinceTemplate({ content, settings, editorPreview = false, live = false, demo = false, gallery = false }: TemplateProps<BaseTemplateSettings>) {
+// for a later birthday
+const olderLetter = (age: number) =>
+  `Years ago, a little prince landed on our planet and made everything brighter. Every question, every adventure and every sleepy cuddle since has been a gift we never knew we were waiting for.\n\nNow he is turning ${ageWord(age)}, and we would be so happy to have you with us as we celebrate him. Come as you are, bring your warmest wishes, and help us make his birthday a day to remember.`;
+
+export default function LittlePrinceTemplate({ content: given, settings, editorPreview = false, live = false, demo = false, gallery = false }: TemplateProps<BaseTemplateSettings>) {
   const credit = useSiteCredit();
+  // Which birthday it is (0: not one). On the sample, the buttons under his photos try another (nothing
+  // is saved); in the builder they set it.
+  const [tryAge, setTryAge] = useState<number | null>(null);
+  const content = tryAge ? { ...given, custom: { ...given.custom, age: String(tryAge), ageWord: "" } } : given;
+  const age = ageOf(content);
+  const nth = birthdayWord(age || 1);
+  const letterWords = age > 1 ? olderLetter(age) : DEFAULT_LETTER;
+  const marks = milestones(age, MONTH_NOTES, YEAR_NOTES);
+  const bigWord = customValue(content, "ageWord") || ageWord(age || 1).toUpperCase();
+  // the photo open in the viewer (its place in `views`), or null
+  const [viewing, setViewing] = useState<number | null>(null);
   const theme = resolveEventTheme(settings);
   loadFontFamilies("little-prince", FONTS);
   const reduced = usePrefersReducedMotion();
@@ -405,7 +444,7 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
   const address = content.primaryLocation.addressLine?.trim() ?? "";
   const photos = photosOf(content);
   const photo = settings.heroImage?.masterUrl ? settings.heroImage : photos[0]?.image;
-  const album = photos.filter((p) => p.image.masterUrl !== photo?.masterUrl).slice(0, ALBUM);
+  const album = photos.filter((p) => p.image.masterUrl !== photo?.masterUrl).slice(0, MAX_STEPS);
   const story = (content.story ?? "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   const schedule = [...content.schedule].sort((a, b) => a.startTime.localeCompare(b.startTime)).filter((s) => E || s.label.trim());
   const dress = customValue(content, "dressCode");
@@ -655,44 +694,73 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
     );
   };
 
+  // What the viewer goes through: his photos in order, then the big one. In the builder a tap on a
+  // photo is for changing it, so nothing opens there.
+  const labelOf = (n: number) => marks[n]?.label ?? "";
+  const samples = !E && !live && !gallery && !album.length;
+  const views: ViewerItem[] = E || gallery || vis.portrait === false
+    ? []
+    : samples
+      ? SAMPLE_SNAPS.slice(0, marks.length).map((s, n) => ({ id: `s${n}`, src: s.art, alt: "", title: marks[n].label, text: marks[n].note, art: true }))
+      : album.map((p, n) => ({ id: p.id, src: p.image.masterUrl, alt: p.image.alt || p.caption || labelOf(n) || name, title: p.caption?.trim() || labelOf(n), text: p.back?.trim() }));
+  const star = photos.find((p) => p.image.masterUrl === photo?.masterUrl);
+  const starAt = !E && !gallery && photo?.masterUrl && vis.portrait !== false ? views.length : -1;
+  if (photo?.masterUrl && starAt >= 0) views.push({ id: "star", src: photo.masterUrl, alt: photo.alt || name, title: star?.caption?.trim() || name, text: star?.back?.trim() });
+
   // The snapshots under his portrait: his photos, then (not on the published page) the frames still
-  // free: in the builder each is "Add a photo" (a tap opens the photo picker); on the samples, while
-  // there are none of his, the design's paintings with sample captions.
-  const free = live || gallery ? 0 : ALBUM - album.length;
+  // free: in the builder each is "Add" (a tap opens the photo picker; once every month or year has its
+  // photo, one more, up to the most there can be); on the samples, while there are none of his, the
+  // design's paintings.
+  const free = live || gallery ? 0 : Math.max((marks.length || PLAIN) - album.length, E && age !== 1 && album.length < MAX_STEPS ? 1 : 0);
+  const snap = (key: string, n: number, inner: ReactNode, caption: string, cls = "", photoCls = "") => (
+    <figure key={key} className={`lp-snap lp-snap--opens${cls}`} onClick={() => setViewing(n)}>
+      <button type="button" className={`lp-snap__photo${photoCls}`} aria-haspopup="dialog" aria-label={caption ? `Open the photo: ${caption}` : "Open the photo"}>
+        {inner}
+      </button>
+      <figcaption>{caption || " "}</figcaption>
+    </figure>
+  );
   const snaps: ReactNode[] = [
-    ...album.map((p) => (
-      <figure key={p.id} className="lp-snap">
-        <div className="lp-snap__photo">
-          <img src={p.image.masterUrl} alt={p.image.alt || p.caption || name} loading="lazy" decoding="async" style={{ ...photoFit(p.image, 0.5, 0.4) }} />
-        </div>
-        <figcaption>{p.caption?.trim() || " "}</figcaption>
-      </figure>
-    )),
+    ...album.map((p, n) => {
+      const caption = p.caption?.trim() || labelOf(n);
+      const img = <img src={p.image.masterUrl} alt={p.image.alt || caption || name} loading="lazy" decoding="async" style={{ ...photoFit(p.image, 0.5, 0.4) }} />;
+      return E || gallery ? (
+        <figure key={p.id} className="lp-snap">
+          <div className="lp-snap__photo">{img}</div>
+          <figcaption>{caption || " "}</figcaption>
+        </figure>
+      ) : (
+        snap(p.id, n, img, caption)
+      );
+    }),
     ...(E
-      ? Array.from({ length: free }, (_, n) => (
-          <figure key={`add${n}`} className="lp-snap lp-snap--empty" data-add-photo role="button" aria-label="Add a photo">
-            <div className="lp-snap__photo">
-              <span className="lp-photo-hint lp-photo-hint--sm">
-                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
-                  <path d="M12 6v12M6 12h12" />
-                </svg>
-                Add a photo
-              </span>
-            </div>
-            <figcaption>{" "}</figcaption>
-          </figure>
-        ))
-      : album.length
-        ? []
-        : SAMPLE_SNAPS.slice(0, free).map((s) => (
-            <figure key={s.caption} className="lp-snap lp-snap--empty" aria-hidden>
-              <div className="lp-snap__photo lp-snap__photo--art">
-                <img src={s.art} alt="" loading="lazy" decoding="async" style={{ width: `${s.w}%` }} />
+      ? Array.from({ length: free }, (_, k) => {
+          const label = labelOf(album.length + k);
+          return (
+            <figure key={`add${k}`} className="lp-snap lp-snap--empty" data-add-photo role="button" aria-label={`Add a photo${label ? `: ${label}` : ""}`}>
+              <div className="lp-snap__photo">
+                <span className="lp-photo-hint lp-photo-hint--sm">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+                    <path d="M12 6v12M6 12h12" />
+                  </svg>
+                  Add
+                </span>
               </div>
-              <figcaption>{s.caption}</figcaption>
+              <figcaption>{label || " "}</figcaption>
             </figure>
-          ))),
+          );
+        })
+      : samples
+        ? SAMPLE_SNAPS.slice(0, marks.length).map((s, n) =>
+            snap(`s${n}`, n, <img src={s.art} alt="" loading="lazy" decoding="async" style={{ width: `${s.w}%` }} />, marks[n].label, " lp-snap--empty", " lp-snap__photo--art"),
+          )
+        : []),
   ];
+  // Which birthday it is, under his photos: the host sets it in the builder, a visitor tries it on the
+  // sample; never on a client's page. A big word that says an age gives way to the choice.
+  const clearWord = readAge(customValue(content, "ageWord")) ? ";custom.ageWord=" : "";
+  const birthdayPicker =
+    live || gallery || !(E || demo) ? null : <BirthdayPicker age={age} edit={E ? (n) => `custom.age=${n}${clearWord}` : undefined} onTry={setTryAge} other={E} style={PICKER_LOOK} />;
 
   // ---------------------------------------------------------------- the first card
   const hero = (
@@ -705,7 +773,7 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
         </div>
         <div className="lp-hero__words">
           <Field as="p" className="lp-sc lp-intro" data-h style={{ ["--i" as string]: 1 }} path="custom.introLine" value={customValue(content, "introLine")} fallback={"From a little planet far away,\nour little prince arrived!"} placeholder="" editor={E} multiline />
-          <Field as="p" className="lp-sc lp-sc--peach lp-join" data-h style={{ ["--i" as string]: 2 }} path="custom.inviteLine" value={customValue(content, "inviteLine")} fallback={"Join us as we celebrate\nthe first birthday of"} placeholder="" editor={E} multiline />
+          <Field as="p" className="lp-sc lp-sc--peach lp-join" data-h style={{ ["--i" as string]: 2 }} path="custom.inviteLine" value={customValue(content, "inviteLine")} fallback={`Join us as we celebrate\nthe ${nth} birthday of`} placeholder="" editor={E} multiline />
           {E ? (
             <Field as="h1" className="lp-name" data-h style={{ ["--i" as string]: 3 }} path="custom.name" value={customValue(content, "name")} fallback={celebrantName({ ...content, custom: {} }) || undefined} placeholder="His name" editor={E} />
           ) : (
@@ -765,7 +833,23 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
         <figure className="lp-portrait" data-reveal>
           <div className="lp-portrait__art">
             <span className="lp-ring lp-ring--back" aria-hidden />
-            <div className="lp-portrait__photo">
+            <div
+              className={`lp-portrait__photo${starAt >= 0 ? " lp-portrait__photo--opens" : ""}`}
+              {...(starAt >= 0
+                ? {
+                    role: "button",
+                    tabIndex: 0,
+                    "aria-haspopup": "dialog" as const,
+                    "aria-label": `Open the photo: ${views[starAt].title}`,
+                    onClick: () => setViewing(starAt),
+                    onKeyDown: (e: ReactKeyboardEvent) => {
+                      if (e.key !== "Enter" && e.key !== " ") return;
+                      e.preventDefault();
+                      setViewing(starAt);
+                    },
+                  }
+                : {})}
+            >
               {photo?.masterUrl ? (
                 <img src={photo.masterUrl} alt={photo.alt || name} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", ...photoFit(photo, 0.5, 0.4) }} />
               ) : (
@@ -782,9 +866,9 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
           <figcaption>
             <Field as="span" className="lp-kicker" path="custom.portraitKicker" value={customValue(content, "portraitKicker")} fallback="Our little prince" placeholder="" editor={E} />
             <Field as="span" className="lp-turning" path="custom.turningLine" value={customValue(content, "turningLine")} fallback="is turning" placeholder="" editor={E} />
-            <span className="lp-one">
+            <span className="lp-one" style={bigWord.length > 5 ? ({ ["--lp-n" as string]: bigWord.length } as CSSProperties) : undefined}>
               <i aria-hidden />
-              <Field path="custom.ageWord" value={customValue(content, "ageWord")} fallback="ONE" placeholder="" editor={E} />
+              <Field path="custom.ageWord" value={customValue(content, "ageWord")} fallback={ageWord(age || 1).toUpperCase()} placeholder="" editor={E} />
               <i aria-hidden />
             </span>
           </figcaption>
@@ -792,7 +876,8 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
         {snaps.length ? (
           <div className="lp-album" data-reveal>
             <Field as="p" className="lp-script lp-album__line" path="custom.albumLine" value={customValue(content, "albumLine")} fallback="Little moments" placeholder="" editor={E} />
-            <div className="lp-album__grid">{snaps}</div>
+            <div className={`lp-album__grid${snaps.length > 4 || snaps.length === 3 ? " lp-album__grid--three" : ""}`}>{snaps}</div>
+            {birthdayPicker}
           </div>
         ) : null}
         </>,
@@ -864,9 +949,9 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
             {story.length ? (
               story.map((p, n) => <Field key={n} as="p" className="lp-letter__p" path={`story#${n}`} value={p} placeholder="" editor={E} multiline />)
             ) : (
-              <Field as="p" className="lp-letter__p" path="story" value="" fallback={DEFAULT_LETTER.split("\n\n")[0]} placeholder="" editor={E} multiline />
+              <Field as="p" className="lp-letter__p" path="story" value="" fallback={letterWords.split("\n\n")[0]} placeholder="" editor={E} multiline />
             )}
-            {!story.length && !E ? <p className="lp-letter__p">{DEFAULT_LETTER.split("\n\n")[1]}</p> : null}
+            {!story.length && !E ? <p className="lp-letter__p">{letterWords.split("\n\n")[1]}</p> : null}
           </div>
           <Field as="p" className="lp-script lp-sign" path="custom.letterSign" value={customValue(content, "letterSign")} fallback={"With love,\nDaddy & Mommy"} placeholder="" editor={E} />
         </div>
@@ -986,7 +1071,7 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
         over ? (
           <>
             {head(["rsvpKicker", "With thanks"], ["afterTitle", "Thank You"])}
-            <p className="lp-p lp-p--lead">{customValue(content, "afterParty") || `Thank you for celebrating ${name ? `${name}’s` : "his"} first birthday with us.`}</p>
+            <p className="lp-p lp-p--lead">{customValue(content, "afterParty") || `Thank you for celebrating ${name ? `${name}’s` : "his"} ${nth} birthday with us.`}</p>
           </>
         ) : (
           <>
@@ -1024,7 +1109,7 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
       </div>
       <div className="lp-end__words" data-reveal>
         <Field as="p" className="lp-script lp-end__line" path="custom.closingLine" value={customValue(content, "closingLine")} fallback="Thank you for being part of his little world" placeholder="" editor={E} />
-        <Field as="p" className="lp-p" path="custom.closingNote" value={customValue(content, "closingNote")} fallback="Your love and wishes make his first trip around the sun all the more magical." placeholder="" editor={E} multiline />
+        <Field as="p" className="lp-p" path="custom.closingNote" value={customValue(content, "closingNote")} fallback={`Your love and wishes make his ${nth} trip around the sun all the more magical.`} placeholder="" editor={E} multiline />
         <Field as="p" className="lp-sc lp-end__sign" path="custom.closingSign" value={customValue(content, "closingSign")} fallback={name ? `With love, ${name}` : "With love"} placeholder="" editor={E} />
       </div>
       {/* the moon's crest, the rose under its glass dome on top */}
@@ -1137,7 +1222,7 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
             <div className="lp-scene3">
               <div className="lp-scene3__words">
                 <p aria-hidden className="lp-s3 lp-s3--intro" style={{ ["--i" as string]: 0 }}>{customValue(content, "introLine") || "From a little planet far away,\nour little prince arrived!"}</p>
-                <p aria-hidden className="lp-s3 lp-s3--join" style={{ ["--i" as string]: 1 }}>{customValue(content, "inviteLine") || "Join us as we celebrate\nthe first birthday of"}</p>
+                <p aria-hidden className="lp-s3 lp-s3--join" style={{ ["--i" as string]: 1 }}>{customValue(content, "inviteLine") || `Join us as we celebrate\nthe ${nth} birthday of`}</p>
                 {name ? <p aria-hidden className="lp-s3 lp-s3--name" style={{ ["--i" as string]: 2 }}>{name}</p> : null}
                 {when ? (
                   <p aria-hidden className="lp-s3 lp-s3--when" style={{ ["--i" as string]: 3 }}>
@@ -1272,6 +1357,7 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
         )}
         {ending}
       </div>
+      {viewing !== null && views[viewing] ? <PhotoViewer items={views} index={viewing} onIndex={setViewing} onClose={() => setViewing(null)} scroller={scrollRef} style={VIEWER_LOOK} /> : null}
     </div>
   );
   if (!framed) return site;
@@ -1299,7 +1385,7 @@ export default function LittlePrinceTemplate({ content, settings, editorPreview 
             // the sample, for someone choosing a design: its line from the collections page and the way to
             // ask for it, then the QR code beside its words
             <>
-              <p className="lp-desk__d">A watercolour storybook for a first birthday, up among the stars.</p>
+              <p className="lp-desk__d">A watercolour storybook for a {nth} birthday, up among the stars.</p>
               <a className="lp-desk__cta" href={inquiryLink({ service: "website", design: "semi-custom", collection: "Little Prince", occasion: "birthday" })}>
                 Have us make this
               </a>

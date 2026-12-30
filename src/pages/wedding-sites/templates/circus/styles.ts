@@ -622,21 +622,7 @@ export const CK_CSS = `
 .ck-step figcaption{font:600 clamp(10px,calc(2.9 * var(--ck-vw)),12px)/1.3 var(--ck-body);letter-spacing:.16em;text-transform:uppercase;color:var(--ck-red-dp);text-align:center;text-wrap:balance;}
 button.ck-step__ring{display:block;margin:0;border:0;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .25s ease;}
 button.ck-step__ring:focus-visible{outline:2px solid var(--ck-teal-ink);outline-offset:3px;}
-/* which birthday it is: two buttons under the rings, and the age (the builder and the sample only) */
-.ck-pick{margin:clamp(24px,calc(7 * var(--ck-vw)),34px) auto 0;text-align:center;}
-.ck-pick__q{margin:0 0 7px;font:500 12.5px/1.3 var(--ck-body);color:var(--ck-text);}
-.ck-pick__row{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--ck-paper);box-shadow:inset 0 0 0 1px rgba(150,60,50,.18);}
-.ck-pick button{position:relative;min-height:28px;padding:0 12px;border:0;border-radius:999px;background:none;color:var(--ck-red-dp);font:500 12.5px/1 var(--ck-body);white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .2s ease,color .2s ease;}
-/* small to look at, still a full finger to tap */
-.ck-pick button::after{content:"";position:absolute;inset:-8px 0;}
-.ck-pick button[aria-pressed="true"]{background:var(--ck-red-dp);color:#fff;}
-.ck-pick button:focus-visible{outline:2px solid var(--ck-teal-ink);outline-offset:2px;}
-.ck-pick__age{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:9px;font:600 13.5px/1 var(--ck-body);}
-.ck-pick__age span{min-width:6em;}
-.ck-pick__age button{width:28px;padding:0;background:var(--ck-paper);font-size:16px;box-shadow:inset 0 0 0 1px rgba(150,60,50,.18);}
-.ck-pick__age button::after{inset:-3px -8px -13px;}
-.ck-pick__age button:disabled{opacity:.4;cursor:default;}
-/* a ring that opens its photo (PhotoViewer.tsx), its caption with it */
+/* a ring that opens its photo (shared/PhotoViewer.tsx), its caption with it */
 .ck-step--opens,.ck-portrait__photo--opens{cursor:pointer;}
 @media (hover:hover) and (prefers-reduced-motion:no-preference){.ck-step--opens:hover button.ck-step__ring{transform:scale(1.04);}}
 .ck-step--empty[data-add-photo]{cursor:pointer;}

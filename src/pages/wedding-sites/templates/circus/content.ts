@@ -1,6 +1,6 @@
 import type { EventContent } from "../../content/types";
-import { customValue } from "../../content/custom";
 import { dateParts, timeOf } from "../castle/content";
+import { chosenAge } from "../shared/birthday";
 
 // Circus's wording. The date helpers are Castle's (the same first-birthday dating); this adds the
 // invitation's date ticket: "September 18, 2027", and under it "Saturday at 3 PM".
@@ -24,31 +24,11 @@ export function roman(n: number): string {
   return out;
 }
 
-/** Which birthday it is (custom.age: the first until the host says otherwise), up to the 18th. */
-export const MAX_AGE = 18;
-export function ageOf(content: EventContent): number {
-  const n = Math.round(Number(customValue(content, "age")));
-  return n >= 1 && n <= MAX_AGE ? n : 1;
-}
-const NUMBERS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen"];
-const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth"];
-/** "six" */
-export const ageWord = (age: number) => NUMBERS[age - 1];
-/** "sixth" */
-export const birthdayWord = (age: number) => ORDINALS[age - 1];
+/** Which birthday it is: the first until the host says otherwise. */
+export const ageOf = (content: EventContent) => chosenAge(content) || 1;
 
-/** The most photos under the star of the show. */
-export const MAX_STEPS = 11;
-/** What each ring stands for: a first birthday goes by month (1 to 11), a later one by year (newborn,
- *  then every year before this one; the latest eleven). The big photo is the birthday itself. */
-export function milestones(age: number): { label: string; note: string }[] {
-  if (age === 1) return MONTH_NOTES.map((note, i) => ({ label: i ? `${i + 1} months` : "1 month", note }));
-  return YEAR_NOTES.slice(0, age)
-    .map((note, i) => ({ label: i ? `${i} year${i > 1 ? "s" : ""}` : "Newborn", note }))
-    .slice(-MAX_STEPS);
-}
 // the samples' descriptions, for the photos opened large (never on a client's page)
-const MONTH_NOTES = [
+export const MONTH_NOTES = [
   "Tiny toes, big yawns and so many cuddles.",
   "The very first smile, and we all melted.",
   "Found my hands. They are delicious.",
@@ -61,7 +41,7 @@ const MONTH_NOTES = [
   "Standing up, with a little help from Daddy.",
   "First wobbly steps, just in time for the big show.",
 ];
-const YEAR_NOTES = [
+export const YEAR_NOTES = [
   "Ten tiny fingers, ten tiny toes and one very loud debut.",
   "One candle, two hands full of cake.",
   "Running everywhere, stopping for no one.",

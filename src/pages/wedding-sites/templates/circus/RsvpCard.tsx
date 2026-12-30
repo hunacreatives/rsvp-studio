@@ -4,7 +4,8 @@ import { customValue } from "../../content/custom";
 import { useRsvpForm } from "../../spec/runtime/useRsvpForm";
 import RsvpQuestions from "../shared/RsvpQuestions";
 import { Field } from "../shared/siteEdit";
-import { ageOf, birthdayWord } from "./content";
+import { birthdayWord } from "../shared/birthday";
+import { ageOf } from "./content";
 import { EL } from "./styles";
 
 // Circus's reply, printed on an admission ticket (the template draws the ticket around it):

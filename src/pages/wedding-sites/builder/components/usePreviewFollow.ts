@@ -496,13 +496,15 @@ export function usePreviewClickToEdit(editor: RefObject<HTMLElement | null>, con
         siteRef.current.show((show.dataset.siteShow ?? "").split(" ").filter(Boolean));
         return;
       }
-      // a choice made on the page: "custom.age=6"
+      // a choice made on the page: "custom.age=6", or a few fields at once, "custom.age=6;custom.ageWord="
       const choice = el.closest<HTMLElement>("[data-site-set]")?.dataset.siteSet;
       if (choice) {
         e.preventDefault();
-        const at = choice.indexOf("=");
+        for (const one of choice.split(";")) {
+          const at = one.indexOf("=");
         siteRef.current.begin();
-        siteRef.current.set(null, null, choice.slice(0, at), choice.slice(at + 1));
+          siteRef.current.set(null, null, one.slice(0, at), one.slice(at + 1));
+        }
         return;
       }
       const add = el.closest<HTMLElement>("[data-site-add]");

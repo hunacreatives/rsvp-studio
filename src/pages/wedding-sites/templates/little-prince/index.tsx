@@ -2,6 +2,7 @@ import { lazyTemplate } from "../../engine/lazyTemplate";
 import type { TemplateDefinition } from "../../engine/registry";
 import type { BaseTemplateSettings } from "../../presentation/types";
 import { defaultSectionVisibility } from "../../presentation/types";
+import { birthdayTitle, MAX_AGE } from "../shared/birthday";
 import { littlePrinceDemo } from "../../content/fixtures/little-prince-demo";
 
 // the design itself loads on its own, when it is first shown (engine/lazyTemplate)
@@ -37,8 +38,10 @@ export const littlePrinceTemplateDefinition: TemplateDefinition<BaseTemplateSett
   semiCustom: true,
   demoContent: littlePrinceDemo,
   uses: ["story", "dateVenue", "schedule", "gallery", "registry", "faqs"],
-  // his photos: the first in his own little planet ("is turning ONE"), up to four more as snapshots under it
-  galleryLimit: 5,
+  // his photos: the first in his own little planet ("is turning ONE"), up to eleven more as snapshots under it (1 to 11 months, or year by year)
+  galleryLimit: 12,
+  // a tap on a snapshot opens it large, with its caption and this
+  photoBacks: "description",
   askTime: true,
   storyLabel: "A note from Daddy & Mommy",
   storyHint: "Your letter to your guests, under “A Note from Daddy & Mommy”. Leave a blank line between paragraphs. Leave it empty for our sample letter.",
@@ -53,6 +56,16 @@ export const littlePrinceTemplateDefinition: TemplateDefinition<BaseTemplateSett
     { key: "rsvp", label: "RSVP" },
   ],
   customFields: [
+    {
+      key: "age",
+      label: "Which birthday",
+      hint: "A first birthday’s photos go month by month; a later one’s go year by year. Our own wording follows it too.",
+      options: [
+        { value: "", label: "Follow the big word on his photo page" },
+        ...Array.from({ length: MAX_AGE }, (_, i) => ({ value: String(i + 1), label: `${birthdayTitle(i + 1)} birthday` })),
+        { value: "0", label: "Not a birthday (photos without ages)" },
+      ],
+    },
     { key: "name", label: "His name, as printed", hint: "Leave empty to use the first name on your event.", placeholder: "Rafael", maxLength: 24 },
     { key: "coverLine", label: "Opening: line above his name", placeholder: "A little prince is turning one", maxLength: 40 },
     { key: "openLabel", label: "Opening: prompt", placeholder: "Tap to begin the story", maxLength: 30 },
@@ -64,8 +77,8 @@ export const littlePrinceTemplateDefinition: TemplateDefinition<BaseTemplateSett
     { key: "cueLabel", label: "Card: scroll prompt", placeholder: "Scroll", maxLength: 20 },
     { key: "portraitKicker", label: "Photo: small line", section: "portrait", placeholder: "Our little prince", maxLength: 30 },
     { key: "turningLine", label: "Photo: line above the big word", section: "portrait", placeholder: "is turning", maxLength: 30 },
-    { key: "ageWord", label: "Photo: the big word", section: "portrait", hint: "Set in large capitals. Change it for another birthday, e.g. TWO.", placeholder: "ONE", maxLength: 8 },
-    { key: "albumLine", label: "Photos: over the snapshots", section: "portrait", hint: "Written in script over his other photos.", placeholder: "Little moments", maxLength: 30 },
+    { key: "ageWord", label: "Photo: the big word", section: "portrait", hint: "Set in large capitals. An age here (TWO, or 2) also sets which birthday it is; another word (HERE, for a baptism) leaves the ages off his photos.", placeholder: "ONE", maxLength: 8 },
+    { key: "albumLine", label: "Photos: over the snapshots", section: "portrait", hint: "Written in script over his other photos. Each photo’s caption shows under it (empty: its month, or its year for a later birthday).", placeholder: "Little moments", maxLength: 30 },
     { key: "detailsKicker", label: "The celebration: small line", placeholder: "Save the date", maxLength: 30 },
     { key: "detailsTitle", label: "The celebration: heading", placeholder: "The Celebration", maxLength: 30 },
     { key: "countLabel", label: "Over the countdown", section: "countdown", placeholder: "Until the big day", maxLength: 34 },

@@ -2,7 +2,7 @@ import { lazyTemplate } from "../../engine/lazyTemplate";
 import type { TemplateDefinition } from "../../engine/registry";
 import type { BaseTemplateSettings } from "../../presentation/types";
 import { defaultSectionVisibility } from "../../presentation/types";
-import { birthdayWord, MAX_AGE } from "./content";
+import { birthdayTitle, MAX_AGE } from "../shared/birthday";
 import { circusDemo } from "../../content/fixtures/circus-demo";
 
 // the design itself loads on its own, when it is first shown (engine/lazyTemplate)
@@ -66,7 +66,7 @@ export const circusTemplateDefinition: TemplateDefinition<BaseTemplateSettings> 
       key: "age",
       label: "Which birthday",
       hint: "A first birthday’s photos go month by month; a later one’s go year by year. Our own wording follows it too.",
-      options: Array.from({ length: MAX_AGE }, (_, i) => ({ value: String(i + 1), label: `${birthdayWord(i + 1)[0].toUpperCase()}${birthdayWord(i + 1).slice(1)} birthday` })),
+      options: Array.from({ length: MAX_AGE }, (_, i) => ({ value: String(i + 1), label: `${birthdayTitle(i + 1)} birthday` })),
     },
     { key: "name", label: "The name, as printed", hint: "Leave empty to use the first name on your event.", placeholder: "Andrew", maxLength: 20 },
     { key: "admitLine", label: "Ticket stub", placeholder: "Admit one", maxLength: 16 },

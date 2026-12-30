@@ -166,6 +166,18 @@ export const LP_CSS = `
 .lp-snap:nth-child(4n+3){rotate:1.6deg;}
 .lp-snap:nth-child(4n+4){rotate:-1.8deg;}
 .lp-snap:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - clamp(7px,calc(2 * var(--lp-vw)),11px));}
+/* more than four: three across, a short last row in the middle */
+.lp-album__grid--three{--lp-sg:clamp(10px,calc(3 * var(--lp-vw)),16px);display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(18px,calc(5 * var(--lp-vw)),26px) var(--lp-sg);}
+.lp-album__grid--three .lp-snap,.lp-album__grid--three .lp-snap:last-child:nth-child(odd){flex:none;width:calc((100% - 2 * var(--lp-sg)) / 3 - .1px);}
+.lp-album__grid--three .lp-snap{padding:5px 5px 0;}
+.lp-album__grid--three .lp-snap::before{width:36px;height:14px;top:-7px;}
+.lp-album__grid--three .lp-snap figcaption{min-height:32px;padding-inline:0;font-size:clamp(14px,calc(4.6 * var(--lp-vw)),21px);}
+/* a snapshot that opens (shared/PhotoViewer.tsx) */
+button.lp-snap__photo{display:block;width:100%;margin:0;padding:0;border:0;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+button.lp-snap__photo:focus-visible,.lp-portrait__photo--opens:focus-visible{outline:2px solid var(--lp-blue-dp);outline-offset:3px;}
+.lp-snap--opens,.lp-portrait__photo--opens{cursor:pointer;}
+.lp-snap--opens{transition:scale .25s ease;}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){.lp-snap--opens:hover{scale:1.04;}}
 /* its tape, peach and dusty blue in turn, like the sheets' */
 .lp-snap::before{content:"";position:absolute;z-index:2;left:50%;top:-9px;width:clamp(40px,calc(12 * var(--lp-vw)),54px);height:18px;translate:-50% 0;rotate:-3deg;
   background:linear-gradient(rgba(255,255,255,.28),rgba(255,255,255,0)),rgba(232,178,150,.66);box-shadow:0 1px 2px rgba(120,80,60,.12);
@@ -181,6 +193,9 @@ export const LP_CSS = `
 .lp-portrait figcaption{display:flex;flex-direction:column;align-items:center;margin-top:clamp(22px,calc(5 * var(--lp-vw)),30px);}
 .lp-turning{margin-top:6px;font:500 16px/1.4 var(--lp-sc);letter-spacing:.18em;color:var(--lp-text);padding-left:.18em;}
 .lp-one{display:flex;align-items:center;justify-content:center;gap:clamp(12px,calc(3.4 * var(--lp-vw)),18px);margin-top:4px;font-family:var(--lp-display);font-weight:500;font-size:clamp(56px,calc(16 * var(--lp-vw)),84px);line-height:1;letter-spacing:.16em;color:var(--lp-blue);}
+/* a long word (SEVENTEEN) shrinks to the sheet */
+.lp-one[style]{font-size:min(calc(16 * var(--lp-vw)),calc(68 * var(--lp-vw) / var(--lp-n)));letter-spacing:.08em;margin-inline:-12%;}
+.lp-one[style] i{display:none;}
 .lp-one>span{padding-left:.16em;}
 .lp-one i{display:block;width:clamp(28px,calc(9 * var(--lp-vw)),54px);height:0;border-top:2.5px dotted var(--lp-dots);}
 

@@ -12,7 +12,7 @@ import { timeRange } from "../../content/scheduleTime";
 // - <Field>: a piece of text that comes from one field, edited right where it is; shows a
 //   faded placeholder in the builder while it's empty.
 // - <AddItem>: the faded "+ Add person" at the end of a list.
-// - data-site-set="custom.age=6": a button that sets a field to that value.
+// - data-site-set="custom.age=6": a button that sets a field to that value (";" between a few).
 // - <HiddenSection>: where a switched-off section would be, a slim "Gifts · hidden — Show".
 
 export function siteEdit(editor: boolean | undefined) {

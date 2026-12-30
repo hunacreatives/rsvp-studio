@@ -158,7 +158,7 @@ export interface TemplateDefinition<S extends BaseTemplateSettings = BaseTemplat
   galleryLimit?: number;
   /** The design turns photos over to show their back: the builder asks what's written there,
    *  and that captions start with the year. "description": the photos open large, with this under
-   *  the caption (Circus), so the builder asks for a description. */
+   *  the caption (Circus, Little Prince), so the builder asks for a description. */
   photoBacks?: boolean | "description";
   /** What this design calls the "story" (e.g. "Invitation message"). */
   storyLabel?: string;

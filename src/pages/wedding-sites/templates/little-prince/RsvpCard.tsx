@@ -4,6 +4,8 @@ import { customValue } from "../../content/custom";
 import { useRsvpForm } from "../../spec/runtime/useRsvpForm";
 import RsvpQuestions from "../shared/RsvpQuestions";
 import { Field } from "../shared/siteEdit";
+import { birthdayWord } from "../shared/birthday";
+import { ageOf } from "./content";
 import { Star } from "./art";
 
 // Little Prince's reply card (Castle's, in this design's dress): "Joyfully accepts" or "Regretfully
@@ -47,7 +49,7 @@ export default function RsvpCard({ content, editorPreview, name }: { content: Ev
         <p className="lp-kicker">{form.attending === "no" ? "With regret" : "With joy"}</p>
         <h3 className="lp-reply__thanks">{form.attending === "no" ? "We’ll miss you" : "Thank you"}</h3>
         <p className="lp-p">
-          {form.attending === "no" ? `Thank you for letting us know. ${name || "He"} will be thinking of you.` : customValue(content, "thankYou") || `We can’t wait to celebrate ${name ? `${name}’s` : "his"} first birthday with you.`}
+          {form.attending === "no" ? `Thank you for letting us know. ${name || "He"} will be thinking of you.` : customValue(content, "thankYou") || `We can’t wait to celebrate ${name ? `${name}’s` : "his"} ${birthdayWord(ageOf(content) || 1)} birthday with you.`}
         </p>
         {form.copyNote ? <p className="lp-small">{form.copyNote}</p> : null}
         <button type="button" className="lp-btn lp-btn--line" onClick={() => setDone(false)}>

@@ -12,13 +12,15 @@ import { Countdown } from "../shared/Countdown";
 import { photosOf, useReveal } from "../shared/reveal";
 import { photoFit } from "../shared/photoFit";
 import { AddItem, Field, HiddenSection, TimeField, siteEdit } from "../shared/siteEdit";
+import BirthdayPicker from "../shared/BirthdayPicker";
+import { ageWord, birthdayTitle, birthdayWord, MAX_STEPS, milestones } from "../shared/birthday";
+import PhotoViewer, { type ViewerItem } from "../shared/PhotoViewer";
 import { SketchDefs } from "./art";
 import { C, rng } from "./colors";
-import { ageOf, ageWord, birthdayWord, celebrantName, eventIsOver, MAX_AGE, MAX_STEPS, milestones, roman, ticketDate } from "./content";
+import { ageOf, celebrantName, eventIsOver, MONTH_NOTES, roman, ticketDate, YEAR_NOTES } from "./content";
 import { BULBS, WIRES } from "./lights";
-import PhotoViewer, { type ViewerItem } from "./PhotoViewer";
 import RsvpCard from "./RsvpCard";
-import { BALLOON_ART, BALLOON_STRING, BALLOON_TWINE, type BalloonColour, type BalloonString, CK_CSS, CURTAIN, EL, FOX, HERO_BG, HERO_BULBS, HERO_SWIRL, LION, STAR, TICKET } from "./styles";
+import { BALLOON_ART, BALLOON_STRING, BALLOON_TWINE, type BalloonColour, type BalloonString, CK_CSS, CURTAIN, EL, FOX, HERO_BG, HERO_BULBS, HERO_SWIRL, LION, SKY_DOTS, STAR, TICKET } from "./styles";
 
 /**
  * Circus (a first birthday): a storybook circus, drawn like a children's book in coloured pencil
@@ -93,7 +95,7 @@ const TENT_BG = "#eb6f56";
 const PAGE_BG = "#cfe2ec";
 
 // The milestones under the star of the show: up to eleven more photos, one a month for a first
-// birthday, one a year for a later one (content.ts, milestones; the big photo is the birthday itself), each in a small striped ring
+// birthday, one a year for a later one (shared/birthday.ts; the big photo is the birthday itself), each in a small striped ring
 // like the portrait's, captioned with the photo's own caption or, until the host writes one, the
 // milestone its place stands for. index.tsx's galleryLimit is 1 + MAX_STEPS.
 // (tapped, each opens large with a sample description) until the host adds them, the samples' rings show the design's own circus art (a star, treats, the lion …)
@@ -119,6 +121,18 @@ const DEFAULT_INVITE = "Proudly presenting the greatest show of the year!";
 
 const DEFAULT_LETTER =
   "A year ago, the most wonderful little act joined our family, and life has been the greatest show on earth ever since. Every giggle, every first and every sleepy cuddle has been worth a standing ovation.\n\nNow our little star is turning one, and we would love for you to take your seat beside us as we celebrate. Come hungry, come happy, and help us make this very first birthday one for the history books.";
+
+// the photo viewer and the birthday buttons, in the invitation's paper, red and letters
+const VIEWER_LOOK = {
+  "--pv-veil": "rgba(58,34,28,.5)",
+  "--pv-paper": "#fcf8ef",
+  "--pv-art": `url("${SKY_DOTS}") 0 0/40px 40px,linear-gradient(#c3d9e8,#e0edf1)`,
+  "--pv-accent": "var(--ck-red-dp)",
+  "--pv-text": "var(--ck-text)",
+  "--pv-title": "400 25px/1.15 var(--ck-hand)",
+  "--pv-body": "400 16px/1.45 var(--ck-body)",
+} as CSSProperties;
+const PICKER_LOOK = { "--bp-paper": "var(--ck-paper)", "--bp-ink": "var(--ck-text)", "--bp-accent": "var(--ck-red-dp)", "--bp-line": "rgba(150,60,50,.18)", "--bp-font": "var(--ck-body)" } as CSSProperties;
 
 // for a later birthday
 const olderLetter = (age: number) =>
@@ -391,7 +405,7 @@ export default function CircusTemplate({ content: given, settings, editorPreview
   const [tryAge, setTryAge] = useState<number | null>(null);
   const content = tryAge ? { ...given, custom: { ...given.custom, age: String(tryAge) } } : given;
   const age = ageOf(content);
-  const marks = milestones(age);
+  const marks = milestones(age, MONTH_NOTES, YEAR_NOTES);
   const letterWords = age === 1 ? DEFAULT_LETTER : olderLetter(age);
   loadFontFamilies("circus", FONTS);
   const reduced = usePrefersReducedMotion();
@@ -856,34 +870,9 @@ export default function CircusTemplate({ content: given, settings, editorPreview
           )),
   ];
 
-  // "First birthday" or "Older birthday", under the rings, where the difference shows: for the host in the
-  // builder (data-site-set) and to try on the sample. Never on a client's page.
-  const pick = (n: number) => (E ? { "data-site-set": `custom.age=${n === 1 ? "" : n}` } : { onClick: () => setTryAge(n) });
+  // which birthday it is, under the rings: the host sets it in the builder, a visitor tries it on the sample
   const birthdayPicker =
-    live || gallery || !(E || demo) ? null : (
-      <div className="ck-pick" role="group" aria-label="Which birthday is it?">
-        <p className="ck-pick__q">Which birthday is it?</p>
-        <div className="ck-pick__row">
-          <button type="button" aria-pressed={age === 1} {...pick(1)}>
-            First birthday
-          </button>
-          <button type="button" aria-pressed={age > 1} {...pick(age > 1 ? age : 6)}>
-            Older birthday
-          </button>
-        </div>
-        {age > 1 ? (
-          <div className="ck-pick__age">
-            <button type="button" aria-label="One year younger" disabled={age <= 2} {...pick(Math.max(2, age - 1))}>
-              −
-            </button>
-            <span aria-live="polite">Turning {age}</span>
-            <button type="button" aria-label="One year older" disabled={age >= MAX_AGE} {...pick(Math.min(MAX_AGE, age + 1))}>
-              +
-            </button>
-          </div>
-        ) : null}
-      </div>
-    );
+    live || gallery || !(E || demo) ? null : <BirthdayPicker age={age} edit={E ? (n) => `custom.age=${n === 1 ? "" : n}` : undefined} onTry={setTryAge} style={PICKER_LOOK} />;
 
   // ---------------------------------------------------------------- the opening: the ticket
   const ticket = (
@@ -1019,7 +1008,7 @@ export default function CircusTemplate({ content: given, settings, editorPreview
             <Field path="custom.name" value={customValue(content, "name")} fallback={celebrantName({ ...content, custom: {} }) || undefined} placeholder="The birthday star’s name" editor={E} />
             {possessive}
           </h1>
-          <Field as="p" className="ck-hero__under" path="custom.birthdayLine" value={customValue(content, "birthdayLine")} fallback={`${birthdayWord(age)[0].toUpperCase()}${birthdayWord(age).slice(1)} Birthday`} placeholder="" editor={E} />
+          <Field as="p" className="ck-hero__under" path="custom.birthdayLine" value={customValue(content, "birthdayLine")} fallback={`${birthdayTitle(age)} Birthday`} placeholder="" editor={E} />
           <span className="ck-hero__star" aria-hidden />
         </div>
       </div>
@@ -1497,7 +1486,7 @@ export default function CircusTemplate({ content: given, settings, editorPreview
         </main>
         {ending}
       </div>
-      {viewing !== null && views[viewing] ? <PhotoViewer items={views} index={viewing} onIndex={setViewing} onClose={() => setViewing(null)} scroller={scrollRef} /> : null}
+      {viewing !== null && views[viewing] ? <PhotoViewer items={views} index={viewing} onIndex={setViewing} onClose={() => setViewing(null)} scroller={scrollRef} style={VIEWER_LOOK} /> : null}
     </div>
   );
   if (!framed) return site;
