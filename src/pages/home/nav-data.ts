@@ -66,7 +66,7 @@ export const NAV_ITEMS: NavItem[] = [
           title: "Build your own",
           links: [
             { label: "Start building", to: "/build" },
-            { label: "Free vs Premium", to: "/faqs#faq-what-does-premium-include" },
+            { label: "Free vs Premium", to: "/build#pricing" },
             { label: "Your own web address", to: "/faqs#faq-can-i-have-my-own-web-address" },
             { label: "RSVPs & guest list", to: "/services/rsvp" },
           ],
