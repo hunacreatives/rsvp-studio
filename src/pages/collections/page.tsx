@@ -39,9 +39,9 @@ type Collection = {
 
 const COLLECTIONS: Collection[] = [
   // the little-prince design (templates/little-prince), a first birthday the studio sets up for each client
-  { name: "Little Prince", tagline: "A watercolour storybook for a first birthday, up among the stars.", events: ["Birthday"], added: "2026-12-14", img: "/collections/little-prince.webp?v=2", live: "/collections/little-prince" },
+  { name: "Little Prince", tagline: "A watercolour storybook for a birthday up among the stars, at any age.", events: ["Birthday"], added: "2026-12-14", img: "/collections/little-prince.webp?v=2", live: "/collections/little-prince" },
   // the circus design (templates/circus), a first birthday the studio sets up for each client
-  { name: "Circus", tagline: "Tear the ticket and step inside a storybook circus, made for a first birthday.", events: ["Birthday"], added: "2026-12-18", img: "/collections/circus.webp?v=2", live: "/collections/circus" },
+  { name: "Circus", tagline: "Tear the ticket and step inside a storybook circus, for birthdays of any age.", events: ["Birthday"], added: "2026-12-18", img: "/collections/circus.webp?v=2", live: "/collections/circus" },
 ];
 
 // The Watercolor Collection: wedding invitations painted on cut paper, built scene by scene as guests scroll.
