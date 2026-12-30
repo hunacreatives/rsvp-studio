@@ -66,10 +66,9 @@ export const NAV_ITEMS: NavItem[] = [
           title: "Build your own",
           links: [
             { label: "Start building", to: "/build" },
-            { label: "Free vs Premium", to: "/faqs#build" },
-            { label: "Your own web address", to: "/faqs#build" },
+            { label: "Free vs Premium", to: "/faqs#faq-what-does-premium-include" },
+            { label: "Your own web address", to: "/faqs#faq-can-i-have-my-own-web-address" },
             { label: "RSVPs & guest list", to: "/services/rsvp" },
-            { label: "Mesa: free seating charts", to: "/tools/seating-chart-maker" },
           ],
         },
         {
@@ -78,6 +77,12 @@ export const NAV_ITEMS: NavItem[] = [
             { label: "Have us design it", to: "/enquire?service=website&design=custom#start" },
             { label: "See websites we’ve made", to: "/portfolio#milestone" },
           ],
+        },
+        {
+          // Same heading, name and tag as in Services; only Mesa, the tool that goes with a website.
+          title: "On the House",
+          badge: "Free",
+          links: [{ label: "Mesa: Seating Chart", to: "/tools/seating-chart-maker" }],
         },
       ],
     },
