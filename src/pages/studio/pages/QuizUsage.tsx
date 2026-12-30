@@ -125,6 +125,10 @@ export default function QuizUsage({ data, waiting }: { data: studio.QuizUsage | 
     { label: "Characters on the map", value: data.on_map + studio.QUIZ_OURS, sub: "all over the world" },
     { label: "Started the match sign-up", value: c("meet"), sub: m ? `${n(m.joined + m.waiting)} signed up, ${n(m.joined)} confirmed` : "" },
   ];
+  // every character on the map, by country
+  const by = new Map(Object.entries(studio.QUIZ_OURS_BY));
+  for (const r of countries) by.set(r.country, (by.get(r.country) ?? 0) + r.n);
+  const onMap = [...by].map(([code, v]) => ({ label: place(code), n: v })).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label));
   // who they got, counted when they finish ("is:the-name"). Before that was counted, only people on the map were known
   const got = new Map(data.characters.map((r) => [r.name, r.n]));
   for (const [event, v] of Object.entries(data.totals)) {
@@ -179,7 +183,7 @@ export default function QuizUsage({ data, waiting }: { data: studio.QuizUsage | 
       )}
 
       <div className="grid gap-4 md:grid-cols-2">
-        <TopList title="Countries on the map" rows={countries.map((r) => ({ label: place(r.country), n: r.n }))} empty="Nobody on the map yet." note={countries.length < data.countries.length ? `${plural(data.countries.find((r) => r.country === "XX")?.n ?? 0, "person", "people")} finished before we kept the country.` : ""} />
+        <TopList title="Countries on the map" rows={onMap} empty="Nobody on the map yet." note={countries.length < data.countries.length ? `${plural(data.countries.find((r) => r.country === "XX")?.n ?? 0, "person", "people")} finished before we kept the country.` : ""} />
         <TopList title="Who they will be in 2027" rows={characters} empty="Nobody has finished yet." note={unknown > 0 ? `${plural(unknown, "person", "people")} finished before we counted this.` : ""} />
       </div>
     </section>
