@@ -17,6 +17,7 @@ import { normalizeEventContent } from "../content/normalize";
 const LIVE: Record<string, { templateId: string; title: string }> = {
   "little-prince": { templateId: "little-prince", title: "Little Prince" },
   circus: { templateId: "circus", title: "Circus" },
+  "under-the-sea": { templateId: "under-the-sea", title: "Under the Sea" },
   // not a collection design: the portfolio case study's copy of the real invite, so a visitor there
   // can't send the client a reply (works.ts, jci-zugbuana-36th-induction)
   jci36: { templateId: "jci36", title: "JCI Zugbuana’s 36th Induction" },

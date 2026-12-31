@@ -50,6 +50,7 @@ import { lihamTemplateDefinition } from "../templates/liham";
 import { whimsicalRetroTemplateDefinition } from "../templates/whimsical-retro";
 import { littlePrinceTemplateDefinition } from "../templates/little-prince";
 import { circusTemplateDefinition } from "../templates/circus";
+import { underTheSeaTemplateDefinition } from "../templates/under-the-sea";
 
 // Template contract + registry.
 //
@@ -278,6 +279,8 @@ export const templateRegistry: Record<string, TemplateDefinition<any>> = {
   "little-prince": littlePrinceTemplateDefinition,
   // semi-custom (the studio sets it up for a client): hidden from the self-serve gallery
   circus: circusTemplateDefinition,
+  // semi-custom (the studio sets it up for a client): hidden from the self-serve gallery
+  "under-the-sea": underTheSeaTemplateDefinition,
 };
 
 // ---------------------------------------------------------------------------

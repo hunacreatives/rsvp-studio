@@ -349,6 +349,12 @@ export const palettes: PaletteOption[] = [
     label: "Storybook Cream & Sepia",
     swatches: ["#f7f1e5", "#5a4a40", "#76665a"],
   },
+  {
+    // Under the Sea: deep teal ink on cream (the aqua and coral are the design's own).
+    id: "under-the-sea",
+    label: "Lagoon & Cream",
+    swatches: ["#fffaf0", "#1d4f63", "#4b7685"],
+  },
   // Whimsical Retro's own: paper, ink and muted like the rest, then its two band colours and an accent
   // (templates/whimsical-retro/colors.ts). Other designs use the first three.
   { id: "whimsical-retro-pistachio", label: "Pistachio & Sky", swatches: ["#f4e9d8", "#4a1526", "#7d4a55", "#c9cc52", "#b9c7e6", "#f3dc8b"] },

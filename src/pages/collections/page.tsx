@@ -42,6 +42,8 @@ const COLLECTIONS: Collection[] = [
   { name: "Little Prince", tagline: "A watercolour storybook for a birthday up among the stars, at any age.", events: ["Birthday"], added: "2026-12-14", img: "/collections/little-prince.webp?v=2", live: "/collections/little-prince" },
   // the circus design (templates/circus), a first birthday the studio sets up for each client
   { name: "Circus", tagline: "Tear the ticket and step inside a storybook circus, for birthdays of any age.", events: ["Birthday"], added: "2026-12-18", img: "/collections/circus.webp?v=2", live: "/collections/circus" },
+  // the under-the-sea design (templates/under-the-sea), a first birthday the studio sets up for each client
+  { name: "Under the Sea", tagline: "Swim up from the sea bed to a birthday above the waves, at any age.", events: ["Birthday"], added: "2026-12-29", img: "/collections/under-the-sea.webp?v=14", live: "/collections/under-the-sea" },
 ];
 
 // The Watercolor Collection: wedding invitations painted on cut paper, built scene by scene as guests scroll.
