@@ -801,7 +801,7 @@ export default function UnderTheSeaTemplate({ content: given, settings, editorPr
       <style>{US_DESK_CSS}</style>
       {desk ? (
         <div className="us-desk__sea us-motion" aria-hidden>
-          <Sky />
+          <Sky wide />
         </div>
       ) : null}
       {desk ? (

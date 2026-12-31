@@ -219,13 +219,21 @@ const PAINTED = "/event-templates/under-the-sea/";
 const CLOUD = `${PAINTED}cloud.webp?v=10`;
 const SHALLOWS = [[2, 13, 0.95], [44, 17, 0.75]] as const;
 /** The sky, a boat, and the surface with the water under it (the first screen of the page, and where the opening comes up). */
-export const Sky = ({ children, leap = false, boat }: { children?: ReactNode; leap?: boolean; boat?: ReactNode }) => (
+export const Sky = ({ children, leap = false, boat, wide }: { children?: ReactNode; leap?: boolean; boat?: ReactNode; wide?: boolean }) => (
   <div className="us-sky" aria-hidden={boat ? undefined : true}>
     <span className="us-cloud us-cloud--a"><img src={CLOUD} alt="" /></span>
     <span className="us-cloud us-cloud--b"><img src={CLOUD} alt="" /></span>
     <span className="us-cloud us-cloud--c"><img src={CLOUD} alt="" /></span>
     <div className="us-surface">
-      <img className="us-far" src={`${PAINTED}far.webp?v=10`} alt="" />
+      {wide ? (
+        <span className="us-isles">
+          <img src={`${PAINTED}isle-left.webp?v=1`} alt="" />
+          <img src={`${PAINTED}isle-right.webp?v=1`} alt="" />
+          <i />
+        </span>
+      ) : (
+        <img className="us-far" src={`${PAINTED}far.webp?v=10`} alt="" />
+      )}
       <span className="us-wave us-wave--back" />
       {boat === undefined ? <Creature is="boat" className="us-boat" /> : boat}
       {leap ? <Leap /> : null}

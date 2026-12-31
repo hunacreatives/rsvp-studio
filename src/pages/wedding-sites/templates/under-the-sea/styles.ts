@@ -801,25 +801,30 @@ export const US_DESK_CSS = `
 .us-desk{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:clamp(48px,8vw,140px);padding:0 24px;background:#d3f0fd;color:#17405c;font-family:"Nunito",system-ui,sans-serif;}
 .us-desk__sea{position:absolute;inset:0;overflow:hidden;pointer-events:none;}
 .us-desk__sea .us-sky{--us-sh:1vh;--us-vw:7px;}
-.us-desk__sea .us-surface{height:17%;}
+.us-desk__sea .us-surface{height:13%;}
+/* an island at each side, in the room beside the words and the phone, so none of it is behind the words */
+.us-isles{position:absolute;left:0;right:0;bottom:calc(100% - 14px);height:62px;--side:min(440px,calc((100vw - 372px - clamp(48px,8vw,140px) - var(--us-pw)) / 2 - 12px));}
+.us-isles img{position:absolute;bottom:calc(100% - 14px);left:0;width:var(--side);height:auto;}
+.us-isles img+img{left:auto;right:0;}
+.us-isles i{position:absolute;inset:0;background:url(/event-templates/under-the-sea/far-sea.webp?v=1) 50% 0/900px 70px repeat-x;}
 .us-desk__sea .us-wave{width:calc(100% + 900px);}
 .us-desk__sea .us-cloud--a{left:3%;top:9%;width:210px;}.us-desk__sea .us-cloud--b{right:3%;top:16%;width:250px;}.us-desk__sea .us-cloud--c{right:12%;top:58%;width:170px;}
 .us-desk__sea .us-boat{left:4%;width:128px;top:-110px;}
 .us-desk__sea .us-boat{animation:us-sail-far 80s linear infinite;}
 @keyframes us-sail-far{84%{transform:translateX(100vw)}84.01%{transform:translateX(calc(-4vw - 200px))}}
 @media (prefers-reduced-motion:reduce){.us-desk__sea .us-boat{animation:none;}}
-.us-desk__aside{position:relative;max-width:392px;text-align:left;}
+.us-desk__aside{position:relative;max-width:372px;text-align:left;}
 .us-desk__aside p{margin:0;}
-.us-desk .us-desk__name{margin:0 0 14px;font:400 54px/1 "Caprasimo",Georgia,serif;letter-spacing:-.02em;color:#1b4a60;}
-.us-desk .us-desk__d{margin:0 0 22px;font-size:19px;font-weight:600;line-height:1.35;text-wrap:balance;}
-.us-desk__cta{display:inline-block;padding:13px 26px 11px;border-radius:999px;background:var(--us-cta,#b8443c);color:#fff;font:400 17px/1.2 "Caprasimo",Georgia,serif;text-decoration:none;transition:background-color .2s ease;}
+.us-desk .us-desk__name{margin:0 0 14px;font:400 50px/1.05 "Caprasimo",Georgia,serif;letter-spacing:-.02em;color:#1b4a60;}
+.us-desk .us-desk__d{margin:0 0 22px;font-size:19px;font-weight:500;line-height:1.25;text-wrap:balance;}
+.us-desk__cta{display:inline-block;padding:12px 26px;border-radius:999px;background:var(--us-cta,#b8443c);color:#fff;font:700 16px/1.2 "Nunito",system-ui,sans-serif;text-decoration:none;transition:background-color .2s ease;}
 @media (hover:hover){.us-desk__cta:hover{background:var(--us-cta-dp,#a43a33);}}
 .us-desk.us-rose{--us-cta:#c2376b;--us-cta-dp:#a82c5a;}
 .us-desk__cta:focus-visible{outline:3px solid #0f6480;outline-offset:3px;}
-.us-desk__scan{display:flex;align-items:center;gap:18px;margin-top:30px;padding-top:28px;border-top:1px solid rgba(31,100,120,.22);}
+.us-desk__scan{display:flex;align-items:center;gap:18px;margin-top:32px;padding-top:28px;border-top:1px solid rgba(31,100,120,.22);}
 .us-desk__scan img{flex:none;width:112px;height:112px;}
-.us-desk__k{font-size:17px;font-weight:800;line-height:1.3;}
-.us-desk .us-desk__t{margin-top:3px;font-size:16px;font-weight:500;line-height:1.35;}
+.us-desk__k{font-size:16px;font-weight:700;line-height:1.25;}
+.us-desk .us-desk__t{margin-top:4px;font-size:15px;font-weight:500;line-height:1.25;}
 .us-desk__phone{position:relative;flex:none;width:var(--us-pw);height:var(--us-ph);overflow:hidden;transform:translateZ(0);border-radius:44px;background:#d9f4fd;box-shadow:0 0 0 1px rgba(31,100,120,.18),0 30px 80px -30px rgba(20,80,100,.5);}
 .us-desk__scroll{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;}
 .us-desk__scroll::-webkit-scrollbar{display:none;}
