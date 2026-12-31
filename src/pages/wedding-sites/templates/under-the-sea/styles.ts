@@ -816,14 +816,14 @@ export const US_DESK_CSS = `
 .us-desk__aside{position:relative;max-width:372px;text-align:left;}
 .us-desk__aside p{margin:0;}
 .us-desk .us-desk__name{margin:0 0 14px;font:400 50px/1.05 "Caprasimo",Georgia,serif;letter-spacing:-.02em;color:#1b4a60;}
-.us-desk .us-desk__d{margin:0 0 22px;font-size:19px;font-weight:500;line-height:1.25;text-wrap:balance;}
-.us-desk__cta{display:inline-block;padding:12px 26px;border-radius:999px;background:var(--us-cta,#b8443c);color:#fff;font:700 16px/1.2 "Nunito",system-ui,sans-serif;text-decoration:none;transition:background-color .2s ease;}
+.us-desk .us-desk__d{margin:0 0 22px;font-size:18px;font-weight:500;line-height:24px;text-wrap:balance;}
+.us-desk__cta{display:inline-block;padding:12px 26px;border-radius:999px;background:var(--us-cta,#b8443c);color:#fff;font:700 15.2px/19px "Nunito",system-ui,sans-serif;text-decoration:none;transition:background-color .2s ease;}
 @media (hover:hover){.us-desk__cta:hover{background:var(--us-cta-dp,#a43a33);}}
 .us-desk.us-rose{--us-cta:#c2376b;--us-cta-dp:#a82c5a;}
 .us-desk__cta:focus-visible{outline:3px solid #0f6480;outline-offset:3px;}
 .us-desk__scan{display:flex;align-items:center;gap:18px;margin-top:32px;padding-top:28px;border-top:1px solid rgba(31,100,120,.22);}
 .us-desk__scan img{flex:none;width:112px;height:112px;}
-.us-desk__k{font-size:16px;font-weight:700;line-height:1.25;}
+.us-desk__k{font-size:15.4px;font-weight:700;line-height:20px;}
 .us-desk .us-desk__t{margin-top:4px;font-size:15px;font-weight:500;line-height:1.25;}
 .us-desk__phone{position:relative;flex:none;width:var(--us-pw);height:var(--us-ph);overflow:hidden;transform:translateZ(0);border-radius:44px;background:#d9f4fd;box-shadow:0 0 0 1px rgba(31,100,120,.18),0 30px 80px -30px rgba(20,80,100,.5);}
 .us-desk__scroll{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;}
