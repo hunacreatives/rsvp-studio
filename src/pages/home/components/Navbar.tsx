@@ -5,7 +5,7 @@ import { FAQ_CATEGORIES, faqId } from "@/pages/faqs/faq-data";
 import { lenisRef } from "@/lib/lenis";
 import { supabase } from "@/lib/supabase";
 import AuthModal from "./AuthModal";
-import Snowfall from "./Snowfall";
+import SeasonLayer from "./SeasonLayer";
 import { defaultAvatar } from "@/pages/account/portal/format";
 import { goTo } from "@/lib/goTo";
 import { quizOpen } from "@/lib/quiz2027";
@@ -38,9 +38,9 @@ export default function Navbar({
   const navigate = useNavigate();
   const { pathname, hash } = useLocation();
   const matchesPath = (path: string) => pathname === path || pathname.startsWith(path + "/");
-  // Christmas snow on every public page except Build (and its /pickleball theme page), the
+  // Holiday snow or fireworks on every public page except Build (and its /pickleball theme page), the
   // account screens, and Bunot, which has its own snow in the scene.
-  const snow = !["/build", "/pickleball", "/account", "/tools/bunot"].some(matchesPath);
+  const seasonal = !["/build", "/pickleball", "/account", "/tools/bunot"].some(matchesPath);
   const isCurrent = (to: string, activePrefixes?: string[]) => {
     const path = to.split("#")[0];
     if (activePrefixes?.some(matchesPath)) return true;
@@ -708,7 +708,7 @@ export default function Navbar({
         transition: panelOpen ? "opacity 300ms ease" : "opacity 300ms ease, visibility 0s linear 300ms",
       }}
     />
-    {snow && <Snowfall />}
+    {seasonal && <SeasonLayer />}
     </>
   );
 }

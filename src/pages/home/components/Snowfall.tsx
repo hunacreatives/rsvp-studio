@@ -1,9 +1,8 @@
 import type { CSSProperties } from "react";
 
-// Christmas snow on the public pages (Dec 2026; mounted by Navbar, which picks the pages). The page is warm white, so the flakes are a pale
+// Christmas snow on the public pages (Dec 2026; Navbar picks the pages, SeasonLayer the dates). The page is warm white, so the flakes are a pale
 // brand blue instead of white: they read on the cream sections and still show over the photo bands.
-// Fixed layer, never clickable, under the sticky top bar (z-50). Only falls Dec 1 – Jan 6 (Three
-// Kings), so it switches itself off after the season. Off for reduced motion.
+// Fixed layer, never clickable, under the sticky top bar (z-50). Off for reduced motion.
 
 const CSS = `
 .snow { position: fixed; inset: 0; z-index: 40; pointer-events: none; overflow: hidden; }
@@ -32,13 +31,7 @@ const FLAKES = Array.from({ length: 48 }, (_, i) => {
   } as CSSProperties;
 });
 
-function inSeason(d = new Date()) {
-  const m = d.getMonth();
-  return m === 11 || (m === 0 && d.getDate() <= 6);
-}
-
 export default function Snowfall() {
-  if (!inSeason()) return null;
   return (
     <div className="snow" aria-hidden>
       <style>{CSS}</style>
