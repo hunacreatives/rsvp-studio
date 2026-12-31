@@ -809,7 +809,7 @@ export default function UnderTheSeaTemplate({ content: given, settings, editorPr
           {demo || name ? <p className="us-desk__name">{demo ? "Under the Sea" : name}</p> : null}
           {demo ? (
             <>
-              <p className="us-desk__d">Swim up from the sea bed to a {birthdayWord(age)} birthday above the waves.</p>
+              <p className="us-desk__d">Swim up from the sea bed to a birthday above the waves, at any age.</p>
               <a className="us-desk__cta" href={inquiryLink({ service: "website", design: "semi-custom", collection: "Under the Sea", occasion: "birthday" })}>
                 Have us make this
               </a>
