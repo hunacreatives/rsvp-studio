@@ -213,6 +213,18 @@ const dolphin = leaper("#3b86bd", "#5aaee0", "#b5dff5", "#f3fafd");
 const dolphinTeal = leaper("#2a8f9c", "#4fc0c4", "#b4ecea", "#f2fcfa");
 const dolphinBaby = leaper("#6a78cf", "#94a4ee", "#d2dafd", "#f8f8ff");
 
+/** The same dolphin swimming: its tail end bends at the middle of its body, and the fluke bends after it (styles.ts: us-porpoise). */
+const dolphinSwims = draw(240, 150, [
+  part("tailend", 112, 54, part("kick", 40, 94, shape("M46 86C28 84 12 94 4 112c13-4 23-3 31 2 0 12 6 22 17 29 6-16 4-32-2-46z", "#3b86bd")) +
+    shape("M116 25C76 31 46 58 30 94c4 6 10 9 17 8 14-15 33-22 53-20 22 4 41-8 41-28 0-18-10-30-25-29z", "#5aaee0")),
+  shape("M124 30C122 14 108 3 88 2c8 11 9 23 5 36z", "#3b86bd"),
+  shape("M227 82C216 80 207 73 200 62 184 34 150 20 116 25 96 28 83 40 83 55c0 16 8 25 17 27 32 4 58 24 88 24 9 0 17-3 23-7 8 1 16-1 20-6 2-5 0-10-4-11z", "#5aaee0"),
+  shape("M211 99c-6 4-14 7-23 7-30 0-56-20-88-24-5-1-9-2-12-5 27-8 60-5 83 7 14 8 28 12 40 15z", "#f3fafd"),
+  line("M96 42C106 37 118 35 132 36", 6, "#b5dff5"),
+  part("flipper", 146, 92, shape("M150 88c4 20-4 38-22 48-6-15-3-33 7-47z", "#3b86bd")),
+  line("M205 87c8 4 17 3 24-1", 2.8), eye(187, 66, 8.5), dot(180, 84, 6.5, "#f59a9a", 0.7),
+].join(""));
+
 /** Bright blue and slim, with a toothy smile. */
 const shark = draw(240, 150, [
   part("tail", 42, 76, shape("M42 76C32 60 20 49 5 43c4 15 8 24 15 33-7 9-11 20-11 33 15-7 26-18 33-33z", "#2f7fb8")),
@@ -332,7 +344,7 @@ const boat = draw(170, 170, [
 
 const ALL = {
   turtle, whale, jellyfish, angelfish, butterfly, tang, school, seahorse, octopus, puffer, snail, starfish, shell, chest,
-  ray, dolphin, dolphinTeal, dolphinBaby, shark, shrimp, squid, clam, clownfish, blueTang, eel, urchin,
+  ray, dolphin, dolphinSwims, dolphinTeal, dolphinBaby, shark, shrimp, squid, clam, clownfish, blueTang, eel, urchin,
   cloud, boat,
 };
 /** Every drawing, to put in the page as an SVG whose parts can move (art.tsx: Creature)… */

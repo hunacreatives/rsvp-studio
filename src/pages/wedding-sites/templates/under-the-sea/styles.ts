@@ -167,6 +167,18 @@ export const US_CSS = `
 .us-motion .us-p--curl{animation-name:us-p-curl;animation-duration:1.7s;}
 @keyframes us-p-curl{from{transform:rotate(-13deg) scale(1.02,.94)}to{transform:rotate(15deg) scale(.97,1.05)}}
 @keyframes us-bob{from{transform:translateY(-4%) rotate(-2.5deg)}to{transform:translateY(5%) rotate(3deg)}}
+/* a dolphin swims in waves: up and over, then down, its nose always along the way it's going; one kick of the tail to each wave,
+   the bend running back from its middle to the fluke. Faster across than the rest. */
+.us-motion .us-drift.us-porpoise{animation-duration:calc((124 + var(--w)) * .085s);animation-delay:calc((12 + var(--x) + var(--w)) * -.085s);}
+.us-motion .us-porpoise>svg{transform-origin:58% 45%;animation:us-porpoise-y 1.3s cubic-bezier(.37,0,.63,1) infinite alternate,us-porpoise-r 1.3s cubic-bezier(.37,0,.63,1) -.65s infinite alternate;}
+@keyframes us-porpoise-y{from{translate:0 calc(4.5 * var(--us-vw))}to{translate:0 calc(-4.5 * var(--us-vw))}}
+@keyframes us-porpoise-r{from{rotate:13deg}to{rotate:-13deg}}
+.us-motion .us-p--tailend{animation:us-p-tailend 1.3s cubic-bezier(.37,0,.63,1) -.2s infinite alternate;}
+.us-motion .us-p--kick{animation:us-p-kick 1.3s cubic-bezier(.37,0,.63,1) .12s infinite alternate;}
+.us-motion .us-p--flipper{animation:us-p-flipper 1.3s cubic-bezier(.37,0,.63,1) .1s infinite alternate;}
+@keyframes us-p-tailend{from{transform:rotate(19deg)}to{transform:rotate(-7deg)}}
+@keyframes us-p-kick{from{transform:rotate(24deg)}to{transform:rotate(-20deg)}}
+@keyframes us-p-flipper{from{transform:rotate(12deg)}to{transform:rotate(-8deg)}}
 @keyframes us-swim{0%{transform:translate(5%,3%) rotate(3deg)}50%{transform:translate(-2%,-4%) rotate(-3deg)}100%{transform:translate(-6%,2%) rotate(2deg)}}
 @keyframes us-sway{from{transform:skewX(-4deg)}to{transform:skewX(5deg)}}
 /* their own parts (drawings.ts: part); on a slow phone they rest (.us-lite) */

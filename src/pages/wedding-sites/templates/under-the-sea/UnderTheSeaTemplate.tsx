@@ -861,8 +861,8 @@ const GAPS: Record<string, ReactNode> = {
   ),
   schedule: (
     <>
-      <Creature is="dolphin" move="swim" drift="r" style={at(12, 5, 52)} />
-      <Creature is="tang" move="still" className="us-roam" style={at(74, 25, 15)} />
+      <Creature is="dolphinSwims" move="still" drift="r" className="us-porpoise" style={at(12, 4, 50)} />
+      <Creature is="tang" move="still" className="us-roam" style={at(74, 39, 14)} />
     </>
   ),
   registry: (
