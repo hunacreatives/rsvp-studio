@@ -192,7 +192,7 @@ function CollectionsGrid({ shown, filter }: { shown: Collection[]; filter: Filte
                     </div>
                   </a>
                   <h3 className="mt-3 font-display text-base font-semibold leading-snug text-[var(--ink)] sm:text-lg">{c.name}</h3>
-                  <p className="mt-1 text-balance text-[12px] leading-caption tracking-caption text-[var(--slate)] sm:text-[13px] sm:leading-small sm:tracking-small">{c.tagline}</p>
+                  <p className="mt-1 text-balance text-[12px] leading-tight tracking-caption text-[var(--slate)] sm:text-[13px] sm:tracking-small">{c.tagline}</p>
                 </>
               ) : (
               /* The whole card asks about this design (Semi-Custom website, this collection). */
@@ -216,7 +216,7 @@ function CollectionsGrid({ shown, filter }: { shown: Collection[]; filter: Filte
                 <h3 className="mt-3 font-display text-base font-semibold leading-snug text-[var(--ink)] sm:text-lg">
                   {c.name}
                 </h3>
-                <p className="mt-1 text-balance text-[12px] leading-caption tracking-caption text-[var(--slate)] sm:text-[13px] sm:leading-small sm:tracking-small">{c.tagline}</p>
+                <p className="mt-1 text-balance text-[12px] leading-tight tracking-caption text-[var(--slate)] sm:text-[13px] sm:tracking-small">{c.tagline}</p>
                 {/* Touch screens have no hover, so the card's action is spelled out. */}
                 <span className="mt-2 inline-block text-[13px] font-medium text-[var(--acc-blue)] [@media(hover:hover)]:hidden">
                   Have us make this →

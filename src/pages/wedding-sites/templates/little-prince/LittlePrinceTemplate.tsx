@@ -1385,7 +1385,7 @@ export default function LittlePrinceTemplate({ content: given, settings, editorP
             // the sample, for someone choosing a design: its line from the collections page and the way to
             // ask for it, then the QR code beside its words
             <>
-              <p className="lp-desk__d">A watercolour storybook for a {nth} birthday, up among the stars.</p>
+              <p className="lp-desk__d">A watercolour storybook for a birthday up among the stars, at any age.</p>
               <a className="lp-desk__cta" href={inquiryLink({ service: "website", design: "semi-custom", collection: "Little Prince", occasion: "birthday" })}>
                 Have us make this
               </a>

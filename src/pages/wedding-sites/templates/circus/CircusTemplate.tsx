@@ -1510,7 +1510,7 @@ export default function CircusTemplate({ content: given, settings, editorPreview
           {demo || name ? <p className="ck-desk__name">{demo ? "Circus" : name}</p> : null}
           {demo ? (
             <>
-              <p className="ck-desk__d">Tear the ticket and step inside a storybook circus, made for a {birthdayWord(age)} birthday.</p>
+              <p className="ck-desk__d">Tear the ticket and step inside a storybook circus, for birthdays of any age.</p>
               <a className="ck-desk__cta" href={inquiryLink({ service: "website", design: "semi-custom", collection: "Circus", occasion: "birthday" })}>
                 Have us make this
               </a>
