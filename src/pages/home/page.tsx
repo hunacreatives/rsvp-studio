@@ -4,9 +4,7 @@ import AnnouncementBar from "./components/AnnouncementBar";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import ValueProps from "./components/ValueProps";
-import HolidaySlides from "./components/HolidaySlides";
-import QuizBand from "./components/QuizBand";
-import { quizOpen } from "@/lib/quiz2027";
+import PickleballBand from "./components/PickleballBand";
 import IncludedGrid from "./components/IncludedGrid";
 import ImageBand from "./components/ImageBand";
 import HowItWorks from "./components/HowItWorks";
@@ -27,8 +25,8 @@ export default function Home() {
           --warm-shade. Keep the alternation when adding or moving one. */}
       <main ref={main}>
         <Hero />
-        {/* The 2027 quiz from Dec 28; until then Bunot (HolidaySlides). PickleballBand.tsx is kept for next time. */}
-        {quizOpen() ? <QuizBand /> : <HolidaySlides />}
+        {/* Pickleball invites are back from Jan 2 2027 (Francis). QuizBand.tsx and HolidaySlides.tsx (Bunot) are kept for next time. */}
+        <PickleballBand />
         <ValueProps />
         <ImageBand
           title={
