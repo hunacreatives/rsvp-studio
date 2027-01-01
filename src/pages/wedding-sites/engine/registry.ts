@@ -51,6 +51,7 @@ import { whimsicalRetroTemplateDefinition } from "../templates/whimsical-retro";
 import { littlePrinceTemplateDefinition } from "../templates/little-prince";
 import { circusTemplateDefinition } from "../templates/circus";
 import { underTheSeaTemplateDefinition } from "../templates/under-the-sea";
+import { intoTheWildTemplateDefinition } from "../templates/into-the-wild";
 
 // Template contract + registry.
 //
@@ -281,6 +282,8 @@ export const templateRegistry: Record<string, TemplateDefinition<any>> = {
   circus: circusTemplateDefinition,
   // semi-custom (the studio sets it up for a client): hidden from the self-serve gallery
   "under-the-sea": underTheSeaTemplateDefinition,
+  // semi-custom (the studio sets it up for a client): hidden from the self-serve gallery
+  "into-the-wild": intoTheWildTemplateDefinition,
 };
 
 // ---------------------------------------------------------------------------

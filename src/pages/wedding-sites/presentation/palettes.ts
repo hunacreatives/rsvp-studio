@@ -355,6 +355,12 @@ export const palettes: PaletteOption[] = [
     label: "Lagoon & Cream",
     swatches: ["#fffaf0", "#1d4f63", "#4b7685"],
   },
+  {
+    // Jungle Safari: deep forest ink on cream (the lava orange and leaf green are the design's own).
+    id: "into-the-wild",
+    label: "Canopy & Cream",
+    swatches: ["#fffaec", "#23402c", "#56694f"],
+  },
   // Whimsical Retro's own: paper, ink and muted like the rest, then its two band colours and an accent
   // (templates/whimsical-retro/colors.ts). Other designs use the first three.
   { id: "whimsical-retro-pistachio", label: "Pistachio & Sky", swatches: ["#f4e9d8", "#4a1526", "#7d4a55", "#c9cc52", "#b9c7e6", "#f3dc8b"] },
