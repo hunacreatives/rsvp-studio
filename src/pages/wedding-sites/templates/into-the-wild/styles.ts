@@ -702,8 +702,9 @@ export const IW_DESK_CSS = `
 .iw-desk{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:clamp(48px,8vw,140px);padding:0 24px;background:linear-gradient(#bfe3d6,#eef5d6 62%,#c5dd97);color:#23402c;font-family:"Baloo 2",system-ui,sans-serif;}
 .iw-desk__wild{position:absolute;inset:0;overflow:hidden;pointer-events:none;}
 .iw-desk__wild .iw-leaves{position:absolute;bottom:-3%;height:86%;width:auto;max-width:none;--side:calc((100vw - 372px - clamp(48px,8vw,140px) - var(--iw-pw)) / 2);}
-.iw-desk__l{right:calc(100% - var(--side) - 70px);}
-.iw-desk__r{left:calc(100% - var(--side) - 70px);}
+/* their stalks always past the edge of the screen; further out where there is less room beside the words and the phone */
+.iw-desk__l{left:0;translate:min(-10%,calc(var(--side) + 70px - 100%)) 0;}
+.iw-desk__r{right:0;translate:max(10%,calc(100% - var(--side) - 70px)) 0;}
 .iw-desk__aside{position:relative;max-width:372px;text-align:left;}
 .iw-desk__aside p{margin:0;}
 .iw-desk .iw-desk__name{margin:0 0 10px;font:400 62px/.98 "Ranchers",Impact,sans-serif;letter-spacing:.01em;}
