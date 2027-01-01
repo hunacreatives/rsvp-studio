@@ -45,7 +45,7 @@ const COLLECTIONS: Collection[] = [
   // the under-the-sea design (templates/under-the-sea), a first birthday the studio sets up for each client
   { name: "Under the Sea", tagline: "Swim up from the sea bed to a birthday above the waves, at any age.", events: ["Birthday"], added: "2026-12-29", img: "/collections/under-the-sea.webp?v=14", live: "/collections/under-the-sea" },
   // the into-the-wild design (templates/into-the-wild), a jungle safari birthday the studio sets up for each client
-  { name: "Jungle Safari", tagline: "A walk through the jungle and out on safari, for birthdays of all ages.", events: ["Birthday"], added: "2026-12-31", img: "/collections/into-the-wild.webp?v=9", live: "/collections/jungle-safari" },
+  { name: "Jungle Safari", tagline: "A walk through the jungle and out on safari, for birthdays of all ages.", events: ["Birthday"], added: "2026-12-31", img: "/collections/into-the-wild.webp?v=10", live: "/collections/jungle-safari" },
 ];
 
 // The Watercolor Collection: wedding invitations painted on cut paper, built scene by scene as guests scroll.
