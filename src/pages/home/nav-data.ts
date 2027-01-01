@@ -90,8 +90,9 @@ export const NAV_ITEMS: NavItem[] = [
   // Christmas: Pamasko until midnight on Christmas (the visitor's own; trees close then), and Bunot
   // takes Mesa's place in the menu (Mesa stays under Build Your Website).
   ...(PAMASKO_OPEN ? [{ label: "Pamasko", to: "/pamasko", badge: "New" }] : []),
-  // From Dec 28 the 2027 quiz has Bunot's place (Bunot stays under On the House, in the footer and the search).
-  quizOpen() ? { label: "New Year Quiz", to: "/2027", badge: "Free" } : { label: "Bunot", to: "/tools/bunot", badge: "Free" },
+  // Mesa is back in the menu from Jan 2 2027 (Francis). The 2027 quiz stays under On the House, in
+  // the footer and the search, and so does Bunot.
+  { label: "Mesa", to: "/tools/seating-chart-maker", badge: "Free" },
   {
     label: "Services",
     to: "/services",
