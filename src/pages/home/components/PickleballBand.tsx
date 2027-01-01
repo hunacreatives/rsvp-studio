@@ -66,10 +66,6 @@ export default function PickleballBand() {
         <div className="rounded-[24px] px-6 py-8 sm:px-10 md:rounded-[32px] md:px-14 md:py-12" style={{ background: MATCHA }}>
         <div className="md:flex md:items-end md:justify-between md:gap-10">
           <div>
-            <Reveal as="p" className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/70 py-1 pl-1 pr-3.5 text-[13px] font-semibold text-[var(--ink)] md:text-[14px]">
-              <span className="rounded-full bg-[var(--ink)] px-2.5 py-0.5 text-[12px] text-white">New</span>
-              2 more pickleball templates
-            </Reveal>
             <Reveal as="h2" className="h-section max-w-3xl text-[var(--ink)]">
               Pickleball invite templates
             </Reveal>
