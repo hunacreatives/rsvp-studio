@@ -1,9 +1,10 @@
 import { quizLook } from "./quiz-2027-report.js";
 import { ROUNDS } from "./quiz-2027-meet.js";
+import { layout } from "./support-mail.js";
 
 // The emails of the match: "here is your match", "not this time", "you both said yes", "your other friend said yes too",
-// and "your handle was taken off".
-// Same look as the quiz: one colour, one character, one button. Nobody else's handle is ever written in an
+// and "your handle was taken off". Only "the quiz is open" keeps the quiz's own look (one colour, one character, one button);
+// the rest use the studio's service layout, see meetMail. Nobody else's handle is ever written in an
 // email: it is only on the page behind the link, so a forwarded email gives nothing away.
 
 const SITE = "https://thersvpstudio.com", NAVY = "#25265e", PAIR = "#e6defa", SERIF = "font-family:Lora,Georgia,'Times New Roman',serif;";
@@ -24,50 +25,67 @@ ${o.band ? `<tr><td class="px" bgcolor="#000727" style="background:#000727;paddi
 </table></td></tr></table></body></html>`;
 }
 
+/**
+ * The emails people in the match get are service emails about their own place, so they use the studio's plain service
+ * layout (_lib/support-mail.ts, the same one as a password reset or an RSVP alert) and not the quiz's poster look. Round 1's
+ * match emails (Jan 1) used the poster: a coloured banner, a big animated character, a web font and a holiday greeting, sent
+ * to everyone in the same minute. Gmail put them in Promotions, like the studio's other poster-style and timed emails, so
+ * these say in plain words what the person did and what happens next, with one button and no ad card.
+ */
+const FOOT = (link: string) => `You’re receiving this because you joined the 2027 match at thersvpstudio.com/2027. We delete everything on January&nbsp;31. <a href="${link}" style="color:#a0a0ad !important;text-decoration:underline;">Leave the match</a>`;
+const notice = (heading: string, paras: string[], button: string, link: string, foot = FOOT(link)) =>
+  layout(heading, paras.map(tidy).join("<br><br>"), { label: button, url: link }, foot, { letter: true, promo: false, preheader: paras[0].replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ") });
+
 /** match: your letter is here · none · both: you both said yes · third: the other friend too · wait: you have not confirmed · nudge: you have not answered */
 export type MailKind = "match" | "none" | "both" | "third" | "wait" | "nudge";
 /** kind: what this group is. others: their characters. */
 export function meetMail(what: MailKind, d: { round: number; kind: "date" | "friend"; me: string; others: string[]; link: string }): { subject: string; html: string } {
   const r = ROUNDS.find((x) => x.round === d.round) ?? ROUNDS[0], more = ROUNDS.find((x) => x.round === d.round + 1), names = d.others.map((n) => `The ${n}`), many = d.others.length > 1, all = many ? "all" : "both";
+  const who = d.kind === "friend" ? "pen pal" : "match", safe = "Meet in a public place the first time, and tell a friend where you’ll be.";
   if (what === "both") {
     return {
-      subject: `You ${all} said yes`,
-      html: mail({ bg: quizLook(d.others[0] ?? d.me).bg, who: [d.me, ...d.others], lead: "Good news", title: many ? "All of you said yes" : "You both said yes", text: `${and(["You", ...names])} can say hello now. Open your page to see who wrote to you.`, button: "See who it is", link: d.link, foot: "Meet in a public place the first time, and tell a friend where you are." }),
+      subject: `Your 2027 match: you ${all} said yes`,
+      html: notice(many ? "All of you said yes" : "You both said yes", [`${and(["You", ...names])} said yes, so you can say hello now. Open your page to see who wrote to you and how to reach them.`, safe], "See who it is", d.link),
     };
   }
   if (what === "third") {
     return {
-      subject: "Your other friend said yes too",
-      html: mail({ bg: PAIR, who: [d.me, ...d.others], lead: "More good news", title: "All of you said yes", text: `${and(["You", ...names])} can all say hello now. Open your page to see how.`, button: "See who it is", link: d.link, foot: "Meet in a public place the first time, and tell a friend where you are." }),
+      subject: "Your 2027 match: your other friend said yes too",
+      html: notice("All of you said yes", [`${and(["You", ...names])} said yes, so you can all say hello now. Open your page to see how.`, safe], "See who it is", d.link),
     };
   }
   if (what === "none") {
     return {
-      subject: "About your match",
-      html: mail({ bg: quizLook(d.me).bg, who: [d.me], lead: d.round === 1 ? "Happy New Year" : "About your match", title: more ? "Not yet" : "Not this time", text: more ? `Nobody was the right fit yet. You’re still in, and we look again on ${more.day}.` : "Nobody was the right fit this time. Thank you for playing.", button: more ? "Bring a friend" : "Open my page", link: d.link, foot: more ? "More people means a better match." : "We delete your details on January 31." }),
+      subject: "Your 2027 match: no match yet",
+      html: more
+        ? notice("No match this round", [`Nobody in round ${d.round} was the right fit for you. You’re still in, and we look again on ${more.day}. You don’t need to do anything.`], "Open my page", d.link)
+        : notice("No match this time", ["Nobody was the right fit for you this time. Thank you for playing. We delete your details on January 31."], "Open my page", d.link),
     };
   }
   if (what === "wait") {
     return {
       // a day later people have forgotten us: who we are, what they did, what happens next, and until when
       subject: "Your 2027 match letter isn’t sent yet",
-      html: mail({ band: "The 2027 quiz", bg: quizLook(d.me).bg, who: [d.me], lead: `Remember The ${d.me}?`, title: "Your letter isn’t sent&nbsp;yet",
-        text: `That was you in our 2027 quiz. Then you wrote a letter to ${d.kind === "friend" ? "a pen pal" : "someone"} you haven’t met. It’s still with us, and it needs one tap from you before we can send it.`,
-        steps: [[`${r.day}, 8 PM`, `If we find your ${d.kind === "friend" ? "pen pal" : "match"}, you read each other’s letters.`], ["If you both say yes", "You see each other’s photo and handle, and can say hello."]],
-        by: `Confirm before 12 noon on ${r.day}, Manila time.`, button: "Confirm my letter", link: d.link, foot: "Not you? Ignore this. We delete it on January 5.",
-        why: "You get this because this email address was used to join the 2027 match at thersvpstudio.com/2027. The RSVP Studio makes online invitations, and this quiz." }),
+      html: notice("Your letter isn’t sent yet", [
+        `You were The ${d.me} in our 2027 quiz, and you wrote a letter to ${d.kind === "friend" ? "a pen pal" : "someone"} you haven’t met. It’s still with us, and it needs one tap from you before we can send it.`,
+        `Please confirm before 12 noon on ${r.day}, Manila time. That evening at 8 PM, if we find your ${who}, you read each other’s letters. If you both say yes, you see each other’s photo and handle and can say hello.`,
+        "Not you? Ignore this email. We delete it on January 5.",
+      ], "Confirm my letter", d.link, "You’re receiving this because this email address was used to join the 2027 match at thersvpstudio.com/2027."),
     };
   }
   if (what === "nudge") {
     return {
-      subject: "Somebody is waiting for your answer",
-      html: mail({ bg: quizLook(d.me).bg, who: [d.me], lead: many ? "Your letters are still open" : "Your letter is still open", title: "Somebody wrote to you", text: `Say yes or no by 11:59 PM on ${r.last}, Manila time. After that the letter closes.`, button: many ? "Read the letters" : "Read the letter", link: d.link, foot: "If it’s a no, they’re never told." }),
+      subject: "Your 2027 match: somebody is waiting for your answer",
+      html: notice("Somebody wrote to you", [`${many ? "Your letters are" : "Your letter is"} still open. Say yes or no by 11:59 PM on ${r.last}, Manila time. After that ${many ? "they close" : "it closes"}.`, "If it’s a no, they’re never told."], many ? "Read the letters" : "Read the letter", d.link),
     };
   }
   return {
-    subject: many ? "Two letters are here for you" : "A letter is here for you",
+    subject: `Your 2027 match: ${many ? "two letters" : "a letter"} to answer by ${r.last}`,
     // who wrote it is for the page to show
-    html: mail({ bg: quizLook(d.me).bg, who: [d.me], lead: d.round === 1 ? "Happy New Year" : "Your match", title: many ? "Two letters are here for you" : "A letter is here for you", text: `Say yes or no by 11:59 PM on ${r.last}, Manila time. ${many ? "We introduce only the people who say yes." : "We only introduce you if you both say yes."}`, button: many ? "Open the letters" : "Open the letter", link: d.link, foot: "If it’s a no, they’re never told." }),
+    html: notice(many ? "Two letters are here for you" : "A letter is here for you", [
+      `We found ${many ? "two people" : "someone"} for you in round ${d.round} of the 2027 match, and ${many ? "they each" : "they"} wrote you a letter. Read ${many ? "them" : "it"} and say yes or no by 11:59 PM on ${r.last}, Manila time.`,
+      `${many ? "We introduce only the people who say yes." : "We only introduce you if you both say yes."} If it’s a no, they’re never told.`,
+    ], many ? "Open the letters" : "Open the letter", d.link),
   };
 }
 
@@ -84,8 +102,8 @@ export function openMail(): { subject: string; html: string } {
 export function againMail(what: "letter" | "photo", why: string, me: string, link: string, in_: boolean): { subject: string; html: string } {
   return {
     subject: what === "letter" ? "Your letter needs a change" : "Please choose another photo",
-    html: mail({ bg: quizLook(me).bg, who: [me], lead: "The 2027 match", title: what === "letter" ? "Please change your letter" : "Please change your photo", text: why, button: what === "letter" ? "Change my letter" : "Change my photo", link, foot: `${in_ ? "You’re still in. " : ""}Nobody has seen this ${what}, and nobody will.${in_ ? "" : " Not you? Ignore this email."}`,
-      why: in_ ? undefined : "You get this because this email address was used to join the 2027 match at thersvpstudio.com/2027. It isn’t confirmed yet. If nobody confirms it, we delete it on January&nbsp;5." }),
+    html: notice(what === "letter" ? "Please change your letter" : "Please change your photo", [why, `${in_ ? "You’re still in. " : ""}Nobody has seen this ${what}, and nobody will.${in_ ? "" : " Not you? Ignore this email."}`], what === "letter" ? "Change my letter" : "Change my photo", link,
+      in_ ? FOOT(link) : "You’re receiving this because this email address was used to join the 2027 match at thersvpstudio.com/2027. It isn’t confirmed yet. If nobody confirms it, we delete it on January&nbsp;5."),
   };
 }
 
@@ -93,6 +111,6 @@ export function againMail(what: "letter" | "photo", why: string, me: string, lin
 export function goneMail(handle: string): { subject: string; html: string } {
   return {
     subject: "You’re out of the 2027 match",
-    html: mail({ bg: quizLook("Kind One").bg, who: ["Kind One"], lead: "The 2027 match", title: "You’re out", text: `Somebody asked us to take @${handle} off the match, so we deleted your place and your details. If that wasn’t you, reply to this email and we’ll help.`, button: "Play the quiz", link: `${SITE}/2027`, foot: "Your quiz result and your story aren’t affected.", why: "You get this because this email address was in the 2027 match. It isn’t any more." }),
+    html: notice("You’re out of the 2027 match", [`Somebody asked us to take @${handle} off the match, so we deleted your place and your details. If that wasn’t you, reply to this email and we’ll help.`, "Your quiz result and your story aren’t affected."], "Open the quiz", `${SITE}/2027`, "You’re receiving this because this email address was in the 2027 match. It isn’t any more."),
   };
 }
